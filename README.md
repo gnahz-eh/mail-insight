@@ -1,28 +1,47 @@
 # Outlook Mail Insight
 
-A Visual Studio Code extension that analyzes and prioritizes your Outlook emails using AI-powered insights from GitHub Copilot.
+A Visual Studio Code extension that analyzes and prioritizes your Outlook emails using AI-powered insights from GitHub Copilot. Customize your preferences, configure analysis options, and get intelligent email insights directly in VS Code.
 
-## Features
+## ✨ Features
 
-- **Fetch Recent Emails**: Retrieves your latest emails from Outlook using Microsoft Graph API
-- **User Profile Integration**: Gets your Outlook user profile for personalized analysis
-- **AI-Powered Analysis**: Uses GitHub Copilot to analyze email priority and generate insights
-- **Smart Prioritization**: Automatically categorizes emails by priority (High, Medium, Low)
-- **Summary Report**: Generates a comprehensive markdown report with actionable insights
+- **📧 Smart Email Retrieval**: Fetch emails from your Outlook account with customizable filters
+- **🎯 AI-Powered Priority Analysis**: Automatically categorize emails as high, medium, or low priority
+- **⚙️ Customizable Preferences**: Define what's important and what's not important to you
+- **📊 Comprehensive Insights**: Get detailed analysis with action items and recommendations
+- **👥 Organizational Context**: Leverages your manager, peers, and direct reports for better analysis
+- **🗂️ Sidebar Integration**: Dedicated Mail Insights view in the Activity Bar
+- **🔍 Email Details**: Click any email to see full content with AI analysis
 
-## Prerequisites
+## 🎯 What's New
+
+This version includes a complete UI overhaul with:
+- **Activity Bar Icon**: Quick access to Mail Insights
+- **Settings Panel**: Configure your access token and preferences
+- **Launch Options**: Customize time range, folder, and email count
+- **Interactive Sidebar**: Browse analyzed emails grouped by priority
+- **Real-time Progress**: Track analysis progress with visual feedback
+
+## 📋 Prerequisites
 
 1. **Visual Studio Code** (version 1.85.0 or higher)
-2. **Microsoft Account** with access to Outlook/Microsoft 365
-3. **GitHub Copilot Chat Extension** (optional but recommended for AI-powered analysis)
+2. **GitHub Copilot** extension (installed and active)
+3. **Outlook Access Token** (get from Microsoft Graph Explorer or Azure)
 
-## Installation
+## 🚀 Quick Start
+
+1. **Install the extension** in VS Code
+2. **Click the Mail Insights icon** in the Activity Bar (left sidebar)
+3. **Configure settings** (gear icon): Add your Outlook access token and preferences
+4. **Launch analysis** (rocket icon): Select time range, folder, and email count
+5. **Review results**: Browse prioritized emails and read the insights summary
+
+## 📦 Installation
 
 ### For Development
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/zhe_microsoft/outlook-mail-insight.git
+   git clone https://github.com/yourusername/outlook-mail-insight.git
    cd outlook-mail-insight
    ```
 
@@ -40,126 +59,193 @@ A Visual Studio Code extension that analyzes and prioritizes your Outlook emails
 
 ### For Users
 
-1. Package the extension (requires `vsce`):
+1. Package the extension:
    ```bash
    npm install -g @vscode/vsce
    vsce package
    ```
 
-2. Install the generated `.vsix` file in VS Code:
-   - Open VS Code
-   - Go to Extensions view (`Ctrl+Shift+X` or `Cmd+Shift+X`)
-   - Click on the `...` menu and select "Install from VSIX..."
-   - Select the generated `.vsix` file
+2. Install the `.vsix` file:
+   - Extensions view → `...` menu → "Install from VSIX..."
 
-## Usage
+## 🔑 Getting an Access Token
 
-1. Open the Command Palette (`Ctrl+Shift+P` or `Cmd+Shift+P`)
-2. Type and select: `Analyze Outlook Emails`
-3. Follow the authentication prompts:
-   - A notification will appear with a device code
-   - Visit the provided URL and enter the code
-   - Sign in with your Microsoft account
-4. Wait for the analysis to complete
-5. View the generated summary report in a new tab
+### Option 1: Microsoft Graph Explorer (Quick Testing)
 
-## How It Works
+1. Visit [Graph Explorer](https://developer.microsoft.com/en-us/graph/graph-explorer)
+2. Sign in with your Microsoft account
+3. Click "Access token" and copy it
+4. ⚠️ Note: Token expires after 1 hour
 
-The extension follows a four-step process:
+### Option 2: Azure App Registration (Production)
 
-1. **Fetch Emails**: Connects to Microsoft Graph API to retrieve your 10 most recent emails
-2. **Get User Profile**: Retrieves your Outlook user profile information
-3. **AI Analysis**: Builds a comprehensive prompt with email data and sends it to GitHub Copilot's language model for analysis
-4. **Display Summary**: Shows a formatted markdown report with:
-   - Priority assessment for each email
-   - Category classification
-   - Key action items
-   - Overall insights
+1. Create an app in [Azure Portal](https://portal.azure.com)
+2. Add permissions: `Mail.Read`, `User.Read`, `User.Read.All`, `Directory.Read.All`
+3. Generate a token using OAuth flow
 
-## Authentication
+## 📖 Usage Guide
 
-The extension uses Azure Device Code Flow for authentication with the following scopes:
-- `https://graph.microsoft.com/.default`
+### Step 1: Configure Settings
 
-This allows the extension to:
-- Read your email messages
-- Access your user profile
+1. Click the **Mail Insights** icon in the Activity Bar
+2. Click the **gear icon** (⚙️) in the sidebar
+3. Enter your **Access Token**
+4. Configure your preferences:
+   - **What is Important (Free Text)**: Describe important topics
+   - **Important Topics (List)**: Add specific topics with priority (1-5)
+   - **Less Important Topics (List)**: Add topics to deprioritize
+5. Click **Save Settings**
 
-**Note**: Your credentials are handled securely by the Azure Identity library and are never stored by the extension.
+### Step 2: Launch Analysis
 
-## Fallback Mode
+1. Click the **rocket icon** (🚀) in the sidebar
+2. Select options:
+   - **Time Range**: Last 7/30/90 days or custom
+   - **Mail Folder**: Inbox, Sent Items, etc.
+   - **Max Emails**: 50, 100, 200, or 500
+3. Click **Launch Analysis**
 
-If GitHub Copilot Chat is not available, the extension uses a heuristic-based analysis that:
-- Detects urgent keywords (urgent, important, ASAP, deadline)
-- Identifies meeting requests and action items
-- Provides basic priority classification
+### Step 3: Review Results
 
-## Configuration
+- **Sidebar**: Emails grouped by priority (High/Medium/Low)
+- **Click email**: View full content with AI analysis
+- **Insights document**: Opens automatically with comprehensive summary
 
-Currently, the extension uses default settings. Future versions may include:
-- Number of emails to analyze (currently 10)
-- Custom priority rules
-- Email filtering options
-- Output format preferences
+## 🎨 Architecture
 
-## Development
+```
+src/
+├── extension.ts                    # Main extension activation
+├── types.ts                        # TypeScript interfaces
+├── settingsManager.ts              # Settings persistence
+├── outlookService.ts               # Microsoft Graph API integration
+├── llmService.ts                   # GitHub Copilot integration
+├── promptTemplates.ts              # AI prompt construction
+├── sidebarViewProvider.ts          # Main sidebar webview
+├── settingsViewProvider.ts         # Settings panel webview
+├── launchOptionsViewProvider.ts    # Launch options webview
+└── emailInsightsOrchestrator.ts   # Main analysis orchestration
+```
+
+## 🔍 How It Works
+
+The extension follows an 8-step analysis process:
+
+1. **Get User Profile**: Fetches your profile, manager, peers, and direct reports
+2. **List Mail Folders**: Retrieves available folders
+3. **Retrieve Emails**: Fetches emails with pagination support
+4. **Construct Analysis Prompt**: Builds comprehensive prompt with your preferences
+5. **Call LLM for Analysis**: Uses GitHub Copilot to analyze emails
+6. **Update Sidebar**: Displays analyzed emails by priority
+7. **Generate Insights Summary**: Creates comprehensive insights document
+8. **Display Results**: Opens insights in new editor
+
+## ⚙️ Configuration
+All settings are stored locally in VS Code's global state and persist across sessions.
+
+## 🔒 Privacy & Security
+
+- **Access token stored locally** in VS Code's global state
+- **Email content sent to GitHub Copilot** for analysis only
+- **No permanent data storage** by the extension
+- **You control** which emails are analyzed
+- **Read-only access** to your Outlook account
+
+## 🛠️ Development
+
+### Building
+
+```bash
+npm run compile      # Compile TypeScript
+npm run watch        # Watch mode for development
+npm run lint         # Run ESLint
+```
+
+### Testing
+
+1. Press `F5` to launch Extension Development Host
+2. Test the extension features
+3. Check the Output panel for logs
 
 ### Project Structure
 
 ```
 outlook-mail-insight/
 ├── src/
-│   └── extension.ts          # Main extension code
-├── out/                       # Compiled JavaScript (generated)
-├── .vscode/
-│   ├── launch.json           # Debug configuration
-│   └── tasks.json            # Build tasks
-├── package.json              # Extension manifest
-├── tsconfig.json             # TypeScript configuration
-└── README.md                 # This file
+│   ├── extension.ts                    # Extension activation
+│   ├── types.ts                        # Type definitions
+│   ├── settingsManager.ts              # Settings service
+│   ├── outlookService.ts               # Graph API client
+│   ├── llmService.ts                   # Copilot integration
+│   ├── promptTemplates.ts              # Prompt generation
+│   ├── sidebarViewProvider.ts          # Main sidebar
+│   ├── settingsViewProvider.ts         # Settings panel
+│   ├── launchOptionsViewProvider.ts    # Launch dialog
+│   └── emailInsightsOrchestrator.ts   # Main orchestrator
+├── out/                                 # Compiled output
+├── package.json                         # Extension manifest
+└── tsconfig.json                        # TypeScript config
 ```
 
-### Building
+## 🐛 Troubleshooting
 
-```bash
-npm run compile          # Compile TypeScript
-npm run watch           # Watch mode for development
-npm run lint            # Run ESLint
-```
+### Common Issues
 
-### Testing
+**"Please configure your Outlook access token"**
+- Add a valid token in Settings (gear icon)
+- Ensure token hasn't expired (Graph Explorer tokens last 1 hour)
 
-To test the extension:
-1. Press `F5` to launch the Extension Development Host
-2. In the new window, open Command Palette and run "Analyze Outlook Emails"
-3. Complete the authentication flow
-4. Verify the summary report is generated
+**"No language model available"**
+- Install GitHub Copilot extension
+- Verify Copilot is active (check status bar)
+- Restart VS Code
 
-## Known Issues
+**"Failed to fetch emails"**
+- Verify access token is valid
+- Check token permissions: `Mail.Read`, `User.Read`, `User.Read.All`
+- Ensure emails exist in selected folder/time range
 
-- First-time authentication requires manual device code entry
-- Large inboxes may take longer to analyze (currently limited to 10 emails)
-- Requires active internet connection for API calls
+**Emails not displaying**
+- Click refresh icon in sidebar
+- Check VS Code Developer Tools for errors (Help → Toggle Developer Tools)
 
-## Contributing
+For more help, see [USAGE.md](USAGE.md).
 
-Contributions are welcome! Please feel free to submit issues or pull requests.
+## 📚 Resources
 
-## License
+- [Microsoft Graph API Documentation](https://docs.microsoft.com/en-us/graph/api/overview)
+- [VS Code Extension API](https://code.visualstudio.com/api)
+- [GitHub Copilot](https://github.com/features/copilot)
+- [Microsoft Graph Explorer](https://developer.microsoft.com/en-us/graph/graph-explorer)
+
+## 🗺️ Roadmap
+
+Future enhancements:
+- [ ] Built-in OAuth flow (no manual token)
+- [ ] Email reply suggestions
+- [ ] Custom action buttons
+- [ ] Email threading analysis
+- [ ] Calendar integration
+- [ ] Export analysis results
+- [ ] Historical tracking
+- [ ] Multi-account support
+
+## 🤝 Contributing
+
+Contributions are welcome! Please:
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
+
+## 📄 License
 
 See [LICENSE](LICENSE) file for details.
 
-## Privacy
+## 👤 Author
 
-This extension:
-- Only accesses email metadata and previews (not full content)
-- Does not store any email data locally
-- Uses Microsoft's secure authentication
-- Sends email data to GitHub Copilot only for analysis (if enabled)
+Created with ❤️ for better email management in VS Code.
 
-## Support
+---
 
-For issues or questions:
-1. Check the [Issues](https://github.com/zhe_microsoft/outlook-mail-insight/issues) page
-2. Create a new issue with details about your problem
-3. Include VS Code version, OS, and error messages if applicable
+**Note**: This extension requires a GitHub Copilot subscription for AI-powered analysis. Fallback analysis is available without Copilot.

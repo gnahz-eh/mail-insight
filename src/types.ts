@@ -1,0 +1,136 @@
+import * as vscode from 'vscode';
+
+// Email related types
+export interface Email {
+    id: string;
+    subject: string;
+    from: {
+        name: string;
+        address: string;
+    };
+    recipients: {
+        name: string;
+        address: string;
+    }[];
+    receivedDateTime: string;
+    bodyPreview: string;
+    body: string;
+    hasAttachments?: boolean;
+    importance?: string;
+}
+
+// User profile types
+export interface UserProfile {
+    id: string;
+    displayName: string;
+    mail: string;
+    userPrincipalName: string;
+    jobTitle?: string;
+    department?: string;
+    officeLocation?: string;
+}
+
+export interface ManagerProfile extends UserProfile {
+    managerOf?: UserProfile[];
+}
+
+export interface ExtendedUserProfile extends UserProfile {
+    manager?: ManagerProfile;
+    peers?: UserProfile[];
+    directReports?: UserProfile[];
+}
+
+// Mail folder types
+export interface MailFolder {
+    id: string;
+    displayName: string;
+    parentFolderId?: string;
+    childFolderCount?: number;
+    unreadItemCount?: number;
+    totalItemCount?: number;
+}
+
+// Priority hint types
+export interface PriorityHint {
+    id: string;
+    name: string;
+    priority: number; // 1-5
+}
+
+// Settings types
+export interface MailInsightsSettings {
+    accessToken?: string;
+    importantFreeText: string;
+    importantHints: PriorityHint[];
+    notImportantHints: PriorityHint[];
+}
+
+// Launch options types
+export interface LaunchOptions {
+    timeRange: TimeRangeOption;
+    customStartDate?: string;
+    customEndDate?: string;
+    folderId: string;
+    folderName: string;
+    maxEmailCount: number;
+}
+
+export enum TimeRangeOption {
+    Last7Days = 'last7days',
+    Last30Days = 'last30days',
+    Last90Days = 'last90days',
+    Custom = 'custom'
+}
+
+// Email analysis types
+export interface EmailAnalysisResult {
+    emailId: string;
+    priority: 'high' | 'medium' | 'low';
+    category: string;
+    actionItems: string[];
+    summary: string;
+    reasoning: string;
+}
+
+export interface AnalysisResponse {
+    emailAnalyses: EmailAnalysisResult[];
+    overallInsights: string;
+}
+
+// Insights types
+export interface EmailInsights {
+    totalEmails: number;
+    highPriority: number;
+    mediumPriority: number;
+    lowPriority: number;
+    categories: Map<string, number>;
+    actionItems: string[];
+    insights: string;
+    timestamp: string;
+}
+
+// Progress update types
+export interface ProgressUpdate {
+    step: string;
+    progress: number;
+    message: string;
+}
+
+// Webview message types
+export interface WebviewMessage {
+    command: string;
+    data?: any;
+}
+
+// State management
+export interface ExtensionState {
+    settings: MailInsightsSettings;
+    launchOptions?: LaunchOptions;
+    lastAnalysis?: {
+        emails: Email[];
+        analyses: EmailAnalysisResult[];
+        insights: EmailInsights;
+        userProfile: ExtendedUserProfile;
+    };
+    mailFolders?: MailFolder[];
+}

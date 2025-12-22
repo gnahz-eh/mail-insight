@@ -10,16 +10,68 @@
     "Other"
   ],
   "activationEvents": [
-    "onCommand:outlook-mail-insight.analyzeEmails"
+    "onView:mailInsights.sidebarView"
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "mailInsights",
+          "title": "Mail Insights",
+          "icon": "$(mail)"
+        }
+      ]
+    },
+    "views": {
+      "mailInsights": [
+        {
+          "id": "mailInsights.sidebarView",
+          "name": "Mail Insights",
+          "type": "webview"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "outlook-mail-insight.analyzeEmails",
         "title": "Analyze Outlook Emails"
+      },
+      {
+        "command": "mailInsights.openSettings",
+        "title": "Open Mail Insights Settings",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "mailInsights.launchAnalysis",
+        "title": "Launch Email Analysis",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "mailInsights.refresh",
+        "title": "Refresh Mail Insights",
+        "icon": "$(refresh)"
       }
-    ]
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "mailInsights.openSettings",
+          "when": "view == mailInsights.sidebarView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "mailInsights.launchAnalysis",
+          "when": "view == mailInsights.sidebarView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "mailInsights.refresh",
+          "when": "view == mailInsights.sidebarView",
+          "group": "navigation@3"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
