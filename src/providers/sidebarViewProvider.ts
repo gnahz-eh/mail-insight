@@ -269,10 +269,30 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             <title>Mail Insights</title>
             <style>
                 body {
-                    padding: 10px;
+                    padding: 0;
                     color: var(--vscode-foreground);
                     font-family: var(--vscode-font-family);
                     font-size: var(--vscode-font-size);
+                    margin: 0;
+                }
+                .progress-banner {
+                    display: none;
+                    background-color: var(--vscode-editor-background);
+                    border-bottom: 1px solid var(--vscode-panel-border);
+                    padding: 10px;
+                    position: sticky;
+                    top: 0;
+                    z-index: 1000;
+                }
+                .progress-banner.visible {
+                    display: block;
+                }
+                .progress-banner p {
+                    margin: 0 0 8px 0;
+                    font-size: 0.9em;
+                }
+                #content {
+                    padding: 10px;
                 }
                 .welcome {
                     text-align: center;
@@ -366,6 +386,12 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             </style>
         </head>
         <body>
+            <div id="progressBanner" class="progress-banner">
+                <p id="progressMessage">Loading...</p>
+                <div class="progress-container">
+                    <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                </div>
+            </div>
             <div id="content">
                 <div class="welcome">
                     <h1>Welcome to Mail Insights!</h1>
@@ -418,21 +444,37 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
 
                 function updateProgress(step, progress, message) {
-                    const content = document.getElementById('content');
-                    if (!content.querySelector('.loading')) {
-                        showLoading(message);
+                    const progressBanner = document.getElementById('progressBanner');
+                    const progressBar = document.getElementById('progressBar');
+                    const progressMessage = document.getElementById('progressMessage');
+                    
+                    if (progressBanner) {
+                        progressBanner.classList.add('visible');
                     }
-                    const progressBar = content.querySelector('.progress-bar');
-                    const loadingText = content.querySelector('.loading p');
                     if (progressBar) {
                         progressBar.style.width = progress + '%';
                     }
-                    if (loadingText) {
-                        loadingText.textContent = message;
+                    if (progressMessage) {
+                        progressMessage.textContent = step + ': ' + message;
+                    }
+                    
+                    // Auto-hide after completion
+                    if (progress >= 100) {
+                        setTimeout(() => {
+                            if (progressBanner) {
+                                progressBanner.classList.remove('visible');
+                            }
+                        }, 2000);
                     }
                 }
 
                 function showEmails(emailsWithAnalysis) {
+                    // Hide progress banner when showing emails
+                    const progressBanner = document.getElementById('progressBanner');
+                    if (progressBanner) {
+                        progressBanner.classList.remove('visible');
+                    }
+                    
                     const grouped = {
                         high: [],
                         medium: [],

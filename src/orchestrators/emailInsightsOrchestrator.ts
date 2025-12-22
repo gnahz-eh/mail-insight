@@ -87,18 +87,18 @@ export class EmailInsightsOrchestrator {
                     // Show emails in sidebar (without analysis initially)
                     this.sidebarProvider.showEmails(emails);
 
-                    // // // Step 4: Construct email analysis prompt
-                    // // progress.report({ increment: 10, message: 'Preparing analysis prompt...' });
-                    // // this.sidebarProvider.updateProgress('Step 4/8', 45, 'Preparing analysis prompt...');
+                    // Step 4: Construct email analysis prompt
+                    progress.report({ increment: 10, message: 'Preparing analysis prompt...' });
+                    this.sidebarProvider.updateProgress('Step 4/8', 45, 'Preparing analysis prompt...');
                     
-                    // // const settings = this.settingsManager.getSettings();
-                    // // const analysisPrompt = PromptTemplates.buildEmailAnalysisPrompt(
-                    // //     emails,
-                    // //     userProfile,
-                    // //     settings
-                    // // );
+                    const settings = this.settingsManager.getSettings();
+                    const analysisPrompt = PromptTemplates.buildEmailAnalysisPrompt(
+                        emails,
+                        userProfile,
+                        settings
+                    );
                     
-                    // // if (token.isCancellationRequested) { return; }
+                    if (token.isCancellationRequested) { return; }
 
                     // // // Step 5: Call LLM for email analysis
                     // // progress.report({ increment: 10, message: 'Analyzing emails with AI...' });

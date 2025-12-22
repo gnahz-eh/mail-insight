@@ -147,6 +147,13 @@ export class LaunchOptionsViewProvider {
                 .date-inputs > div {
                     flex: 1;
                 }
+                .custom-count {
+                    display: none;
+                    margin-top: 10px;
+                }
+                .custom-count.visible {
+                    display: block;
+                }
                 button {
                     padding: 10px 20px;
                     background: var(--vscode-button-background);
@@ -227,12 +234,17 @@ export class LaunchOptionsViewProvider {
 
                 <div class="form-group">
                     <label for="maxEmailCount">Maximum Number of Emails</label>
-                    <select id="maxEmailCount">
+                    <select id="maxEmailCount" onchange="handleEmailCountChange()">
                         <option value="50">50</option>
                         <option value="100" selected>100</option>
                         <option value="200">200</option>
                         <option value="500">500</option>
+                        <option value="custom">Custom</option>
                     </select>
+                    <div id="customCountInput" class="custom-count">
+                        <label for="customCount">Enter Custom Count</label>
+                        <input type="number" id="customCount" min="1" max="10000" placeholder="Enter number (1-10000)">
+                    </div>
                     <div class="description">
                         Maximum number of emails to retrieve and analyze.
                     </div>
@@ -288,6 +300,19 @@ export class LaunchOptionsViewProvider {
                     document.getElementById('loading').classList.remove('visible');
                 }
 
+                function handleEmailCountChange() {
+                    const maxEmailCount = document.getElementById('maxEmailCount').value;
+                    const customCountInput = document.getElementById('customCountInput');
+                    
+                    if (maxEmailCount === 'custom') {
+                        customCountInput.classList.add('visible');
+                        // Focus on the input
+                        setTimeout(() => document.getElementById('customCount').focus(), 100);
+                    } else {
+                        customCountInput.classList.remove('visible');
+                    }
+                }
+
                 function handleTimeRangeChange() {
                     const timeRange = document.getElementById('timeRange').value;
                     const customDateRange = document.getElementById('customDateRange');
@@ -314,7 +339,18 @@ export class LaunchOptionsViewProvider {
                 function launch() {
                     const timeRange = document.getElementById('timeRange').value;
                     const folderId = document.getElementById('folder').value;
-                    const maxEmailCount = parseInt(document.getElementById('maxEmailCount').value);
+                    const maxEmailCountSelect = document.getElementById('maxEmailCount').value;
+                    
+                    let maxEmailCount;
+                    if (maxEmailCountSelect === 'custom') {
+                        maxEmailCount = parseInt(document.getElementById('customCount').value);
+                        if (!maxEmailCount || maxEmailCount < 1 || maxEmailCount > 10000) {
+                            alert('Please enter a valid custom email count (1-10000)');
+                            return;
+                        }
+                    } else {
+                        maxEmailCount = parseInt(maxEmailCountSelect);
+                    }
 
                     if (!folderId) {
                         alert('Please select a mail folder');
@@ -349,6 +385,7 @@ export class LaunchOptionsViewProvider {
 
                 // Initialize
                 handleTimeRangeChange();
+                handleEmailCountChange();
                 document.getElementById('loading').classList.add('visible');
                 vscode.postMessage({ command: 'requestFolders' });
             </script>
