@@ -1,151 +1,168 @@
-# Outlook Mail Insight - Example Usage
+# Outlook Mail Insight - User Guide
 
-## Quick Start Guide
+## Overview
 
-This guide walks you through using the Outlook Mail Insight extension for the first time.
+Outlook Mail Insight is a VS Code extension that helps you analyze and prioritize your Outlook emails using AI-powered insights. It uses GitHub Copilot's language model to provide intelligent email analysis based on your personal preferences and priorities.
 
-### Step 1: Installation
+## Features
 
-1. Open Visual Studio Code
-2. Install the extension (see README.md for installation methods)
-3. Ensure you have the GitHub Copilot Chat extension installed (optional, for AI analysis)
+- **📧 Email Retrieval**: Fetch emails from your Outlook account via Microsoft Graph API
+- **🤖 AI-Powered Analysis**: Analyze emails using GitHub Copilot's language model
+- **🎯 Priority Classification**: Automatically categorize emails as high, medium, or low priority
+- **⚙️ Customizable Preferences**: Define what's important and what's not important to you
+- **📊 Insights Dashboard**: Get a comprehensive summary of your email patterns
+- **👥 Organizational Context**: Uses your manager, peers, and direct reports for context-aware analysis
 
-### Step 2: First Run
+## Prerequisites
 
-1. Open Command Palette: `Ctrl+Shift+P` (Windows/Linux) or `Cmd+Shift+P` (Mac)
-2. Type: `Analyze Outlook Emails`
-3. Press Enter
+1. **VS Code**: Version 1.85.0 or higher
+2. **GitHub Copilot**: The extension must be installed and active
+3. **Outlook Access Token**: You'll need a valid access token to access your Outlook emails
 
-### Step 3: Authentication
+## Getting Your Outlook Access Token
 
-When you run the command for the first time:
+To use this extension, you need an OAuth access token for Microsoft Graph API:
 
-1. A notification will appear with authentication instructions:
-   ```
-   To authenticate, please visit: https://microsoft.com/devicelogin
-   and enter code: XXXXXXXXX
-   ```
+### Option 1: Microsoft Graph Explorer (Recommended for Testing)
 
-2. Click the notification or manually visit the URL
-3. Enter the device code shown
-4. Sign in with your Microsoft/Outlook account
-5. Grant the requested permissions:
-   - Read your email
-   - Access your user profile
+1. Visit [Microsoft Graph Explorer](https://developer.microsoft.com/en-us/graph/graph-explorer)
+2. Sign in with your Microsoft account
+3. Click on "Access token" in the left sidebar
+4. Copy the token displayed
 
-### Step 4: View Results
+⚠️ **Note**: Tokens from Graph Explorer expire after 1 hour. For production use, consider implementing proper OAuth flow.
 
-Once authenticated, the extension will:
-- Fetch your 10 most recent emails
-- Retrieve your user profile
-- Analyze emails with AI (or use heuristic fallback)
-- Display a comprehensive summary in markdown format
-
-### Example Output
-
-```markdown
-# Email Analysis Summary for John Doe
-
-**Analysis Date:** 12/22/2024, 2:45:30 AM
+### Option 2: Azure App Registration (For Production)
 
 ## Overview
 - Total emails analyzed: 10
-- Emails received in last 24 hours: 5
+- Emails received in last 24 hours: 51. Go to [Azure Portal](https://portal.azure.com)
+2. Navigate to "Azure Active Directory" > "App registrations"
+3. Create a new registration or use an existing one
+4. Add the following permissions:
+   - `Mail.Read`
+   - `User.Read`
+   - `User.Read.All`
+   - `Directory.Read.All`
+5. Generate a token using your preferred authentication flow
 
-## Email Priority Assessment
+## Installation
 
-### Email 1: Urgent: Q4 Report Due Today
-- **Priority:** High
-- **From:** manager@company.com
-- **Received:** 12/22/2024, 1:30:15 AM
-- **Preview:** Please submit the Q4 report by end of day. This is critical for...
+1. Install the extension from the VS Code Marketplace (or load it as a development extension)
+2. Restart VS Code if needed
 
-### Email 2: Team Meeting Tomorrow
-- **Priority:** Medium
-- **From:** colleague@company.com
-- **Received:** 12/21/2024, 11:45:30 PM
-- **Preview:** Just a reminder about our team sync tomorrow at 10 AM...
+## Usage
 
-## Summary
-- High Priority: 2
-- Medium Priority: 5
-- Low Priority: 3
+### Step 1: Configure Settings
+
+1. Click on the **Mail Insights** icon in the Activity Bar (left sidebar)
+2. Click the **gear icon** (⚙️) in the sidebar header
+3. Configure your settings:
+   - **Access Token**: Paste your Outlook access token
+   - **What is Important (Free Text)**: Describe topics, senders, or email types that are important to you
+   - **Important Topics (List)**: Add specific topics with priority levels (1-5, where 5 is highest)
+   - **Less Important Topics (List)**: Add topics that are less important (1-5, where 5 is least important)
+4. Click **Save Settings**
+
+#### Example Settings
+
+**What is Important (Free Text)**:
+```
+Emails from my manager are always high priority. 
+Project deadlines and customer escalations need immediate attention.
+Meetings scheduled within the next 24 hours are important.
 ```
 
-## Features Explained
+**Important Topics (List)**:
+- Customer Issues (Priority: 5)
+- Project Alpha (Priority: 4)
+- Team Meetings (Priority: 3)
 
-### Email Fetching
-- Retrieves the 10 most recent emails from your Outlook inbox
-- Uses Microsoft Graph API for secure access
-- Only accesses email metadata and preview (not full content)
+**Less Important Topics (List)**:
+- Newsletters (Priority: 5)
+- Social Media Notifications (Priority: 4)
+- Internal Announcements (Priority: 2)
 
-### User Profile
-- Gets your display name, email, and job title
-- Used to personalize the analysis context
+### Step 2: Launch Analysis
 
-### AI Analysis (with GitHub Copilot)
-The extension sends a structured prompt to GitHub Copilot that includes:
-- All email subjects, senders, and previews
-- Your user profile information
-- Instructions to analyze priority and categorize emails
+1. In the Mail Insights sidebar, click the **rocket icon** (🚀)
+2. Configure your analysis options:
+   - **Time Range**: Last 7 days, 30 days, 90 days, or custom range
+   - **Mail Folder**: Select which folder to analyze (Inbox, Sent Items, etc.)
+   - **Maximum Emails**: Choose how many emails to analyze (50, 100, 200, or 500)
+3. Click **Launch Analysis**
 
-### Fallback Analysis
-If Copilot is unavailable, uses keyword detection:
-- **High Priority**: Contains "urgent", "important", "ASAP", "deadline"
-- **Medium Priority**: Contains "meeting", "action", "review", "please"
-- **Low Priority**: Everything else
+### Step 3: Review Results
 
-## Tips
+The analysis process will:
 
-1. **Re-authentication**: If your session expires, simply run the command again
-2. **Refresh Analysis**: Run the command anytime to get an updated analysis
-3. **Multiple Accounts**: Sign out from the device flow to switch accounts
-4. **Privacy**: Email data is only sent to GitHub Copilot for analysis (if enabled)
+1. **Fetch your profile** and organizational context
+2. **List mail folders** from your Outlook account
+3. **Retrieve emails** based on your selected options
+4. **Analyze emails** using AI with your preferences
+5. **Display emails** in the sidebar, grouped by priority (High/Medium/Low)
+6. **Generate insights** - A comprehensive summary opens in a new editor
+
+### Step 4: Explore Email Details
+
+- Click on any email in the sidebar to view:
+  - Email subject, sender, recipients, and date
+  - AI analysis with priority and category
+  - Action items identified
+  - Reasoning for the priority assignment
+  - Full email body
+
+## Understanding Priority Levels
+
+### High Priority
+- Urgent matters requiring immediate action
+- Emails from important people (manager, executives)
+- Matches your "important topics" with high priority
+- Contains deadlines or time-sensitive information
+
+### Medium Priority
+- Requires attention but not urgent
+- Meeting invitations and scheduling
+- Questions that need responses
+- Relevant to your current work
+
+### Low Priority
+- Informational emails (FYI)
+- Newsletters and announcements
+- Matches your "less important" criteria
+- No immediate action required
+
+## Tips for Best Results
+
+1. **Be Specific in Your Preferences**: Instead of "work emails are important", try "Emails from customers about product issues"
+2. **Use Priority Levels Wisely**: Reserve level 5 for truly critical topics
+3. **Keep Your Access Token Updated**: Graph Explorer tokens expire after 1 hour
+4. **Start Small**: Begin with 50-100 emails to see how the analysis works
+5. **Review and Iterate**: Check if the AI's priority assignments match your expectations
 
 ## Troubleshooting
 
+### "Please configure your Outlook access token"
+- Make sure you've entered a valid token in Settings
+- Check that the token hasn't expired
+- Try the "Test Connection" button in Settings
+
+### "No language model available"
+- Ensure GitHub Copilot extension is installed
+- Make sure Copilot is active (check bottom-right status bar)
+- Restart VS Code if Copilot was just installed
+
 ### "Failed to fetch emails"
-- Ensure you have an active internet connection
-- Check that you completed the authentication flow
-- Verify your Microsoft account has access to Outlook
+- Verify your access token is valid
+- Check that your token has the required permissions
+- Ensure you have emails in the selected folder and time range
 
-### "GitHub Copilot Chat extension is not installed"
-- The extension will work with fallback analysis
-- To use AI features, install GitHub Copilot Chat from the marketplace
+## Privacy and Security
 
-### "No emails found to analyze"
-- Check that you have emails in your Outlook inbox
-- Verify your email account is properly configured
+- **Your access token is stored locally** in VS Code's global state
+- **Email content is sent to GitHub Copilot** for analysis
+- **No data is stored permanently** by this extension (only during the session)
+- **You control what emails are analyzed** through time range and folder selection
 
-## Advanced Usage
+For more information, see the main [README.md](README.md) file.
 
-### Customizing the Analysis
-Future versions will support:
-- Adjusting the number of emails to analyze
-- Custom priority rules
-- Filtering by sender or date range
-- Export options (PDF, HTML)
-
-### Integration Ideas
-The extension can be extended to:
-- Automatically create tasks in VS Code from high-priority emails
-- Set reminders for action items
-- Integrate with calendar for meeting preparation
-- Generate daily/weekly email digests
-
-## Security Notes
-
-- Authentication uses Microsoft's secure OAuth 2.0 Device Code Flow
-- No passwords are stored by the extension
-- Email content is not persisted locally
-- Microsoft Graph API access is read-only
-- Copilot analysis is optional and can be disabled
-
-## Next Steps
-
-1. Try analyzing your emails with the command
-2. Check the generated summary for insights
-3. Use the priority information to organize your work
-4. Run the analysis regularly for ongoing email management
-
-For more information, see the main [README.md](../README.md) file.
