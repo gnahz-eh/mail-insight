@@ -67,25 +67,29 @@ async function analyzeOutlookEmails() {
     });
 }
 
+function createGraphClient(): Client {
+    const credential = new DeviceCodeCredential({
+        tenantId: 'common',
+        clientId: '14d82eec-204b-4c2f-b7e8-296a70dab67e', // Microsoft Graph Command Line Tools (public client)
+        userPromptCallback: (info) => {
+            vscode.window.showInformationMessage(
+                `To authenticate, please visit: ${info.verificationUri} and enter code: ${info.userCode}`
+            );
+        }
+    });
+
+    const authProvider = new TokenCredentialAuthenticationProvider(credential, {
+        scopes: ['https://graph.microsoft.com/.default']
+    });
+
+    return Client.initWithMiddleware({
+        authProvider: authProvider
+    });
+}
+
 async function getOutlookEmails(): Promise<Email[]> {
     try {
-        const credential = new DeviceCodeCredential({
-            tenantId: 'common',
-            clientId: '14d82eec-204b-4c2f-b7e8-296a70dab67e', // Microsoft Graph Command Line Tools (public client)
-            userPromptCallback: (info) => {
-                vscode.window.showInformationMessage(
-                    `To authenticate, please visit: ${info.verificationUri} and enter code: ${info.userCode}`
-                );
-            }
-        });
-
-        const authProvider = new TokenCredentialAuthenticationProvider(credential, {
-            scopes: ['https://graph.microsoft.com/.default']
-        });
-
-        const client = Client.initWithMiddleware({
-            authProvider: authProvider
-        });
+        const client = createGraphClient();
 
         const response = await client.api('/me/messages')
             .top(10)
@@ -108,21 +112,7 @@ async function getOutlookEmails(): Promise<Email[]> {
 
 async function getUserProfile(): Promise<UserProfile> {
     try {
-        const credential = new DeviceCodeCredential({
-            tenantId: 'common',
-            clientId: '14d82eec-204b-4c2f-b7e8-296a70dab67e',
-            userPromptCallback: (info) => {
-                // Authentication already done in getOutlookEmails
-            }
-        });
-
-        const authProvider = new TokenCredentialAuthenticationProvider(credential, {
-            scopes: ['https://graph.microsoft.com/.default']
-        });
-
-        const client = Client.initWithMiddleware({
-            authProvider: authProvider
-        });
+        const client = createGraphClient();
 
         const response = await client.api('/me')
             .select('displayName,mail,jobTitle')
@@ -231,6 +221,10 @@ function generateFallbackSummary(emails: Email[], userProfile: UserProfile): str
     
     summary += `## Email Priority Assessment\n\n`;
     
+    let highCount = 0;
+    let mediumCount = 0;
+    let lowCount = 0;
+    
     emails.forEach((email, index) => {
         // Simple heuristic-based priority
         let priority = 'Low';
@@ -240,9 +234,13 @@ function generateFallbackSummary(emails: Email[], userProfile: UserProfile): str
         if (subject.includes('urgent') || subject.includes('important') || subject.includes('asap') || 
             preview.includes('urgent') || preview.includes('deadline')) {
             priority = 'High';
+            highCount++;
         } else if (subject.includes('meeting') || subject.includes('action') || subject.includes('review') ||
                    preview.includes('please') || preview.includes('need')) {
             priority = 'Medium';
+            mediumCount++;
+        } else {
+            lowCount++;
         }
         
         summary += `### Email ${index + 1}: ${email.subject}\n`;
@@ -252,15 +250,10 @@ function generateFallbackSummary(emails: Email[], userProfile: UserProfile): str
         summary += `- **Preview:** ${email.bodyPreview.substring(0, 100)}...\n\n`;
     });
     
-    const highPriority = emails.filter(e => {
-        const text = (e.subject + ' ' + e.bodyPreview).toLowerCase();
-        return text.includes('urgent') || text.includes('important') || text.includes('asap') || text.includes('deadline');
-    }).length;
-    
     summary += `## Summary\n`;
-    summary += `- High Priority: ${highPriority}\n`;
-    summary += `- Medium Priority: ${Math.floor(emails.length / 2)}\n`;
-    summary += `- Low Priority: ${emails.length - highPriority - Math.floor(emails.length / 2)}\n\n`;
+    summary += `- High Priority: ${highCount}\n`;
+    summary += `- Medium Priority: ${mediumCount}\n`;
+    summary += `- Low Priority: ${lowCount}\n\n`;
     summary += `**Note:** This is a fallback analysis. For AI-powered insights, please install and enable GitHub Copilot Chat extension.\n`;
     
     return summary;
