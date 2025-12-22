@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { MailInsightsSettings, PriorityHint } from './types';
+import { MailInsightsSettings, PriorityHint } from '../types';
 
 export class SettingsManager {
     private static instance: SettingsManager;

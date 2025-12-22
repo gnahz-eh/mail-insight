@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import { SettingsManager } from './settingsManager';
-import { MailInsightsSettings, PriorityHint } from './types';
+import { SettingsManager } from '../services/settingsManager';
+import { MailInsightsSettings, PriorityHint } from '../types';
 
 export class SettingsViewProvider {
     private panel: vscode.WebviewPanel | undefined;

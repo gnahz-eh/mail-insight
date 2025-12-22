@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
-import { OutlookService } from './outlookService';
-import { LLMService } from './llmService';
-import { SettingsManager } from './settingsManager';
-import { PromptTemplates } from './promptTemplates';
-import { SidebarViewProvider } from './sidebarViewProvider';
+import { OutlookService } from '../services/outlookService';
+import { LLMService } from '../services/llmService';
+import { SettingsManager } from '../services/settingsManager';
+import { PromptTemplates } from '../templates/promptTemplates';
+import { SidebarViewProvider } from '../providers/sidebarViewProvider';
 import { 
     LaunchOptions, 
     TimeRangeOption, 
@@ -12,7 +12,7 @@ import {
     EmailAnalysisResult,
     AnalysisResponse,
     EmailInsights 
-} from './types';
+} from '../types';
 
 export class EmailInsightsOrchestrator {
     private outlookService: OutlookService;

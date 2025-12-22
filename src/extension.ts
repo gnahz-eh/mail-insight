@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
-import { SettingsManager } from './settingsManager';
-import { OutlookService } from './outlookService';
-import { LLMService } from './llmService';
-import { SidebarViewProvider } from './sidebarViewProvider';
-import { SettingsViewProvider } from './settingsViewProvider';
-import { LaunchOptionsViewProvider } from './launchOptionsViewProvider';
-import { EmailInsightsOrchestrator } from './emailInsightsOrchestrator';
+import { SettingsManager } from './services/settingsManager';
+import { OutlookService } from './services/outlookService';
+import { LLMService } from './services/llmService';
+import { SidebarViewProvider } from './providers/sidebarViewProvider';
+import { SettingsViewProvider } from './providers/settingsViewProvider';
+import { LaunchOptionsViewProvider } from './providers/launchOptionsViewProvider';
+import { EmailInsightsOrchestrator } from './orchestrators/emailInsightsOrchestrator';
 import { LaunchOptions } from './types';
 
 export function activate(context: vscode.ExtensionContext) {

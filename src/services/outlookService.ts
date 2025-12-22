@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { Client } from '@microsoft/microsoft-graph-client';
 import { AuthenticationProvider } from '@microsoft/microsoft-graph-client';
-import { Email, UserProfile, ExtendedUserProfile, MailFolder, ManagerProfile } from './types';
+import { Email, UserProfile, ExtendedUserProfile, MailFolder, ManagerProfile } from '../types';
 import { SettingsManager } from './settingsManager';
 
 class CustomAuthProvider implements AuthenticationProvider {

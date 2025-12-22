@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { Email, EmailAnalysisResult } from './types';
+import { Email, EmailAnalysisResult } from '../types';
 
 export class SidebarViewProvider implements vscode.WebviewViewProvider {
     public static readonly viewType = 'mailInsights.sidebarView';

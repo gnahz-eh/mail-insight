@@ -1,4 +1,4 @@
-import { Email, ExtendedUserProfile, MailInsightsSettings, PriorityHint } from './types';
+import { Email, ExtendedUserProfile, MailInsightsSettings, PriorityHint } from '../types';
 
 export class PromptTemplates {
     /**

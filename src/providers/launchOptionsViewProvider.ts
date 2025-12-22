@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { LaunchOptions, TimeRangeOption, MailFolder } from './types';
+import { LaunchOptions, TimeRangeOption, MailFolder } from '../types';
 
 export class LaunchOptionsViewProvider {
     private panel: vscode.WebviewPanel | undefined;

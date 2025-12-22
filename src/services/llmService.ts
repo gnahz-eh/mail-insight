@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { EmailAnalysisResult, AnalysisResponse } from './types';
+import { EmailAnalysisResult, AnalysisResponse } from '../types';
 
 export class LLMService {
     /**
