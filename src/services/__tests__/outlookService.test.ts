@@ -297,7 +297,7 @@ describe('OutlookService', () => {
             toRecipients: [{ emailAddress: { name: 'Recipient 1', address: 'recipient1@example.com' } }],
             receivedDateTime: '2024-01-15T10:00:00Z',
             bodyPreview: 'Email 1 preview',
-            body: { content: 'Email 1 body' },
+            body: { content: 'Email 1 body', contentType: 'html' },
             hasAttachments: false,
             importance: 'normal'
           },
@@ -308,7 +308,7 @@ describe('OutlookService', () => {
             toRecipients: [{ emailAddress: { name: 'Recipient 2', address: 'recipient2@example.com' } }],
             receivedDateTime: '2024-01-16T11:00:00Z',
             bodyPreview: 'Email 2 preview',
-            body: { content: 'Email 2 body' },
+            body: { content: 'Email 2 body', contentType: 'text' },
             hasAttachments: true,
             importance: 'high'
           }
@@ -322,7 +322,9 @@ describe('OutlookService', () => {
 
       expect(result).toHaveLength(2);
       expect(result[0].subject).toBe('Test Email 1');
+      expect(result[0].bodyContentType).toBe('html');
       expect(result[1].subject).toBe('Test Email 2');
+      expect(result[1].bodyContentType).toBe('text');
       expect(mockApi.filter).toHaveBeenCalledWith(
         `receivedDateTime ge ${startDate.toISOString()} and receivedDateTime le ${endDate.toISOString()}`
       );

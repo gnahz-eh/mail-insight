@@ -15,6 +15,7 @@ export interface Email {
     receivedDateTime: string;
     bodyPreview: string;
     body: string;
+    bodyContentType?: 'text' | 'html';
     hasAttachments?: boolean;
     importance?: string;
 }

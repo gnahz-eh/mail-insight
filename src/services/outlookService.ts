@@ -269,6 +269,7 @@ export class OutlookService {
                         receivedDateTime: message.receivedDateTime,
                         bodyPreview: message.bodyPreview || '',
                         body: message.body?.content || '',
+                        bodyContentType: message.body?.contentType === 'html' ? 'html' : 'text',
                         hasAttachments: message.hasAttachments,
                         importance: message.importance
                     });

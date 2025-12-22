@@ -122,23 +122,39 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             content += `**Reasoning:** ${analysis.reasoning}\n\n`;
         }
 
-        content += `---\n\n`;
-        content += `## Email Content\n\n`;
-        
-        // Strip HTML if present
-        const bodyText = this.stripHtml(email.body || email.bodyPreview);
-        content += bodyText;
+        // If body is HTML, show in webview panel; otherwise show in markdown editor
+        if (email.bodyContentType === 'html' && email.body) {
+            // Create a webview panel to display HTML content
+            const panel = vscode.window.createWebviewPanel(
+                'emailContent',
+                `Email: ${email.subject}`,
+                vscode.ViewColumn.One,
+                {
+                    enableScripts: false,
+                    retainContextWhenHidden: false
+                }
+            );
 
-        // Show in a new editor
-        const doc = await vscode.workspace.openTextDocument({
-            content: content,
-            language: 'markdown'
-        });
+            // Build HTML content with email metadata
+            panel.webview.html = this._getEmailHtmlContent(email, analysis, content);
+        } else {
+            // Fallback to markdown for text content
+            content += `---\n\n`;
+            content += `## Email Content\n\n`;
+            
+            const bodyText = this.stripHtml(email.body || email.bodyPreview);
+            content += bodyText;
 
-        await vscode.window.showTextDocument(doc, {
-            preview: true,
-            viewColumn: vscode.ViewColumn.One
-        });
+            const doc = await vscode.workspace.openTextDocument({
+                content: content,
+                language: 'markdown'
+            });
+
+            await vscode.window.showTextDocument(doc, {
+                preview: true,
+                viewColumn: vscode.ViewColumn.One
+            });
+        }
     }
 
     private stripHtml(html: string): string {
@@ -151,6 +167,97 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         text = text.replace(/&#39;/g, "'");
         text = text.replace(/\s+/g, ' ').trim();
         return text;
+    }
+
+    private _getEmailHtmlContent(email: Email, analysis: EmailAnalysisResult | undefined, markdownContent: string): string {
+        // Convert markdown metadata to HTML
+        const metadataHtml = markdownContent
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>');
+
+        return `<!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Email: ${this.escapeHtml(email.subject)}</title>
+            <style>
+                body {
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+                    line-height: 1.6;
+                    padding: 20px;
+                    max-width: 900px;
+                    margin: 0 auto;
+                    color: var(--vscode-editor-foreground);
+                    background-color: var(--vscode-editor-background);
+                }
+                .email-header {
+                    border-bottom: 2px solid var(--vscode-panel-border);
+                    padding-bottom: 15px;
+                    margin-bottom: 20px;
+                }
+                .email-metadata {
+                    background-color: var(--vscode-editor-inactiveSelectionBackground);
+                    padding: 15px;
+                    border-radius: 5px;
+                    margin-bottom: 20px;
+                    border-left: 4px solid var(--vscode-focusBorder);
+                }
+                .email-body {
+                    border-top: 1px solid var(--vscode-panel-border);
+                    padding-top: 20px;
+                }
+                h1 {
+                    margin: 0 0 10px 0;
+                    color: var(--vscode-editor-foreground);
+                    font-size: 1.5em;
+                }
+                .metadata-row {
+                    margin: 5px 0;
+                }
+                strong {
+                    color: var(--vscode-textLink-foreground);
+                }
+                .priority-high {
+                    color: #f85149;
+                    font-weight: bold;
+                }
+                .priority-medium {
+                    color: #d29922;
+                    font-weight: bold;
+                }
+                .priority-low {
+                    color: #8b949e;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="email-header">
+                <h1>${this.escapeHtml(email.subject)}</h1>
+            </div>
+            ${analysis ? `
+            <div class="email-metadata">
+                <div class="metadata-row"><strong>Priority:</strong> <span class="priority-${analysis.priority}">${analysis.priority.toUpperCase()}</span></div>
+                <div class="metadata-row"><strong>Category:</strong> ${this.escapeHtml(analysis.category)}</div>
+                ${analysis.actionItems.length > 0 ? `<div class="metadata-row"><strong>Action Items:</strong><br>${analysis.actionItems.map(item => `• ${this.escapeHtml(item)}`).join('<br>')}</div>` : ''}
+                <div class="metadata-row"><strong>Summary:</strong> ${this.escapeHtml(analysis.summary)}</div>
+                <div class="metadata-row"><strong>Reasoning:</strong> ${this.escapeHtml(analysis.reasoning)}</div>
+            </div>
+            ` : ''}
+            <div class="email-body">
+                ${email.body}
+            </div>
+        </body>
+        </html>`;
+    }
+
+    private escapeHtml(text: string): string {
+        return text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     private _getHtmlForWebview(webview: vscode.Webview) {

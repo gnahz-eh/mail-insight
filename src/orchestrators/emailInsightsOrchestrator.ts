@@ -87,77 +87,77 @@ export class EmailInsightsOrchestrator {
                     // Show emails in sidebar (without analysis initially)
                     this.sidebarProvider.showEmails(emails);
 
-                    // Step 4: Construct email analysis prompt
-                    progress.report({ increment: 10, message: 'Preparing analysis prompt...' });
-                    this.sidebarProvider.updateProgress('Step 4/8', 45, 'Preparing analysis prompt...');
+                    // // // Step 4: Construct email analysis prompt
+                    // // progress.report({ increment: 10, message: 'Preparing analysis prompt...' });
+                    // // this.sidebarProvider.updateProgress('Step 4/8', 45, 'Preparing analysis prompt...');
                     
-                    const settings = this.settingsManager.getSettings();
-                    const analysisPrompt = PromptTemplates.buildEmailAnalysisPrompt(
-                        emails,
-                        userProfile,
-                        settings
-                    );
+                    // // const settings = this.settingsManager.getSettings();
+                    // // const analysisPrompt = PromptTemplates.buildEmailAnalysisPrompt(
+                    // //     emails,
+                    // //     userProfile,
+                    // //     settings
+                    // // );
                     
-                    if (token.isCancellationRequested) { return; }
+                    // // if (token.isCancellationRequested) { return; }
 
-                    // Step 5: Call LLM for email analysis
-                    progress.report({ increment: 10, message: 'Analyzing emails with AI...' });
-                    this.sidebarProvider.updateProgress('Step 5/8', 55, 'Analyzing emails with AI (this may take a few minutes)...');
+                    // // // Step 5: Call LLM for email analysis
+                    // // progress.report({ increment: 10, message: 'Analyzing emails with AI...' });
+                    // // this.sidebarProvider.updateProgress('Step 5/8', 55, 'Analyzing emails with AI (this may take a few minutes)...');
                     
-                    const analysisResponse = await this.llmService.analyzeEmails(
-                        analysisPrompt,
-                        token
-                    );
+                    // // const analysisResponse = await this.llmService.analyzeEmails(
+                    // //     analysisPrompt,
+                    // //     token
+                    // // );
                     
-                    if (token.isCancellationRequested) { return; }
+                    // if (token.isCancellationRequested) { return; }
 
-                    // Parse the analysis response
-                    const parsedAnalysis = this.llmService.parseAnalysisResponse(analysisResponse);
-                    let emailAnalyses: EmailAnalysisResult[] = [];
+                    // // Parse the analysis response
+                    // const parsedAnalysis = this.llmService.parseAnalysisResponse(analysisResponse);
+                    // let emailAnalyses: EmailAnalysisResult[] = [];
                     
-                    if (parsedAnalysis && parsedAnalysis.emailAnalyses) {
-                        emailAnalyses = parsedAnalysis.emailAnalyses;
-                    } else {
-                        // Fallback: create basic analysis
-                        emailAnalyses = this.createFallbackAnalysis(emails);
-                    }
+                    // if (parsedAnalysis && parsedAnalysis.emailAnalyses) {
+                    //     emailAnalyses = parsedAnalysis.emailAnalyses;
+                    // } else {
+                    //     // Fallback: create basic analysis
+                    //     emailAnalyses = this.createFallbackAnalysis(emails);
+                    // }
 
-                    // Update sidebar with analyzed emails
-                    this.sidebarProvider.showEmails(emails, emailAnalyses);
+                    // // Update sidebar with analyzed emails
+                    // this.sidebarProvider.showEmails(emails, emailAnalyses);
 
-                    // Step 6: Construct insights view prompt
-                    progress.report({ increment: 15, message: 'Preparing insights summary...' });
-                    this.sidebarProvider.updateProgress('Step 6/8', 75, 'Preparing insights summary...');
+                    // // Step 6: Construct insights view prompt
+                    // progress.report({ increment: 15, message: 'Preparing insights summary...' });
+                    // this.sidebarProvider.updateProgress('Step 6/8', 75, 'Preparing insights summary...');
                     
-                    const insightsPrompt = PromptTemplates.buildInsightsViewPrompt(
-                        analysisResponse,
-                        emails.length,
-                        userProfile
-                    );
+                    // const insightsPrompt = PromptTemplates.buildInsightsViewPrompt(
+                    //     analysisResponse,
+                    //     emails.length,
+                    //     userProfile
+                    // );
                     
-                    if (token.isCancellationRequested) { return; }
+                    // if (token.isCancellationRequested) { return; }
 
-                    // Step 7: Call LLM for insights summary
-                    progress.report({ increment: 10, message: 'Generating insights summary...' });
-                    this.sidebarProvider.updateProgress('Step 7/8', 85, 'Generating insights summary...');
+                    // // Step 7: Call LLM for insights summary
+                    // progress.report({ increment: 10, message: 'Generating insights summary...' });
+                    // this.sidebarProvider.updateProgress('Step 7/8', 85, 'Generating insights summary...');
                     
-                    const insightsSummary = await this.llmService.generateInsightsSummary(
-                        insightsPrompt,
-                        token
-                    );
+                    // const insightsSummary = await this.llmService.generateInsightsSummary(
+                    //     insightsPrompt,
+                    //     token
+                    // );
                     
-                    if (token.isCancellationRequested) { return; }
+                    // if (token.isCancellationRequested) { return; }
 
-                    // Step 8: Display insights
-                    progress.report({ increment: 10, message: 'Displaying insights...' });
-                    this.sidebarProvider.updateProgress('Step 8/8', 95, 'Displaying insights...');
+                    // // Step 8: Display insights
+                    // progress.report({ increment: 10, message: 'Displaying insights...' });
+                    // this.sidebarProvider.updateProgress('Step 8/8', 95, 'Displaying insights...');
                     
-                    await this.displayInsights(insightsSummary);
+                    // await this.displayInsights(insightsSummary);
 
-                    progress.report({ increment: 5, message: 'Complete!' });
-                    vscode.window.showInformationMessage(
-                        `Successfully analyzed ${emails.length} emails!`
-                    );
+                    // progress.report({ increment: 5, message: 'Complete!' });
+                    // vscode.window.showInformationMessage(
+                    //     `Successfully analyzed ${emails.length} emails!`
+                    // );
                 }
             );
         } catch (error) {
