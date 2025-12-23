@@ -53,6 +53,11 @@
         "icon": "$(rocket)"
       },
       {
+        "command": "mailInsights.clearState",
+        "title": "Clear All State & Reset",
+        "icon": "$(clear-all)"
+      },
+      {
         "command": "mailInsights.aiFormatContent",
         "title": "AI Format with Selected Content"
       },
@@ -77,6 +82,11 @@
           "command": "mailInsights.launchAnalysis",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@3"
+        },
+        {
+          "command": "mailInsights.clearState",
+          "when": "view == mailInsights.sidebarView",
+          "group": "navigation@4"
         }
       ],
       "editor/context": [

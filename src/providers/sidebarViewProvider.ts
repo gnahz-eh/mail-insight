@@ -104,6 +104,24 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
+    public async clearAllState() {
+        // Clear all stored state
+        await this._context.globalState.update('hasLaunchedInsight', undefined);
+        await this._context.globalState.update('lastInsight', undefined);
+        await this._context.globalState.update('settingsConfigured', undefined);
+        
+        // Reset internal state
+        this._emails = [];
+        this._analyses.clear();
+        this._settingsConfigured = false;
+        
+        // Show welcome page
+        this.showWelcome();
+        
+        // Show confirmation
+        vscode.window.showInformationMessage('All state cleared! Extension reset to initial state.');
+    }
+
     private async sendSettings() {
         if (this._view) {
             const settingsManager = (await import('../services/settingsManager')).SettingsManager.getInstance(this._context);

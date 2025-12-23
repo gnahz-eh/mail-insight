@@ -65,7 +65,7 @@ export function activate(context: vscode.ExtensionContext) {
                         'Open Settings'
                     );
                     if (result === 'Open Settings') {
-                        settingsViewProvider.show();
+                        sidebarProvider.showSettings();
                     }
                     return;
                 }
@@ -96,6 +96,22 @@ export function activate(context: vscode.ExtensionContext) {
                 const errorMessage = error instanceof Error ? error.message : String(error);
                 vscode.window.showErrorMessage(`Failed to launch analysis: ${errorMessage}`);
                 sidebarProvider.showError(errorMessage);
+            }
+        })
+    );
+
+    // Register command: Clear State
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.clearState', async () => {
+            const confirmation = await vscode.window.showWarningMessage(
+                'This will clear all stored data and reset the extension to initial state. Continue?',
+                { modal: true },
+                'Yes, Clear All',
+                'Cancel'
+            );
+            
+            if (confirmation === 'Yes, Clear All') {
+                await sidebarProvider.clearAllState();
             }
         })
     );
