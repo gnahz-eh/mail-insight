@@ -736,7 +736,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             });
                             
                             // Render priority section
-                            html += '<div class="priority-section">';
+                            const priorityGroupId = 'priority-' + priority;
+                            const shouldCollapse = priority === 'low' || priority === 'minimal';
+                            html += '<div class="priority-section" data-group-id="' + priorityGroupId + '">';
                             const priorityLabels = { 
                                 critical: 'Critical Priority', 
                                 high: 'High Priority', 
@@ -744,8 +746,14 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 low: 'Low Priority',
                                 minimal: 'Minimal Priority'
                             };
-                            html += '<div class="priority-header priority-' + priority + '">' + 
-                                    priorityLabels[priority] + ' (' + itemsWithPriority.length + ')</div>';
+                            html += '<div class="priority-header priority-' + priority + '" onclick="toggleGroup(&quot;' + priorityGroupId + '&quot;)">';
+                            html += '<span class="group-chevron' + (shouldCollapse ? ' collapsed' : '') + '">▼</span>';
+                            html += '<span class="count-badge">' + itemsWithPriority.length + '</span>';
+                            html += '<span class="group-title">' + priorityLabels[priority] + '</span>';
+                            html += '</div>';
+                            
+                            // Wrap all subject groups in collapsible content
+                            html += '<div class="group-content' + (shouldCollapse ? ' collapsed' : '') + '">';
                             
                             // Render subject groups within priority
                             subjectGroups.forEach((subject, index) => {
@@ -768,7 +776,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 html += '</div>';
                             });
                             
-                            html += '</div>';
+                            html += '</div>'; // Close priority group-content
+                            html += '</div>'; // Close priority-section
                         });
                     }
 
