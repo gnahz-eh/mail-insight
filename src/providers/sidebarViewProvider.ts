@@ -387,13 +387,14 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 .priority-header {
                     font-weight: bold;
                     padding: 8px;
-                    margin-bottom: 5px;
+                    margin-bottom: 8px;
                     border-radius: 4px;
                     cursor: pointer;
                     user-select: none;
                     display: flex;
                     align-items: center;
                     gap: 6px;
+                    border-bottom: 2px solid var(--vscode-panel-border);
                 }
                 .priority-header:hover {
                     opacity: 0.9;
@@ -418,18 +419,51 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     font-weight: normal;
                     font-size: 0.85em;
                     margin-left: auto;
+                    font-family: monospace;
+                    white-space: nowrap;
                 }
                 .priority-high {
                     background-color: rgba(255, 0, 0, 0.2);
                     border-left: 4px solid #ff0000;
+                    border-bottom: 2px solid var(--vscode-panel-border);
                 }
                 .priority-medium {
                     background-color: rgba(255, 165, 0, 0.2);
                     border-left: 4px solid #ffa500;
+                    border-bottom: 2px solid var(--vscode-panel-border);
                 }
                 .priority-low {
                     background-color: rgba(0, 128, 0, 0.2);
                     border-left: 4px solid #008000;
+                    border-bottom: 2px solid var(--vscode-panel-border);
+                }
+                .subject-group {
+                    margin-bottom: 15px;
+                    margin-left: 10px;
+                }
+                .subject-header {
+                    font-weight: 600;
+                    padding: 6px 8px;
+                    margin-bottom: 8px;
+                    background-color: var(--vscode-editor-inactiveSelectionBackground);
+                    border-radius: 3px;
+                    font-size: 0.95em;
+                    cursor: pointer;
+                    user-select: none;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    border-left: 3px solid var(--vscode-focusBorder);
+                }
+                .subject-header:hover {
+                    background-color: var(--vscode-list-hoverBackground);
+                }
+                .subject-count {
+                    color: var(--vscode-descriptionForeground);
+                    font-weight: normal;
+                    font-size: 0.9em;
+                    font-family: monospace;
+                    white-space: nowrap;
                 }
                 .subject-group {
                     margin-bottom: 15px;
@@ -633,13 +667,6 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             groupedBySubject[subject].push(item);
                         });
                         
-                        // Sort each group by time descending
-                        Object.keys(groupedBySubject).forEach(subject => {
-                            groupedBySubject[subject].sort((a, b) => 
-                                new Date(b.email.receivedDateTime).getTime() - new Date(a.email.receivedDateTime).getTime()
-                            );
-                        });
-                        
                         // Render groups sorted by most recent email in each group
                         const subjectGroups = Object.keys(groupedBySubject).sort((a, b) => {
                             const latestA = new Date(groupedBySubject[a][0].email.receivedDateTime).getTime();
@@ -654,11 +681,11 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             
                             html += '<div class="priority-group" data-group-id="' + groupId + '">';
                             html += '<div class="priority-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" style="background-color: var(--vscode-editor-inactiveSelectionBackground);">';
-                            html += '<span class="group-chevron collapsed">▼</span>';
+                            html += '<span class="group-chevron">▼</span>';
                             html += '<span>' + escapeHtml(subject) + '</span>';
                             html += '<span class="group-meta">' + items.length + ' · ' + timeRange + '</span>';
                             html += '</div>';
-                            html += '<div class="group-content collapsed">';
+                            html += '<div class="group-content">';
                             items.forEach(item => {
                                 html += renderEmail(item);
                             });
@@ -714,11 +741,11 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 
                                 html += '<div class="subject-group" data-group-id="' + groupId + '">';
                                 html += '<div class="subject-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)">';
-                                html += '<span class="group-chevron collapsed">▼</span>';
+                                html += '<span class="group-chevron">▼</span>';
                                 html += '<span>' + escapeHtml(subject) + '</span>';
                                 html += '<span class="subject-count">' + items.length + ' · ' + timeRange + '</span>';
                                 html += '</div>';
-                                html += '<div class="group-content collapsed">';
+                                html += '<div class="group-content">';
                                 items.forEach(item => {
                                     html += renderEmail(item);
                                 });
