@@ -737,7 +737,13 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             
                             // Render priority section
                             html += '<div class="priority-section">';
-                            const priorityLabels = { high: 'High Priority', medium: 'Medium Priority', low: 'Low Priority' };
+                            const priorityLabels = { 
+                                critical: 'Critical Priority', 
+                                high: 'High Priority', 
+                                medium: 'Medium Priority', 
+                                low: 'Low Priority',
+                                minimal: 'Minimal Priority'
+                            };
                             html += '<div class="priority-header priority-' + priority + '">' + 
                                     priorityLabels[priority] + ' (' + itemsWithPriority.length + ')</div>';
                             
