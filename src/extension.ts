@@ -4,6 +4,7 @@ import { OutlookService } from './services/outlookService';
 import { LLMService } from './services/llmService';
 import { SidebarViewProvider } from './providers/sidebarViewProvider';
 import { SettingsViewProvider } from './providers/settingsViewProvider';
+import { DashboardViewProvider } from './providers/DashboardViewProvider';
 import { LaunchOptionsViewProvider } from './providers/launchOptionsViewProvider';
 import { EmailInsightsOrchestrator } from './orchestrators/emailInsightsOrchestrator';
 import { LaunchOptions } from './types';
@@ -20,13 +21,15 @@ export function activate(context: vscode.ExtensionContext) {
     const sidebarProvider = new SidebarViewProvider(context.extensionUri);
     const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager);
     const launchOptionsProvider = new LaunchOptionsViewProvider(context.extensionUri);
+    const dashboardProvider = new DashboardViewProvider(context.extensionUri);
 
     // Initialize orchestrator
     const orchestrator = new EmailInsightsOrchestrator(
         outlookService,
         llmService,
         settingsManager,
-        sidebarProvider
+        sidebarProvider,
+        dashboardProvider  // Add this parameter
     );
 
     // Register sidebar view
