@@ -87,7 +87,22 @@ export enum TimeRangeOption {
 // Email analysis types
 export interface EmailAnalysisResult {
     emailId: string;
-    priority: 'high' | 'medium' | 'low';
+    subject?: string;
+    sender?: string;
+    receivedDateTime?: string;
+    contentSafety?: number;
+    legitimacy?: string;
+    recipientRole?: string;
+    totalRecipients?: number;
+    senderRelationship?: string;
+    threadParticipation?: string;
+    personalMentions?: string;
+    actionLanguage?: string;
+    urgencyIndicators?: string;
+    authorityLevel?: string;
+    historicalContext?: string;
+    priorityScore?: number;
+    priority: 'critical' | 'high' | 'medium' | 'low' | 'minimal';
     category: string;
     actionItems: string[];
     summary: string;

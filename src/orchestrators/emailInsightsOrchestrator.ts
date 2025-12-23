@@ -286,11 +286,16 @@ export class EmailInsightsOrchestrator {
     private createFallbackAnalysis(emails: Email[]): EmailAnalysisResult[] {
         return emails.map(email => {
             // Simple heuristic-based analysis
-            let priority: 'high' | 'medium' | 'low' = 'low';
+            let priority: 'critical' | 'high' | 'medium' | 'low' | 'minimal' = 'medium';
             const subject = email.subject.toLowerCase();
             const body = (email.bodyPreview || '').toLowerCase();
 
             if (
+                subject.includes('critical') ||
+                subject.includes('emergency')
+            ) {
+                priority = 'critical';
+            } else if (
                 subject.includes('urgent') ||
                 subject.includes('important') ||
                 subject.includes('asap') ||
@@ -306,6 +311,14 @@ export class EmailInsightsOrchestrator {
                 body.includes('need')
             ) {
                 priority = 'medium';
+            } else if (
+                subject.includes('fyi') ||
+                subject.includes('info') ||
+                body.includes('optional')
+            ) {
+                priority = 'minimal';
+            } else {
+                priority = 'low';
             }
 
             return {
@@ -314,7 +327,11 @@ export class EmailInsightsOrchestrator {
                 category: 'General',
                 actionItems: [],
                 summary: email.bodyPreview.substring(0, 100),
-                reasoning: 'Fallback analysis (heuristic-based)'
+                reasoning: 'Fallback analysis (heuristic-based)',
+                // Optional fields with defaults
+                subject: email.subject,
+                sender: email.from.name || email.from.address,
+                receivedDateTime: email.receivedDateTime
             };
         });
     }

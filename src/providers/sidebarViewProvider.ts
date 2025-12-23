@@ -247,6 +247,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 strong {
                     color: var(--vscode-textLink-foreground);
                 }
+                .priority-critical {
+                    color: #cc0000;
+                    font-weight: bold;
+                }
                 .priority-high {
                     color: #f85149;
                     font-weight: bold;
@@ -257,6 +261,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
                 .priority-low {
                     color: #8b949e;
+                }
+                .priority-minimal {
+                    color: #6e7681;
                 }
             </style>
         </head>
@@ -441,6 +448,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     font-family: monospace;
                     white-space: nowrap;
                 }
+                .priority-critical {
+                    background-color: transparent;
+                    border-left: 3px solid #cc0000;
+                }
                 .priority-high {
                     background-color: transparent;
                     border-left: 3px solid #ff0000;
@@ -452,6 +463,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 .priority-low {
                     background-color: transparent;
                     border-left: 3px solid #008000;
+                }
+                .priority-minimal {
+                    background-color: transparent;
+                    border-left: 3px solid #808080;
                 }
                 .subject-group {
                     margin-bottom: 6px;
@@ -687,11 +702,11 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         });
                     } else {
                         // After analysis: Group by priority first, then by subject, order by time desc
-                        const priorityOrder = ['high', 'medium', 'low'];
+                        const priorityOrder = ['critical', 'high', 'medium', 'low', 'minimal'];
                         
                         priorityOrder.forEach(priority => {
                             const itemsWithPriority = emailsWithAnalysis.filter(item => 
-                                (item.analysis?.priority || 'low') === priority
+                                (item.analysis?.priority || 'medium') === priority
                             );
                             
                             if (itemsWithPriority.length === 0) return;
