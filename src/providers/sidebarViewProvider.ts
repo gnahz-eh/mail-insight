@@ -63,6 +63,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     public showEmails(emails: Email[], analyses?: EmailAnalysisResult[]) {
         this._emails = emails;
         
+        const hasAnalysis = !!analyses && analyses.length > 0;
+        
         if (analyses) {
             this._analyses.clear();
             analyses.forEach(analysis => {
@@ -78,7 +80,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
             this._view.webview.postMessage({ 
                 command: 'showEmails', 
-                emails: emailsWithAnalysis 
+                emails: emailsWithAnalysis,
+                hasAnalysis // Pass flag to indicate whether to group by priority
             });
         }
     }
@@ -244,6 +247,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 strong {
                     color: var(--vscode-textLink-foreground);
                 }
+                .priority-critical {
+                    color: #cc0000;
+                    font-weight: bold;
+                }
                 .priority-high {
                     color: #f85149;
                     font-weight: bold;
@@ -254,6 +261,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
                 .priority-low {
                     color: #8b949e;
+                }
+                .priority-minimal {
+                    color: #6e7681;
                 }
             </style>
         </head>
@@ -327,6 +337,26 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 #content {
                     padding: 10px;
                 }
+                .fold-controls {
+                    display: flex;
+                    gap: 8px;
+                    margin-bottom: 10px;
+                    padding: 8px;
+                    background-color: var(--vscode-editor-background);
+                    border-bottom: 1px solid var(--vscode-panel-border);
+                }
+                .fold-button {
+                    padding: 4px 8px;
+                    background-color: var(--vscode-button-secondaryBackground);
+                    color: var(--vscode-button-secondaryForeground);
+                    border: none;
+                    border-radius: 3px;
+                    cursor: pointer;
+                    font-size: 0.85em;
+                }
+                .fold-button:hover {
+                    background-color: var(--vscode-button-secondaryHoverBackground);
+                }
                 .welcome {
                     text-align: center;
                     padding: 40px 20px;
@@ -356,25 +386,115 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     margin-top: 10px;
                 }
                 .priority-group {
-                    margin-bottom: 20px;
+                    margin-bottom: 8px;
+                }
+                .priority-section {
+                    margin-bottom: 10px;
                 }
                 .priority-header {
                     font-weight: bold;
-                    padding: 8px;
-                    margin-bottom: 5px;
-                    border-radius: 4px;
+                    padding: 6px 8px;
+                    margin-bottom: 4px;
+                    cursor: pointer;
+                    user-select: none;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    border-bottom: 1px solid var(--vscode-panel-border);
+                    position: relative;
+                }
+                .priority-header:hover {
+                    background-color: var(--vscode-list-hoverBackground);
+                }
+                .count-badge {
+                    display: inline-block;
+                    min-width: 28px;
+                    text-align: center;
+                    font-family: monospace;
+                    font-size: 0.9em;
+                    font-weight: bold;
+                    color: var(--vscode-badge-foreground);
+                    background-color: var(--vscode-badge-background);
+                    padding: 2px 6px;
+                    border-radius: 10px;
+                }
+                .group-title {
+                    flex: 1;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    min-width: 0;
+                }
+                .group-chevron {
+                    transition: transform 0.2s ease;
+                    font-size: 0.8em;
+                }
+                .group-chevron.collapsed {
+                    transform: rotate(-90deg);
+                }
+                .group-content {
+                    max-height: 5000px;
+                    overflow: hidden;
+                    transition: max-height 0.3s ease;
+                }
+                .group-content.collapsed {
+                    max-height: 0;
+                }
+                .group-meta {
+                    color: var(--vscode-descriptionForeground);
+                    font-weight: normal;
+                    font-size: 0.85em;
+                    margin-left: auto;
+                    font-family: monospace;
+                    white-space: nowrap;
+                }
+                .priority-critical {
+                    background-color: transparent;
+                    border-left: 3px solid #cc0000;
                 }
                 .priority-high {
-                    background-color: rgba(255, 0, 0, 0.2);
-                    border-left: 4px solid #ff0000;
+                    background-color: transparent;
+                    border-left: 3px solid #ff0000;
                 }
                 .priority-medium {
-                    background-color: rgba(255, 165, 0, 0.2);
-                    border-left: 4px solid #ffa500;
+                    background-color: transparent;
+                    border-left: 3px solid #ffa500;
                 }
                 .priority-low {
-                    background-color: rgba(0, 128, 0, 0.2);
-                    border-left: 4px solid #008000;
+                    background-color: transparent;
+                    border-left: 3px solid #008000;
+                }
+                .priority-minimal {
+                    background-color: transparent;
+                    border-left: 3px solid #808080;
+                }
+                .subject-group {
+                    margin-bottom: 6px;
+                    margin-left: 10px;
+                }
+                .subject-header {
+                    font-weight: 600;
+                    padding: 4px 8px;
+                    margin-bottom: 4px;
+                    background-color: transparent;
+                    font-size: 0.95em;
+                    cursor: pointer;
+                    user-select: none;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    border-left: 2px solid var(--vscode-focusBorder);
+                }
+                .subject-header:hover {
+                    background-color: var(--vscode-list-hoverBackground);
+                }
+                .subject-count {
+                    color: var(--vscode-descriptionForeground);
+                    font-weight: 600;
+                    font-size: 0.9em;
+                    font-family: monospace;
+                    white-space: nowrap;
+                    margin-left: auto;
                 }
                 .email-item {
                     padding: 10px;
@@ -383,6 +503,28 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     border-radius: 4px;
                     cursor: pointer;
                     transition: background-color 0.2s;
+                    display: flex;
+                    gap: 8px;
+                    align-items: flex-start;
+                }
+                .read-indicator {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 50%;
+                    flex-shrink: 0;
+                    margin-top: 5px;
+                }
+                .read-indicator.unread {
+                    background-color: var(--vscode-charts-blue);
+                    box-shadow: 0 0 4px var(--vscode-charts-blue);
+                }
+                .read-indicator.read {
+                    border: 1px solid var(--vscode-descriptionForeground);
+                    background-color: transparent;
+                }
+                .email-content {
+                    flex: 1;
+                    min-width: 0;
                 }
                 .email-item:hover {
                     background-color: var(--vscode-list-hoverBackground);
@@ -390,6 +532,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 .email-subject {
                     font-weight: bold;
                     margin-bottom: 5px;
+                }
+                .email-subject.unread {
+                    font-weight: 700;
+                    color: var(--vscode-textLink-activeForeground);
                 }
                 .email-from {
                     font-size: 0.9em;
@@ -448,7 +594,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             updateProgress(message.step, message.progress, message.message);
                             break;
                         case 'showEmails':
-                            showEmails(message.emails);
+                            showEmails(message.emails, message.hasAnalysis);
                             break;
                         case 'showError':
                             showError(message.error);
@@ -501,57 +647,144 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     }
                 }
 
-                function showEmails(emailsWithAnalysis) {
+                function showEmails(emailsWithAnalysis, hasAnalysis) {
                     // Hide progress banner when showing emails
                     const progressBanner = document.getElementById('progressBanner');
                     if (progressBanner) {
                         progressBanner.classList.remove('visible');
                     }
                     
-                    const grouped = {
-                        high: [],
-                        medium: [],
-                        low: []
-                    };
-
-                    emailsWithAnalysis.forEach(item => {
-                        const priority = item.analysis?.priority || 'low';
-                        grouped[priority].push(item);
-                    });
-
                     let html = '<div class="email-list">';
-
-                    if (grouped.high.length > 0) {
-                        html += '<div class="priority-group">';
-                        html += '<div class="priority-header priority-high">High Priority (' + grouped.high.length + ')</div>';
-                        grouped.high.forEach(item => {
-                            html += renderEmail(item);
+                    
+                    // Add fold/unfold controls
+                    html += '<div class="fold-controls">';
+                    html += '<button class="fold-button" onclick="foldAll()">Fold All</button>';
+                    html += '<button class="fold-button" onclick="unfoldAll()">Unfold All</button>';
+                    html += '</div>';
+                    
+                    if (!hasAnalysis) {
+                        // Before analysis: Group by subject, order by time desc
+                        const groupedBySubject = {};
+                        
+                        emailsWithAnalysis.forEach(item => {
+                            const subject = item.email.subject || 'No Subject';
+                            if (!groupedBySubject[subject]) {
+                                groupedBySubject[subject] = [];
+                            }
+                            groupedBySubject[subject].push(item);
                         });
-                        html += '</div>';
-                    }
-
-                    if (grouped.medium.length > 0) {
-                        html += '<div class="priority-group">';
-                        html += '<div class="priority-header priority-medium">Medium Priority (' + grouped.medium.length + ')</div>';
-                        grouped.medium.forEach(item => {
-                            html += renderEmail(item);
+                        
+                        // Render groups sorted by most recent email in each group
+                        const subjectGroups = Object.keys(groupedBySubject).sort((a, b) => {
+                            const latestA = new Date(groupedBySubject[a][0].email.receivedDateTime).getTime();
+                            const latestB = new Date(groupedBySubject[b][0].email.receivedDateTime).getTime();
+                            return latestB - latestA;
                         });
-                        html += '</div>';
-                    }
-
-                    if (grouped.low.length > 0) {
-                        html += '<div class="priority-group">';
-                        html += '<div class="priority-header priority-low">Low Priority (' + grouped.low.length + ')</div>';
-                        grouped.low.forEach(item => {
-                            html += renderEmail(item);
+                        
+                        subjectGroups.forEach((subject, index) => {
+                            const items = groupedBySubject[subject];
+                            const groupId = 'group-' + index;
+                            const timeRange = getTimeRange(items);
+                            
+                            html += '<div class="priority-group" data-group-id="' + groupId + '">';
+                            html += '<div class="priority-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '" style="background-color: var(--vscode-editor-inactiveSelectionBackground);">';
+                            html += '<span class="group-chevron">▼</span>';
+                            html += '<span class="count-badge">' + items.length + '</span>';
+                            html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
+                            html += '<span class="group-meta">' + timeRange + '</span>';
+                            html += '</div>';
+                            html += '<div class="group-content">';
+                            items.forEach(item => {
+                                html += renderEmail(item);
+                            });
+                            html += '</div>';
+                            html += '</div>';
                         });
-                        html += '</div>';
+                    } else {
+                        // After analysis: Group by priority first, then by subject, order by time desc
+                        const priorityOrder = ['critical', 'high', 'medium', 'low', 'minimal'];
+                        
+                        priorityOrder.forEach(priority => {
+                            const itemsWithPriority = emailsWithAnalysis.filter(item => 
+                                (item.analysis?.priority || 'medium') === priority
+                            );
+                            
+                            if (itemsWithPriority.length === 0) return;
+                            
+                            // Group by subject within priority
+                            const groupedBySubject = {};
+                            itemsWithPriority.forEach(item => {
+                                const subject = item.email.subject || 'No Subject';
+                                if (!groupedBySubject[subject]) {
+                                    groupedBySubject[subject] = [];
+                                }
+                                groupedBySubject[subject].push(item);
+                            });
+                            
+                            // Sort each subject group by time descending
+                            Object.keys(groupedBySubject).forEach(subject => {
+                                groupedBySubject[subject].sort((a, b) => 
+                                    new Date(b.email.receivedDateTime).getTime() - new Date(a.email.receivedDateTime).getTime()
+                                );
+                            });
+                            
+                            // Sort subject groups by most recent email
+                            const subjectGroups = Object.keys(groupedBySubject).sort((a, b) => {
+                                const latestA = new Date(groupedBySubject[a][0].email.receivedDateTime).getTime();
+                                const latestB = new Date(groupedBySubject[b][0].email.receivedDateTime).getTime();
+                                return latestB - latestA;
+                            });
+                            
+                            // Render priority section
+                            const priorityGroupId = 'priority-' + priority;
+                            const shouldCollapse = priority === 'low' || priority === 'minimal';
+                            html += '<div class="priority-section" data-group-id="' + priorityGroupId + '">';
+                            const priorityLabels = { 
+                                critical: 'Critical Priority', 
+                                high: 'High Priority', 
+                                medium: 'Medium Priority', 
+                                low: 'Low Priority',
+                                minimal: 'Minimal Priority'
+                            };
+                            html += '<div class="priority-header priority-' + priority + '" onclick="toggleGroup(&quot;' + priorityGroupId + '&quot;)">';
+                            html += '<span class="group-chevron' + (shouldCollapse ? ' collapsed' : '') + '">▼</span>';
+                            html += '<span class="count-badge">' + itemsWithPriority.length + '</span>';
+                            html += '<span class="group-title">' + priorityLabels[priority] + '</span>';
+                            html += '</div>';
+                            
+                            // Wrap all subject groups in collapsible content
+                            html += '<div class="group-content' + (shouldCollapse ? ' collapsed' : '') + '">';
+                            
+                            // Render subject groups within priority
+                            subjectGroups.forEach((subject, index) => {
+                                const items = groupedBySubject[subject];
+                                const groupId = 'group-' + priority + '-' + index;
+                                const timeRange = getTimeRange(items);
+                                
+                                html += '<div class="subject-group" data-group-id="' + groupId + '">';
+                                html += '<div class="subject-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '">';
+                                html += '<span class="group-chevron">▼</span>';
+                                html += '<span class="count-badge">' + items.length + '</span>';
+                                html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
+                                html += '<span class="subject-count">' + timeRange + '</span>';
+                                html += '</div>';
+                                html += '<div class="group-content">';
+                                items.forEach(item => {
+                                    html += renderEmail(item);
+                                });
+                                html += '</div>';
+                                html += '</div>';
+                            });
+                            
+                            html += '</div>'; // Close priority group-content
+                            html += '</div>'; // Close priority-section
+                        });
                     }
 
                     html += '</div>';
                     document.getElementById('content').innerHTML = html;
 
-                    // Add click listeners
+                    // Add click listeners for email items
                     document.querySelectorAll('.email-item').forEach(item => {
                         item.addEventListener('click', () => {
                             const emailId = item.getAttribute('data-email-id');
@@ -559,19 +792,77 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         });
                     });
                 }
+                
+                function getTimeRange(items) {
+                    if (items.length === 1) {
+                        return formatShortDate(new Date(items[0].email.receivedDateTime));
+                    }
+                    const times = items.map(item => new Date(item.email.receivedDateTime).getTime());
+                    const earliest = new Date(Math.min(...times));
+                    const latest = new Date(Math.max(...times));
+                    return formatShortDate(earliest) + ' - ' + formatShortDate(latest);
+                }
+                
+                function formatShortDate(date) {
+                    const now = new Date();
+                    const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+                    
+                    if (diffDays === 0) {
+                        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    } else if (diffDays < 7) {
+                        return date.toLocaleDateString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+                    } else {
+                        return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+                    }
+                }
+                
+                function toggleGroup(groupId) {
+                    const group = document.querySelector('[data-group-id="' + groupId + '"]');
+                    if (!group) return;
+                    
+                    const content = group.querySelector('.group-content');
+                    const chevron = group.querySelector('.group-chevron');
+                    
+                    if (content && chevron) {
+                        content.classList.toggle('collapsed');
+                        chevron.classList.toggle('collapsed');
+                    }
+                }
+                
+                function foldAll() {
+                    document.querySelectorAll('.group-content').forEach(content => {
+                        content.classList.add('collapsed');
+                    });
+                    document.querySelectorAll('.group-chevron').forEach(chevron => {
+                        chevron.classList.add('collapsed');
+                    });
+                }
+                
+                function unfoldAll() {
+                    document.querySelectorAll('.group-content').forEach(content => {
+                        content.classList.remove('collapsed');
+                    });
+                    document.querySelectorAll('.group-chevron').forEach(chevron => {
+                        chevron.classList.remove('collapsed');
+                    });
+                }
 
                 function renderEmail(item) {
                     const email = item.email;
                     const analysis = item.analysis;
                     const date = new Date(email.receivedDateTime).toLocaleString();
+                    const isUnread = email.isRead === false;
                     
                     let html = \`<div class="email-item" data-email-id="\${email.id}">\`;
-                    html += \`<div class="email-subject">\${escapeHtml(email.subject)}</div>\`;
+                    html += \`<div class="read-indicator \${isUnread ? 'unread' : 'read'}"></div>\`;
+                    html += \`<div class="email-content">\`;
+                    html += \`<div class="email-subject \${isUnread ? 'unread' : ''}">\${escapeHtml(email.subject)}</div>\`;
                     html += \`<div class="email-from">From: \${escapeHtml(email.from.name)}</div>\`;
                     html += \`<div class="email-date">\${date}</div>\`;
                     if (analysis && analysis.category) {
                         html += \`<div class="email-category">\${escapeHtml(analysis.category)}</div>\`;
                     }
+                    html += \`</div>\`;
                     html += \`</div>\`;
                     return html;
                 }

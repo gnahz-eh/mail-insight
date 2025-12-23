@@ -271,7 +271,8 @@ export class OutlookService {
                         body: message.body?.content || '',
                         bodyContentType: message.body?.contentType === 'html' ? 'html' : 'text',
                         hasAttachments: message.hasAttachments,
-                        importance: message.importance
+                        importance: message.importance,
+                        isRead: message.isRead
                     });
                 }
 
