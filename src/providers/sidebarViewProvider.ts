@@ -30,6 +30,12 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 case 'emailClicked':
                     await this.showEmailDetails(data.emailId);
                     break;
+                case 'openSettings':
+                    await vscode.commands.executeCommand('mailInsights.openSettings');
+                    break;
+                case 'launchAnalysis':
+                    await vscode.commands.executeCommand('mailInsights.launchAnalysis');
+                    break;
             }
         });
 
@@ -358,12 +364,91 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     background-color: var(--vscode-button-secondaryHoverBackground);
                 }
                 .welcome {
-                    text-align: center;
-                    padding: 40px 20px;
+                    padding: 20px;
                 }
                 .welcome h1 {
                     color: var(--vscode-foreground);
-                    margin-bottom: 20px;
+                    font-size: 20px;
+                    font-weight: 400;
+                    margin: 0 0 8px 0;
+                }
+                .welcome-subtitle {
+                    color: var(--vscode-descriptionForeground);
+                    font-size: 13px;
+                    margin: 0 0 24px 0;
+                }
+                .welcome-section {
+                    margin-bottom: 24px;
+                }
+                .welcome-section h2 {
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: var(--vscode-foreground);
+                    margin: 0 0 12px 0;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                }
+                .guide-step {
+                    margin-bottom: 16px;
+                    padding-left: 24px;
+                    position: relative;
+                }
+                .guide-step::before {
+                    content: attr(data-step);
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 50%;
+                    background-color: var(--vscode-textLink-foreground);
+                    color: var(--vscode-editor-background);
+                    font-size: 11px;
+                    font-weight: 600;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    line-height: 18px;
+                    text-align: center;
+                }
+                .guide-step-title {
+                    font-weight: 600;
+                    color: var(--vscode-foreground);
+                    font-size: 13px;
+                    margin: 0 0 4px 0;
+                }
+                .guide-step-desc {
+                    color: var(--vscode-descriptionForeground);
+                    font-size: 12px;
+                    line-height: 1.5;
+                    margin: 0;
+                }
+                .welcome-actions {
+                    margin-top: 20px;
+                    display: flex;
+                    gap: 8px;
+                }
+                .action-button {
+                    padding: 6px 14px;
+                    font-size: 13px;
+                    border: none;
+                    border-radius: 2px;
+                    cursor: pointer;
+                    font-family: var(--vscode-font-family);
+                }
+                .action-button.primary {
+                    background-color: var(--vscode-button-background);
+                    color: var(--vscode-button-foreground);
+                }
+                .action-button.primary:hover {
+                    background-color: var(--vscode-button-hoverBackground);
+                }
+                .action-button.secondary {
+                    background-color: var(--vscode-button-secondaryBackground);
+                    color: var(--vscode-button-secondaryForeground);
+                }
+                .action-button.secondary:hover {
+                    background-color: var(--vscode-button-secondaryHoverBackground);
                 }
                 .loading {
                     text-align: center;
@@ -605,10 +690,62 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 function showWelcome() {
                     document.getElementById('content').innerHTML = \`
                         <div class="welcome">
-                            <h1>Welcome to Mail Insights!</h1>
-                            <p>Configure your settings using the gear icon above, then click the rocket to launch an analysis.</p>
+                            <h1>Mail Insights</h1>
+                            <p class="welcome-subtitle">AI-powered email analysis using GitHub Copilot</p>
+                            
+                            <div class="welcome-section">
+                                <h2>Getting Started</h2>
+                                
+                                <div class="guide-step" data-step="1">
+                                    <div class="guide-step-title">Get an Outlook Access Token</div>
+                                    <div class="guide-step-desc">
+                                        Visit <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Microsoft Graph Explorer</a>, 
+                                        sign in with your account, and copy the access token. Note that tokens expire after 1 hour.
+                                    </div>
+                                </div>
+                                
+                                <div class="guide-step" data-step="2">
+                                    <div class="guide-step-title">Configure Your Settings</div>
+                                    <div class="guide-step-desc">
+                                        Click the gear icon above or the button below to open settings. Paste your access token and define what's important to you 
+                                        (e.g., "Emails from my manager", "Customer issues", "Project deadlines").
+                                    </div>
+                                </div>
+                                
+                                <div class="guide-step" data-step="3">
+                                    <div class="guide-step-title">Launch Your First Analysis</div>
+                                    <div class="guide-step-desc">
+                                        Click the rocket icon above or the button below. Select a time range (e.g., last 7 days), choose your Inbox folder, 
+                                        and set the number of emails to analyze (start with 50-100 for your first run).
+                                    </div>
+                                </div>
+                                
+                                <div class="guide-step" data-step="4">
+                                    <div class="guide-step-title">Review Your Results</div>
+                                    <div class="guide-step-desc">
+                                        Emails will be grouped by priority (Critical, High, Medium, Low, Minimal) based on your preferences. 
+                                        Click any email to see full details, AI analysis, and action items. An insights summary will open automatically.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="welcome-section">
+                                <h2>Quick Actions</h2>
+                                <div class="welcome-actions">
+                                    <button class="action-button primary" onclick="openSettings()">Open Settings</button>
+                                    <button class="action-button secondary" onclick="launchAnalysis()">Launch Analysis</button>
+                                </div>
+                            </div>
                         </div>
                     \`;
+                }
+
+                function openSettings() {
+                    vscode.postMessage({ command: 'openSettings' });
+                }
+
+                function launchAnalysis() {
+                    vscode.postMessage({ command: 'launchAnalysis' });
                 }
 
                 function showLoading(message) {
