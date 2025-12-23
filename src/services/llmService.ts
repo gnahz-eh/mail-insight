@@ -246,6 +246,164 @@ ${content}`;
     }
 
     /**
+     * Parse insights summary from LLM JSON response
+     */
+    public parseInsightsSummary(response: string): { 
+        totalEmails?: number; 
+        highPriority?: number; 
+        mediumPriority?: number; 
+        lowPriority?: number;
+        actionItems: string[];
+        insights: string;
+        categoryBreakdown?: Record<string, Array<{title: string; emailId: string}>>;
+        keyInsights?: string[];
+        actionPlan?: {
+            immediate?: string[];
+            shortTerm?: string[];
+            longTerm?: string[];
+        };
+    } {
+        try {
+            // Try to extract JSON from markdown code blocks first
+            const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
+            const jsonString = jsonMatch ? jsonMatch[1] : response;
+
+            const parsed = JSON.parse(jsonString.trim());
+            
+            // Extract data from JSON structure
+            const result: { 
+                totalEmails?: number; 
+                highPriority?: number; 
+                mediumPriority?: number; 
+                lowPriority?: number;
+                actionItems: string[];
+                insights: string;
+                categoryBreakdown?: Record<string, Array<{title: string; emailId: string}>>;
+                keyInsights?: string[];
+                actionPlan?: {
+                    immediate?: string[];
+                    shortTerm?: string[];
+                    longTerm?: string[];
+                };
+            } = {
+                actionItems: [],
+                insights: ''
+            };
+
+            // Extract summary data
+            if (parsed.summary) {
+                result.totalEmails = parsed.summary.totalEmails;
+                result.highPriority = parsed.summary.highPriority;
+                result.mediumPriority = parsed.summary.mediumPriority;
+                result.lowPriority = parsed.summary.lowPriority;
+            }
+
+            // Extract top priority items (action items)
+            if (parsed.topPriorityItems && Array.isArray(parsed.topPriorityItems)) {
+                result.actionItems = parsed.topPriorityItems.slice(0, 10);
+            }
+
+            // Extract category breakdown
+            if (parsed.categoryBreakdown) {
+                result.categoryBreakdown = parsed.categoryBreakdown;
+            }
+
+            // Extract key insights
+            if (parsed.keyInsights && Array.isArray(parsed.keyInsights)) {
+                result.keyInsights = parsed.keyInsights;
+            }
+
+            // Extract action plan
+            if (parsed.actionPlan) {
+                result.actionPlan = {
+                    immediate: parsed.actionPlan.immediate || [],
+                    shortTerm: parsed.actionPlan.shortTerm || [],
+                    longTerm: parsed.actionPlan.longTerm || []
+                };
+            }
+
+            // Build a formatted insights string for display
+            const insightsParts: string[] = [];
+            
+            // insightsParts.push('# Email Analysis Summary\n');
+            
+            // if (parsed.summary) {
+            //     insightsParts.push('## Overview');
+            //     insightsParts.push(`Total emails analyzed: **${parsed.summary.totalEmails}**`);
+            //     insightsParts.push(`- High Priority: **${parsed.summary.highPriority}**`);
+            //     insightsParts.push(`- Medium Priority: **${parsed.summary.mediumPriority}**`);
+            //     insightsParts.push(`- Low Priority: **${parsed.summary.lowPriority}**`);
+            //     if (parsed.summary.keyStatistics) {
+            //         insightsParts.push(`\n${parsed.summary.keyStatistics}\n`);
+            //     }
+            // }
+
+            // if (parsed.categoryBreakdown) {
+            //     insightsParts.push('\n## Category Distribution');
+            //     for (const [category, items] of Object.entries(parsed.categoryBreakdown)) {
+            //         if (Array.isArray(items)) {
+            //             insightsParts.push(`\n### ${category} (${items.length})`);
+            //             items.forEach((item: any) => {
+            //                 insightsParts.push(`- ${item.title}`);
+            //             });
+            //         } else {
+            //             // Fallback for old format (just counts)
+            //             insightsParts.push(`- ${category}: ${items}`);
+            //         }
+            //     }
+            // }
+
+            if (parsed.keyInsights && parsed.keyInsights.length > 0) {
+                // insightsParts.push('\n## Key Insights');
+                parsed.keyInsights.forEach((insight: string) => {
+                    insightsParts.push(`- ${insight}`);
+                });
+            }
+
+            // if (parsed.notableSenders && Array.isArray(parsed.notableSenders) && parsed.notableSenders.length > 0) {
+            //     insightsParts.push('\n## Notable Senders');
+            //     parsed.notableSenders.forEach((sender: any) => {
+            //         insightsParts.push(`- **${sender.name}**: ${sender.emailCount} emails (${sender.priority} priority)`);
+            //     });
+            // }
+
+            // if (parsed.actionPlan) {
+            //     insightsParts.push('\n## Recommended Action Plan');
+            //     if (parsed.actionPlan.immediate && parsed.actionPlan.immediate.length > 0) {
+            //         insightsParts.push('\n### Immediate Actions');
+            //         parsed.actionPlan.immediate.forEach((action: string) => {
+            //             insightsParts.push(`- ${action}`);
+            //         });
+            //     }
+            //     if (parsed.actionPlan.shortTerm && parsed.actionPlan.shortTerm.length > 0) {
+            //         insightsParts.push('\n### Short Term');
+            //         parsed.actionPlan.shortTerm.forEach((action: string) => {
+            //             insightsParts.push(`- ${action}`);
+            //         });
+            //     }
+            //     if (parsed.actionPlan.longTerm && parsed.actionPlan.longTerm.length > 0) {
+            //         insightsParts.push('\n### Long Term');
+            //         parsed.actionPlan.longTerm.forEach((action: string) => {
+            //             insightsParts.push(`- ${action}`);
+            //         });
+            //     }
+            // }
+
+            result.insights = insightsParts.join('\n');
+            
+            return result;
+        } catch (error) {
+            console.warn('Failed to parse insights summary as JSON, falling back to text:', error);
+            
+            // Fallback: return the response as-is with empty values
+            return {
+                actionItems: [],
+                insights: response
+            };
+        }
+    }
+
+    /**
      * Check if language model is available
      */
     public async isAvailable(): Promise<boolean> {
