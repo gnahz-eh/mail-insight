@@ -379,25 +379,40 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     margin-top: 10px;
                 }
                 .priority-group {
-                    margin-bottom: 20px;
+                    margin-bottom: 8px;
                 }
                 .priority-section {
-                    margin-bottom: 25px;
+                    margin-bottom: 10px;
                 }
                 .priority-header {
                     font-weight: bold;
-                    padding: 8px;
-                    margin-bottom: 8px;
-                    border-radius: 4px;
+                    padding: 6px 8px;
+                    margin-bottom: 4px;
                     cursor: pointer;
                     user-select: none;
                     display: flex;
                     align-items: center;
                     gap: 6px;
-                    border-bottom: 2px solid var(--vscode-panel-border);
+                    border-bottom: 1px solid var(--vscode-panel-border);
+                    position: relative;
                 }
                 .priority-header:hover {
-                    opacity: 0.9;
+                    background-color: var(--vscode-list-hoverBackground);
+                }
+                .count-badge {
+                    display: inline-block;
+                    min-width: 24px;
+                    text-align: right;
+                    font-family: monospace;
+                    font-size: 0.85em;
+                    color: var(--vscode-descriptionForeground);
+                }
+                .group-title {
+                    flex: 1;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    min-width: 0;
                 }
                 .group-chevron {
                     transition: transform 0.2s ease;
@@ -423,37 +438,33 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     white-space: nowrap;
                 }
                 .priority-high {
-                    background-color: rgba(255, 0, 0, 0.2);
-                    border-left: 4px solid #ff0000;
-                    border-bottom: 2px solid var(--vscode-panel-border);
+                    background-color: transparent;
+                    border-left: 3px solid #ff0000;
                 }
                 .priority-medium {
-                    background-color: rgba(255, 165, 0, 0.2);
-                    border-left: 4px solid #ffa500;
-                    border-bottom: 2px solid var(--vscode-panel-border);
+                    background-color: transparent;
+                    border-left: 3px solid #ffa500;
                 }
                 .priority-low {
-                    background-color: rgba(0, 128, 0, 0.2);
-                    border-left: 4px solid #008000;
-                    border-bottom: 2px solid var(--vscode-panel-border);
+                    background-color: transparent;
+                    border-left: 3px solid #008000;
                 }
                 .subject-group {
-                    margin-bottom: 15px;
+                    margin-bottom: 6px;
                     margin-left: 10px;
                 }
                 .subject-header {
                     font-weight: 600;
-                    padding: 6px 8px;
-                    margin-bottom: 8px;
-                    background-color: var(--vscode-editor-inactiveSelectionBackground);
-                    border-radius: 3px;
+                    padding: 4px 8px;
+                    margin-bottom: 4px;
+                    background-color: transparent;
                     font-size: 0.95em;
                     cursor: pointer;
                     user-select: none;
                     display: flex;
                     align-items: center;
                     gap: 6px;
-                    border-left: 3px solid var(--vscode-focusBorder);
+                    border-left: 2px solid var(--vscode-focusBorder);
                 }
                 .subject-header:hover {
                     background-color: var(--vscode-list-hoverBackground);
@@ -464,31 +475,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     font-size: 0.9em;
                     font-family: monospace;
                     white-space: nowrap;
-                }
-                .subject-group {
-                    margin-bottom: 15px;
-                    margin-left: 10px;
-                }
-                .subject-header {
-                    font-weight: 600;
-                    padding: 6px 8px;
-                    margin-bottom: 5px;
-                    background-color: var(--vscode-editor-inactiveSelectionBackground);
-                    border-radius: 3px;
-                    font-size: 0.95em;
-                    cursor: pointer;
-                    user-select: none;
-                    display: flex;
-                    align-items: center;
-                    gap: 6px;
-                }
-                .subject-header:hover {
-                    background-color: var(--vscode-list-hoverBackground);
-                }
-                .subject-count {
-                    color: var(--vscode-descriptionForeground);
-                    font-weight: normal;
-                    font-size: 0.9em;
+                    margin-left: auto;
                 }
                 .email-item {
                     padding: 10px;
@@ -680,10 +667,11 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             const timeRange = getTimeRange(items);
                             
                             html += '<div class="priority-group" data-group-id="' + groupId + '">';
-                            html += '<div class="priority-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" style="background-color: var(--vscode-editor-inactiveSelectionBackground);">';
+                            html += '<div class="priority-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '" style="background-color: var(--vscode-editor-inactiveSelectionBackground);">';
                             html += '<span class="group-chevron">▼</span>';
-                            html += '<span>' + escapeHtml(subject) + '</span>';
-                            html += '<span class="group-meta">' + items.length + ' · ' + timeRange + '</span>';
+                            html += '<span class="count-badge">' + items.length + '</span>';
+                            html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
+                            html += '<span class="group-meta">' + timeRange + '</span>';
                             html += '</div>';
                             html += '<div class="group-content">';
                             items.forEach(item => {
@@ -740,10 +728,11 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 const timeRange = getTimeRange(items);
                                 
                                 html += '<div class="subject-group" data-group-id="' + groupId + '">';
-                                html += '<div class="subject-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)">';
+                                html += '<div class="subject-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '">';
                                 html += '<span class="group-chevron">▼</span>';
-                                html += '<span>' + escapeHtml(subject) + '</span>';
-                                html += '<span class="subject-count">' + items.length + ' · ' + timeRange + '</span>';
+                                html += '<span class="count-badge">' + items.length + '</span>';
+                                html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
+                                html += '<span class="subject-count">' + timeRange + '</span>';
                                 html += '</div>';
                                 html += '<div class="group-content">';
                                 items.forEach(item => {
