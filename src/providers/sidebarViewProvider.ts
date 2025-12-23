@@ -401,11 +401,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
                 .count-badge {
                     display: inline-block;
-                    min-width: 24px;
-                    text-align: right;
+                    min-width: 28px;
+                    text-align: center;
                     font-family: monospace;
-                    font-size: 0.85em;
-                    color: var(--vscode-descriptionForeground);
+                    font-size: 0.9em;
+                    font-weight: bold;
+                    color: var(--vscode-badge-foreground);
+                    background-color: var(--vscode-badge-background);
+                    padding: 2px 6px;
+                    border-radius: 10px;
                 }
                 .group-title {
                     flex: 1;
@@ -471,7 +475,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
                 .subject-count {
                     color: var(--vscode-descriptionForeground);
-                    font-weight: normal;
+                    font-weight: 600;
                     font-size: 0.9em;
                     font-family: monospace;
                     white-space: nowrap;
@@ -489,14 +493,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     align-items: flex-start;
                 }
                 .read-indicator {
-                    width: 8px;
-                    height: 8px;
+                    width: 10px;
+                    height: 10px;
                     border-radius: 50%;
                     flex-shrink: 0;
-                    margin-top: 6px;
+                    margin-top: 5px;
                 }
                 .read-indicator.unread {
-                    background-color: var(--vscode-textLink-activeForeground);
+                    background-color: var(--vscode-charts-blue);
+                    box-shadow: 0 0 4px var(--vscode-charts-blue);
                 }
                 .read-indicator.read {
                     border: 1px solid var(--vscode-descriptionForeground);
