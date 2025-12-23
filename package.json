@@ -51,6 +51,14 @@
         "command": "mailInsights.refresh",
         "title": "Refresh Mail Insights",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "mailInsights.aiFormatContent",
+        "title": "AI Format with Selected Content"
+      },
+      {
+        "command": "mailInsights.aiFormatEmail",
+        "title": "AI Format Email"
       }
     ],
     "menus": {
@@ -69,6 +77,13 @@
           "command": "mailInsights.refresh",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "mailInsights.aiFormatContent",
+          "when": "editorHasSelection",
+          "group": "mailInsights@1"
         }
       ]
     }

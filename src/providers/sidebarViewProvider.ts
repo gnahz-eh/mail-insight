@@ -130,13 +130,23 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 `Email: ${email.subject}`,
                 vscode.ViewColumn.One,
                 {
-                    enableScripts: false,
+                    enableScripts: true,
                     retainContextWhenHidden: false
                 }
             );
 
+            // Handle messages from webview
+            panel.webview.onDidReceiveMessage(
+                async (message) => {
+                    if (message.command === 'formatContent') {
+                        await vscode.commands.executeCommand('mailInsights.aiFormatEmail', email.body);
+                    }
+                },
+                undefined
+            );
+
             // Build HTML content with email metadata
-            panel.webview.html = this._getEmailHtmlContent(email, analysis, content);
+            panel.webview.html = this._getEmailHtmlContent(email, analysis, content, panel.webview);
         } else {
             // Fallback to markdown for text content
             content += `---\n\n`;
@@ -169,7 +179,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         return text;
     }
 
-    private _getEmailHtmlContent(email: Email, analysis: EmailAnalysisResult | undefined, markdownContent: string): string {
+    private _getEmailHtmlContent(email: Email, analysis: EmailAnalysisResult | undefined, markdownContent: string, webview: vscode.Webview): string {
         // Convert markdown metadata to HTML
         const metadataHtml = markdownContent
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -180,6 +190,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
             <title>Email: ${this.escapeHtml(email.subject)}</title>
             <style>
                 body {
@@ -195,6 +206,21 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     border-bottom: 2px solid var(--vscode-panel-border);
                     padding-bottom: 15px;
                     margin-bottom: 20px;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                }
+                .format-button {
+                    padding: 8px 16px;
+                    background-color: var(--vscode-button-background);
+                    color: var(--vscode-button-foreground);
+                    border: none;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    font-size: 13px;
+                }
+                .format-button:hover {
+                    background-color: var(--vscode-button-hoverBackground);
                 }
                 .email-metadata {
                     background-color: var(--vscode-editor-inactiveSelectionBackground);
@@ -234,6 +260,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         <body>
             <div class="email-header">
                 <h1>${this.escapeHtml(email.subject)}</h1>
+                <button class="format-button" onclick="formatContent()">✨ AI Format</button>
             </div>
             ${analysis ? `
             <div class="email-metadata">
@@ -247,6 +274,12 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             <div class="email-body">
                 ${email.body}
             </div>
+            <script>
+                const vscode = acquireVsCodeApi();
+                function formatContent() {
+                    vscode.postMessage({ command: 'formatContent' });
+                }
+            </script>
         </body>
         </html>`;
     }

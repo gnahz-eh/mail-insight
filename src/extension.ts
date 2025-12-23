@@ -105,6 +105,203 @@ export function activate(context: vscode.ExtensionContext) {
         })
     );
 
+    // Register command: AI Format Content (from editor selection)
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.aiFormatContent', async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) {
+                vscode.window.showWarningMessage('Please select some text in an editor to format.');
+                return;
+            }
+
+            const selection = editor.selection;
+            const selectedText = editor.document.getText(selection);
+
+            if (!selectedText || selectedText.trim().length === 0) {
+                vscode.window.showWarningMessage('Please select some text to format.');
+                return;
+            }
+
+            await formatContentWithAI(selectedText, editor, selection);
+        })
+    );
+
+    // Register command: AI Format Email (from webview button)
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.aiFormatEmail', async (emailContent: string) => {
+            await formatEmailContent(emailContent);
+        })
+    );
+
+    // Helper function for formatting content with diff view
+    async function formatContentWithAI(
+        content: string,
+        editor: vscode.TextEditor,
+        selection: vscode.Selection
+    ) {
+        // Check if LLM is available
+        const llmAvailable = await llmService.isAvailable();
+        if (!llmAvailable) {
+            vscode.window.showErrorMessage(
+                'No language model available. Please ensure GitHub Copilot is installed and active.'
+            );
+            return;
+        }
+
+        await vscode.window.withProgress(
+            {
+                location: vscode.ProgressLocation.Notification,
+                title: 'AI Formatting Content',
+                cancellable: true
+            },
+            async (progress, token) => {
+                try {
+                    progress.report({ message: 'Analyzing and formatting content...' });
+                    
+                    const formattedContent = await llmService.formatContent(content, token);
+
+                    if (token.isCancellationRequested) {
+                        return;
+                    }
+
+                    // Create temporary documents for diff view
+                    const originalDoc = await vscode.workspace.openTextDocument({
+                        content: content,
+                        language: editor.document.languageId
+                    });
+
+                    const formattedDoc = await vscode.workspace.openTextDocument({
+                        content: formattedContent,
+                        language: editor.document.languageId
+                    });
+
+                    // Show diff view
+                    await vscode.commands.executeCommand(
+                        'vscode.diff',
+                        originalDoc.uri,
+                        formattedDoc.uri,
+                        'Original ↔ AI Formatted (Review changes)'
+                    );
+
+                    // Prompt user to accept changes
+                    const choice = await vscode.window.showInformationMessage(
+                        'Review the formatted content in the diff view. Would you like to apply these changes?',
+                        'Apply Changes',
+                        'Cancel'
+                    );
+
+                    if (choice === 'Apply Changes') {
+                        // Replace selected text with formatted content
+                        await editor.edit(editBuilder => {
+                            editBuilder.replace(selection, formattedContent);
+                        });
+
+                        vscode.window.showInformationMessage('Content formatted successfully!');
+                    }
+                } catch (error) {
+                    vscode.window.showErrorMessage(
+                        `Failed to format content: ${error instanceof Error ? error.message : String(error)}`
+                    );
+                }
+            }
+        );
+    }
+
+    // Helper function for formatting email content from webview
+    async function formatEmailContent(emailContent: string) {
+        // Check if LLM is available
+        const llmAvailable = await llmService.isAvailable();
+        if (!llmAvailable) {
+            vscode.window.showErrorMessage(
+                'No language model available. Please ensure GitHub Copilot is installed and active.'
+            );
+            return;
+        }
+
+        await vscode.window.withProgress(
+            {
+                location: vscode.ProgressLocation.Notification,
+                title: 'AI Formatting Email Content',
+                cancellable: true
+            },
+            async (progress, token) => {
+                try {
+                    progress.report({ message: 'Analyzing and formatting email...' });
+                    
+                    const formattedContent = await llmService.formatContent(emailContent, token);
+
+                    if (token.isCancellationRequested) {
+                        return;
+                    }
+
+                    // Create a new webview panel to display the formatted content
+                    const panel = vscode.window.createWebviewPanel(
+                        'formattedEmailContent',
+                        '✨ AI Formatted Email',
+                        vscode.ViewColumn.Beside, // Open beside the current column
+                        {
+                            enableScripts: false,
+                            retainContextWhenHidden: false
+                        }
+                    );
+
+                    // Build HTML content for the formatted email
+                    panel.webview.html = `<!DOCTYPE html>
+                    <html lang="en">
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>AI Formatted Email</title>
+                        <style>
+                            body {
+                                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+                                line-height: 1.6;
+                                padding: 20px;
+                                max-width: 900px;
+                                margin: 0 auto;
+                                color: var(--vscode-editor-foreground);
+                                background-color: var(--vscode-editor-background);
+                            }
+                            .formatted-header {
+                                border-bottom: 2px solid var(--vscode-panel-border);
+                                padding-bottom: 15px;
+                                margin-bottom: 20px;
+                            }
+                            .formatted-header h1 {
+                                margin: 0;
+                                color: var(--vscode-textLink-foreground);
+                                font-size: 24px;
+                            }
+                            .formatted-body {
+                                border: 1px solid var(--vscode-panel-border);
+                                border-radius: 4px;
+                                padding: 15px;
+                                background-color: var(--vscode-editor-background);
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="formatted-header">
+                            <h1>✨ AI Formatted Email Content</h1>
+                        </div>
+                        <div class="formatted-body">
+                            ${formattedContent}
+                        </div>
+                    </body>
+                    </html>`;
+
+                    vscode.window.showInformationMessage(
+                        'Email content formatted successfully! The formatted version is displayed in the new panel.'
+                    );
+                } catch (error) {
+                    vscode.window.showErrorMessage(
+                        `Failed to format content: ${error instanceof Error ? error.message : String(error)}`
+                    );
+                }
+            }
+        );
+    }
+
     console.log('Outlook Mail Insight extension activated successfully');
 }
 
