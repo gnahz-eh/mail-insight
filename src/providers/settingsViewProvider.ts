@@ -5,12 +5,15 @@ import { MailInsightsSettings, PriorityHint } from '../types';
 export class SettingsViewProvider {
     private panel: vscode.WebviewPanel | undefined;
     private settingsManager: SettingsManager;
+    private context: vscode.ExtensionContext;
 
     constructor(
         private readonly extensionUri: vscode.Uri,
-        settingsManager: SettingsManager
+        settingsManager: SettingsManager,
+        context: vscode.ExtensionContext
     ) {
         this.settingsManager = settingsManager;
+        this.context = context;
     }
 
     public show() {
@@ -80,13 +83,17 @@ export class SettingsViewProvider {
 
             await this.settingsManager.saveSettings(settings);
             
+            // Mark settings as configured in globalState
+            await this.context.globalState.update('settingsConfigured', true);
+            
             if (this.panel) {
                 this.panel.webview.postMessage({
                     command: 'saveSuccess'
                 });
             }
             
-            vscode.window.showInformationMessage('Settings saved successfully!');
+            // Show confirmation message to user
+            await vscode.window.showInformationMessage('Settings saved successfully! You can now launch an analysis.');
         } catch (error) {
             vscode.window.showErrorMessage(`Failed to save settings: ${error}`);
         }

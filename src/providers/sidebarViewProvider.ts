@@ -6,10 +6,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     private _view?: vscode.WebviewView;
     private _emails: Email[] = [];
     private _analyses: Map<string, EmailAnalysisResult> = new Map();
+    private _context: vscode.ExtensionContext;
+    private _settingsConfigured: boolean = false;
 
     constructor(
         private readonly _extensionUri: vscode.Uri,
-    ) { }
+        context: vscode.ExtensionContext
+    ) {
+        this._context = context;
+    }
 
     public resolveWebviewView(
         webviewView: vscode.WebviewView,
@@ -31,21 +36,115 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     await this.showEmailDetails(data.emailId);
                     break;
                 case 'openSettings':
-                    await vscode.commands.executeCommand('mailInsights.openSettings');
+                    this.showSettings();
                     break;
                 case 'launchAnalysis':
                     await vscode.commands.executeCommand('mailInsights.launchAnalysis');
                     break;
+                case 'checkSettings':
+                    // Check if settings have been configured at least once
+                    this._settingsConfigured = this._context.globalState.get<boolean>('settingsConfigured', false);
+                    webviewView.webview.postMessage({ 
+                        command: 'settingsStatus', 
+                        hasSettings: this._settingsConfigured 
+                    });
+                    break;
+                case 'saveSettings':
+                    await this.saveSettings(data.settings);
+                    break;
+                case 'getSettings':
+                    await this.sendSettings();
+                    break;
             }
         });
 
-        // Show welcome message initially
+        // Handle visibility changes - restore state when view becomes visible
+        webviewView.onDidChangeVisibility(() => {
+            if (webviewView.visible) {
+                this.restoreState();
+            }
+        });
+
+        // Initial load - restore state
+        this.restoreState();
+    }
+
+    private restoreState() {
+        // Check if user has ever launched an insight
+        const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
+        
+        // Try to restore last insight from globalState
+        if (hasLaunchedBefore) {
+            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[] }>('lastInsight');
+            if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
+                // Restore last insight result
+                this._emails = lastInsight.emails;
+                this._analyses.clear();
+                lastInsight.analyses.forEach(analysis => {
+                    this._analyses.set(analysis.emailId, analysis);
+                });
+                this.showEmails(this._emails, lastInsight.analyses);
+                return;
+            }
+        }
+        
+        // First time user or no previous data - show welcome guide
         this.showWelcome();
     }
 
     public showWelcome() {
         if (this._view) {
             this._view.webview.postMessage({ command: 'showWelcome' });
+        }
+    }
+
+    public showSettings() {
+        if (this._view) {
+            this._view.webview.postMessage({ command: 'showSettings' });
+        }
+    }
+
+    private async sendSettings() {
+        if (this._view) {
+            const settingsManager = (await import('../services/settingsManager')).SettingsManager.getInstance(this._context);
+            const settings = settingsManager.getSettings();
+            this._view.webview.postMessage({
+                command: 'loadSettings',
+                settings: {
+                    ...settings,
+                    accessToken: settings.accessToken ? '***' : '' // Mask token for display
+                }
+            });
+        }
+    }
+
+    private async saveSettings(settings: any) {
+        try {
+            const settingsManager = (await import('../services/settingsManager')).SettingsManager.getInstance(this._context);
+            
+            // If token is masked, keep the existing token
+            if (settings.accessToken === '***') {
+                const currentSettings = settingsManager.getSettings();
+                settings.accessToken = currentSettings.accessToken;
+            }
+
+            await settingsManager.saveSettings(settings);
+            
+            // Mark settings as configured in globalState
+            await this._context.globalState.update('settingsConfigured', true);
+            this._settingsConfigured = true;
+            
+            if (this._view) {
+                this._view.webview.postMessage({
+                    command: 'settingsSaved'
+                });
+            }
+            
+            // Show confirmation and return to welcome page
+            vscode.window.showInformationMessage('Settings saved successfully! You can now launch an analysis.');
+            this.showWelcome();
+        } catch (error) {
+            vscode.window.showErrorMessage(`Failed to save settings: ${error}`);
         }
     }
 
@@ -75,6 +174,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             this._analyses.clear();
             analyses.forEach(analysis => {
                 this._analyses.set(analysis.emailId, analysis);
+            });
+            
+            // Mark that user has launched at least one insight and save to globalState
+            this._context.globalState.update('hasLaunchedInsight', true);
+            
+            // Store last insight in globalState for persistence across sessions
+            this._context.globalState.update('lastInsight', {
+                emails: this._emails,
+                analyses: analyses
             });
         }
 
@@ -666,11 +774,16 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             <script>
                 const vscode = acquireVsCodeApi();
 
+                let currentSettings = null;
+
                 window.addEventListener('message', event => {
                     const message = event.data;
                     switch (message.command) {
                         case 'showWelcome':
                             showWelcome();
+                            break;
+                        case 'showSettings':
+                            showSettings();
                             break;
                         case 'showLoading':
                             showLoading(message.message);
@@ -684,8 +797,20 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         case 'showError':
                             showError(message.error);
                             break;
+                        case 'settingsStatus':
+                            updateLaunchButtonState(message.hasSettings);
+                            break;
+                        case 'loadSettings':
+                            loadSettingsData(message.settings);
+                            break;
+                        case 'settingsSaved':
+                            // Settings saved, will auto-navigate to welcome
+                            break;
                     }
                 });
+                
+                // Check settings status on load
+                vscode.postMessage({ command: 'checkSettings' });
 
                 function showWelcome() {
                     document.getElementById('content').innerHTML = \`
@@ -733,15 +858,212 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 <h2>Quick Actions</h2>
                                 <div class="welcome-actions">
                                     <button class="action-button primary" onclick="openSettings()">Open Settings</button>
-                                    <button class="action-button secondary" onclick="launchAnalysis()">Launch Analysis</button>
+                                    <button id="launchBtn" class="action-button secondary" onclick="launchAnalysis()" disabled>Launch Analysis</button>
                                 </div>
                             </div>
                         </div>
                     \`;
+                    
+                    // Request settings check
+                    vscode.postMessage({ command: 'checkSettings' });
+                }
+                
+                function updateLaunchButtonState(hasSettings) {
+                    const launchBtn = document.getElementById('launchBtn');
+                    if (launchBtn) {
+                        launchBtn.disabled = !hasSettings;
+                        if (!hasSettings) {
+                            launchBtn.title = 'Configure settings first';
+                            launchBtn.style.opacity = '0.5';
+                            launchBtn.style.cursor = 'not-allowed';
+                        } else {
+                            launchBtn.title = '';
+                            launchBtn.style.opacity = '1';
+                            launchBtn.style.cursor = 'pointer';
+                        }
+                    }
                 }
 
                 function openSettings() {
                     vscode.postMessage({ command: 'openSettings' });
+                }
+
+                function showSettings() {
+                    document.getElementById('content').innerHTML = \`
+                        <div class="settings-form" style="padding: 20px;">
+                            <h1 style="font-size: 18px; margin-bottom: 20px;">Configure Settings</h1>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="accessToken" style="display: block; margin-bottom: 5px; font-weight: bold;">Outlook Access Token</label>
+                                <input type="password" id="accessToken" placeholder="Enter your Outlook access token" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
+                                    Get your token from <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Graph Explorer</a>
+                                </div>
+                            </div>
+
+                            <h2 style="font-size: 16px; margin: 30px 0 15px 0;">What is Important to You</h2>
+                            
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="importantFreeText" style="display: block; margin-bottom: 5px; font-weight: bold;">Free Text Description</label>
+                                <textarea id="importantFreeText" placeholder="Describe what topics, senders, or types of emails are important to you..." style="width: 100%; min-height: 80px; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box; resize: vertical;"></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Important Topics (List Style)</label>
+                                <div id="importantHints" style="margin-bottom: 10px;"></div>
+                                <button class="action-button secondary" onclick="addImportantHint()" style="padding: 6px 12px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">+ Add Topic</button>
+                            </div>
+
+                            <h2 style="font-size: 16px; margin: 30px 0 15px 0;">What is NOT Important to You</h2>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Less Important Topics</label>
+                                <div id="notImportantHints" style="margin-bottom: 10px;"></div>
+                                <button class="action-button secondary" onclick="addNotImportantHint()" style="padding: 6px 12px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">+ Add Topic</button>
+                            </div>
+
+                            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--vscode-panel-border); display: flex; gap: 10px;">
+                                <button class="action-button primary" onclick="saveSettingsFromForm()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-background); color: var(--vscode-button-foreground);">Save Settings</button>
+                                <button class="action-button secondary" onclick="showWelcome()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">Cancel</button>
+                            </div>
+                        </div>
+                    \`;
+                    
+                    // Request current settings
+                    vscode.postMessage({ command: 'getSettings' });
+                }
+
+                function loadSettingsData(settings) {
+                    currentSettings = settings;
+                    const accessTokenInput = document.getElementById('accessToken');
+                    const importantFreeTextArea = document.getElementById('importantFreeText');
+                    
+                    if (accessTokenInput) {
+                        accessTokenInput.value = settings.accessToken || '';
+                    }
+                    if (importantFreeTextArea) {
+                        importantFreeTextArea.value = settings.importantFreeText || '';
+                    }
+                    
+                    renderImportantHints(settings.importantHints || []);
+                    renderNotImportantHints(settings.notImportantHints || []);
+                }
+
+                function renderImportantHints(hints) {
+                    const container = document.getElementById('importantHints');
+                    if (!container) return;
+                    container.innerHTML = '';
+                    hints.forEach((hint, index) => {
+                        const div = document.createElement('div');
+                        div.style.cssText = 'display: flex; gap: 10px; margin-bottom: 10px; padding: 10px; background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px; align-items: center;';
+                        div.innerHTML = \`
+                            <input type="text" value="\${escapeHtml(hint.name)}" data-index="\${index}" data-type="important" style="flex: 1; padding: 5px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px;">
+                            <select data-index="\${index}" data-type="important" style="padding: 5px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px;">
+                                <option value="1" \${hint.priority === 1 ? 'selected' : ''}>1</option>
+                                <option value="2" \${hint.priority === 2 ? 'selected' : ''}>2</option>
+                                <option value="3" \${hint.priority === 3 ? 'selected' : ''}>3</option>
+                                <option value="4" \${hint.priority === 4 ? 'selected' : ''}>4</option>
+                                <option value="5" \${hint.priority === 5 ? 'selected' : ''}>5</option>
+                            </select>
+                            <button onclick="removeImportantHint(\${index})" style="padding: 5px 10px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; border-radius: 4px; cursor: pointer;">Remove</button>
+                        \`;
+                        container.appendChild(div);
+                    });
+                }
+
+                function renderNotImportantHints(hints) {
+                    const container = document.getElementById('notImportantHints');
+                    if (!container) return;
+                    container.innerHTML = '';
+                    hints.forEach((hint, index) => {
+                        const div = document.createElement('div');
+                        div.style.cssText = 'display: flex; gap: 10px; margin-bottom: 10px; padding: 10px; background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px; align-items: center;';
+                        div.innerHTML = \`
+                            <input type="text" value="\${escapeHtml(hint.name)}" data-index="\${index}" data-type="notimportant" style="flex: 1; padding: 5px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px;">
+                            <select data-index="\${index}" data-type="notimportant" style="padding: 5px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px;">
+                                <option value="1" \${hint.priority === 1 ? 'selected' : ''}>1</option>
+                                <option value="2" \${hint.priority === 2 ? 'selected' : ''}>2</option>
+                                <option value="3" \${hint.priority === 3 ? 'selected' : ''}>3</option>
+                                <option value="4" \${hint.priority === 4 ? 'selected' : ''}>4</option>
+                                <option value="5" \${hint.priority === 5 ? 'selected' : ''}>5</option>
+                            </select>
+                            <button onclick="removeNotImportantHint(\${index})" style="padding: 5px 10px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; border-radius: 4px; cursor: pointer;">Remove</button>
+                        \`;
+                        container.appendChild(div);
+                    });
+                }
+
+                function addImportantHint() {
+                    if (!currentSettings.importantHints) {
+                        currentSettings.importantHints = [];
+                    }
+                    currentSettings.importantHints.push({
+                        id: Date.now().toString(),
+                        name: 'New Topic',
+                        priority: 3
+                    });
+                    renderImportantHints(currentSettings.importantHints);
+                }
+
+                function removeImportantHint(index) {
+                    currentSettings.importantHints.splice(index, 1);
+                    renderImportantHints(currentSettings.importantHints);
+                }
+
+                function addNotImportantHint() {
+                    if (!currentSettings.notImportantHints) {
+                        currentSettings.notImportantHints = [];
+                    }
+                    currentSettings.notImportantHints.push({
+                        id: Date.now().toString(),
+                        name: 'New Topic',
+                        priority: 3
+                    });
+                    renderNotImportantHints(currentSettings.notImportantHints);
+                }
+
+                function removeNotImportantHint(index) {
+                    currentSettings.notImportantHints.splice(index, 1);
+                    renderNotImportantHints(currentSettings.notImportantHints);
+                }
+
+                function saveSettingsFromForm() {
+                    // Collect current values
+                    const settings = {
+                        accessToken: document.getElementById('accessToken').value,
+                        importantFreeText: document.getElementById('importantFreeText').value,
+                        importantHints: [],
+                        notImportantHints: []
+                    };
+
+                    // Collect important hints
+                    document.querySelectorAll('#importantHints > div').forEach((item) => {
+                        const input = item.querySelector('input');
+                        const select = item.querySelector('select');
+                        const index = parseInt(input.dataset.index);
+                        const id = currentSettings.importantHints[index]?.id || Date.now().toString();
+                        settings.importantHints.push({
+                            id: id,
+                            name: input.value,
+                            priority: parseInt(select.value)
+                        });
+                    });
+
+                    // Collect not important hints
+                    document.querySelectorAll('#notImportantHints > div').forEach((item) => {
+                        const input = item.querySelector('input');
+                        const select = item.querySelector('select');
+                        const index = parseInt(input.dataset.index);
+                        const id = currentSettings.notImportantHints[index]?.id || Date.now().toString();
+                        settings.notImportantHints.push({
+                            id: id,
+                            name: input.value,
+                            priority: parseInt(select.value)
+                        });
+                    });
+
+                    currentSettings = settings;
+                    vscode.postMessage({ command: 'saveSettings', settings });
                 }
 
                 function launchAnalysis() {

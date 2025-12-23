@@ -18,8 +18,8 @@ export function activate(context: vscode.ExtensionContext) {
     const llmService = new LLMService();
 
     // Initialize view providers
-    const sidebarProvider = new SidebarViewProvider(context.extensionUri);
-    const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager);
+    const sidebarProvider = new SidebarViewProvider(context.extensionUri, context);
+    const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager, context);
     const launchOptionsProvider = new LaunchOptionsViewProvider(context.extensionUri);
     const dashboardProvider = new DashboardViewProvider(context.extensionUri);
 
@@ -38,6 +38,13 @@ export function activate(context: vscode.ExtensionContext) {
             SidebarViewProvider.viewType,
             sidebarProvider
         )
+    );
+
+    // Register command: Show Home
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.showHome', () => {
+            sidebarProvider.showWelcome();
+        })
     );
 
     // Register command: Open Settings
@@ -90,14 +97,6 @@ export function activate(context: vscode.ExtensionContext) {
                 vscode.window.showErrorMessage(`Failed to launch analysis: ${errorMessage}`);
                 sidebarProvider.showError(errorMessage);
             }
-        })
-    );
-
-    // Register command: Refresh
-    context.subscriptions.push(
-        vscode.commands.registerCommand('mailInsights.refresh', () => {
-            sidebarProvider.showWelcome();
-            vscode.window.showInformationMessage('Mail Insights refreshed');
         })
     );
 
