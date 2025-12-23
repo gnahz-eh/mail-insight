@@ -108,6 +108,12 @@ export interface EmailInsights {
     categories: Map<string, number>;
     actionItems: string[];
     insights: string;
+    actionPlan?: {
+        immediate?: string[];
+        shortTerm?: string[];
+        longTerm?: string[];
+    };
+    categoryBreakdown?: Record<string, Array<{title: string; emailId: string}>>;
     timestamp: string;
 }
 

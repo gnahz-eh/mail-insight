@@ -4,6 +4,7 @@ import { LLMService } from '../services/llmService';
 import { SettingsManager } from '../services/settingsManager';
 import { PromptTemplates } from '../templates/promptTemplates';
 import { SidebarViewProvider } from '../providers/sidebarViewProvider';
+import { DashboardViewProvider } from '../providers/DashboardViewProvider';
 import { 
     LaunchOptions, 
     TimeRangeOption, 
@@ -19,18 +20,21 @@ export class EmailInsightsOrchestrator {
     private llmService: LLMService;
     private settingsManager: SettingsManager;
     private sidebarProvider: SidebarViewProvider;
+    private dashboardProvider: DashboardViewProvider;
     private cancellationTokenSource?: vscode.CancellationTokenSource;
 
     constructor(
         outlookService: OutlookService,
         llmService: LLMService,
         settingsManager: SettingsManager,
-        sidebarProvider: SidebarViewProvider
+        sidebarProvider: SidebarViewProvider,
+        dashboardProvider: DashboardViewProvider
     ) {
         this.outlookService = outlookService;
         this.llmService = llmService;
         this.settingsManager = settingsManager;
         this.sidebarProvider = sidebarProvider;
+        this.dashboardProvider = dashboardProvider;
     }
 
     /**
@@ -91,6 +95,8 @@ export class EmailInsightsOrchestrator {
                     progress.report({ increment: 10, message: 'Preparing analysis prompt...' });
                     this.sidebarProvider.updateProgress('Step 4/8', 45, 'Preparing analysis prompt...');
                     
+                    if (token.isCancellationRequested) { return; }
+                    
                     const settings = this.settingsManager.getSettings();
                     const analysisPrompt = PromptTemplates.buildEmailAnalysisPrompt(
                         emails,
@@ -100,64 +106,106 @@ export class EmailInsightsOrchestrator {
                     
                     if (token.isCancellationRequested) { return; }
 
-                    // // // Step 5: Call LLM for email analysis
-                    // // progress.report({ increment: 10, message: 'Analyzing emails with AI...' });
-                    // // this.sidebarProvider.updateProgress('Step 5/8', 55, 'Analyzing emails with AI (this may take a few minutes)...');
+                    // Step 5: Call LLM for email analysis
+                    progress.report({ increment: 10, message: 'Analyzing emails with AI (this may take a few minutes)...' });
+                    this.sidebarProvider.updateProgress('Step 5/8', 55, 'Analyzing emails with AI (this may take a few minutes)...');
                     
-                    // // const analysisResponse = await this.llmService.analyzeEmails(
-                    // //     analysisPrompt,
-                    // //     token
-                    // // );
+                    let analysisResponse: string;
+                    let emailAnalyses: EmailAnalysisResult[] = [];
                     
-                    // if (token.isCancellationRequested) { return; }
+                    try {
+                        analysisResponse = await this.llmService.analyzeEmails(
+                            analysisPrompt,
+                            token
+                        );
+                        
+                        if (token.isCancellationRequested) { return; }
+                        
+                        // Parse the analysis response
+                        const parsedAnalysis = this.llmService.parseAnalysisResponse(analysisResponse);
+                        
+                        if (parsedAnalysis && parsedAnalysis.emailAnalyses) {
+                            emailAnalyses = parsedAnalysis.emailAnalyses;
+                        } else {
+                            // Fallback: create basic analysis
+                            emailAnalyses = this.createFallbackAnalysis(emails);
+                        }
+                    } catch (error) {
+                        if (token.isCancellationRequested) { return; }
+                        
+                        // If LLM fails, use fallback analysis
+                        console.error('LLM analysis failed, using fallback:', error);
+                        vscode.window.showWarningMessage('AI analysis failed, using basic analysis instead.');
+                        emailAnalyses = this.createFallbackAnalysis(emails);
+                        analysisResponse = 'Fallback analysis used due to AI service unavailability.';
+                    }
 
-                    // // Parse the analysis response
-                    // const parsedAnalysis = this.llmService.parseAnalysisResponse(analysisResponse);
-                    // let emailAnalyses: EmailAnalysisResult[] = [];
-                    
-                    // if (parsedAnalysis && parsedAnalysis.emailAnalyses) {
-                    //     emailAnalyses = parsedAnalysis.emailAnalyses;
-                    // } else {
-                    //     // Fallback: create basic analysis
-                    //     emailAnalyses = this.createFallbackAnalysis(emails);
-                    // }
+                    // Update sidebar with analyzed emails
+                    this.sidebarProvider.showEmails(emails, emailAnalyses);
 
-                    // // Update sidebar with analyzed emails
-                    // this.sidebarProvider.showEmails(emails, emailAnalyses);
+                    // Step 6: Construct insights view prompt
+                    progress.report({ increment: 15, message: 'Preparing insights summary...' });
+                    this.sidebarProvider.updateProgress('Step 6/8', 75, 'Preparing insights summary...');
+                    
+                    if (token.isCancellationRequested) { return; }
+                    
+                    const insightsPrompt = PromptTemplates.buildInsightsViewPrompt(
+                        analysisResponse,
+                        emails.length,
+                        userProfile
+                    );
+                    
+                    if (token.isCancellationRequested) { return; }
 
-                    // // Step 6: Construct insights view prompt
-                    // progress.report({ increment: 15, message: 'Preparing insights summary...' });
-                    // this.sidebarProvider.updateProgress('Step 6/8', 75, 'Preparing insights summary...');
+                    // Step 7: Call LLM for insights summary
+                    progress.report({ increment: 10, message: 'Generating insights summary...' });
+                    this.sidebarProvider.updateProgress('Step 7/8', 85, 'Generating insights summary...');
                     
-                    // const insightsPrompt = PromptTemplates.buildInsightsViewPrompt(
-                    //     analysisResponse,
-                    //     emails.length,
-                    //     userProfile
-                    // );
+                    let insightsSummary: string = '';
+                    let parsedInsights: any = null;
                     
-                    // if (token.isCancellationRequested) { return; }
+                    try {
+                        insightsSummary = await this.llmService.generateInsightsSummary(
+                            insightsPrompt,
+                            token
+                        );
+                        
+                        if (token.isCancellationRequested) { return; }
+                        
+                        // Parse the LLM insights to extract structured data
+                        parsedInsights = this.llmService.parseInsightsSummary(insightsSummary);
+                    } catch (error) {
+                        if (token.isCancellationRequested) { return; }
+                        
+                        console.error('Insights generation failed:', error);
+                        insightsSummary = 'Unable to generate AI insights at this time.';
+                    }
 
-                    // // Step 7: Call LLM for insights summary
-                    // progress.report({ increment: 10, message: 'Generating insights summary...' });
-                    // this.sidebarProvider.updateProgress('Step 7/8', 85, 'Generating insights summary...');
+                    // Step 8: Create insights summary
+                    progress.report({ increment: 10, message: 'Creating insights summary...' });
+                    this.sidebarProvider.updateProgress('Step 8/8', 95, 'Creating insights summary...');
                     
-                    // const insightsSummary = await this.llmService.generateInsightsSummary(
-                    //     insightsPrompt,
-                    //     token
-                    // );
+                    // Use LLM-generated insights if available, otherwise create basic summary
+                    const insights = this.createInsightsSummary(emails, parsedInsights);
                     
-                    // if (token.isCancellationRequested) { return; }
+                    // Debug logging
+                    console.log('Created insights:', {
+                        totalEmails: insights.totalEmails,
+                        highPriority: insights.highPriority,
+                        mediumPriority: insights.mediumPriority,
+                        lowPriority: insights.lowPriority,
+                        actionItemsCount: insights.actionItems.length,
+                        hasInsightsText: !!insights.insights
+                    });
 
-                    // // Step 8: Display insights
-                    // progress.report({ increment: 10, message: 'Displaying insights...' });
-                    // this.sidebarProvider.updateProgress('Step 8/8', 95, 'Displaying insights...');
-                    
-                    // await this.displayInsights(insightsSummary);
+                    progress.report({ increment: 5, message: 'Complete!' });
+                    vscode.window.showInformationMessage(
+                        `Successfully analyzed ${emails.length} emails!`
+                    );
 
-                    // progress.report({ increment: 5, message: 'Complete!' });
-                    // vscode.window.showInformationMessage(
-                    //     `Successfully analyzed ${emails.length} emails!`
-                    // );
+                    // Show dashboard and clear sidebar progress
+                    this.dashboardProvider.show(insights, emails);
+                    this.sidebarProvider.showEmails(emails, emailAnalyses);
                 }
             );
         } catch (error) {
@@ -269,6 +317,159 @@ export class EmailInsightsOrchestrator {
                 reasoning: 'Fallback analysis (heuristic-based)'
             };
         });
+    }
+
+    /**
+     * Create insights summary for dashboard
+     */
+    private createInsightsSummary(emails: Email[], parsedLlmInsights?: any): EmailInsights {
+        let highPriority = 0;
+        let mediumPriority = 0;
+        let lowPriority = 0;
+        let actionItems: string[] = [];
+        const categories = new Map<string, number>();
+
+        // If LLM provided structured data, use it
+        if (parsedLlmInsights) {
+            highPriority = parsedLlmInsights.highPriority ?? 0;
+            mediumPriority = parsedLlmInsights.mediumPriority ?? 0;
+            lowPriority = parsedLlmInsights.lowPriority ?? 0;
+            actionItems = parsedLlmInsights.actionItems || [];
+            
+            // If LLM didn't provide counts, calculate from emails
+            if (!parsedLlmInsights.highPriority && !parsedLlmInsights.mediumPriority && !parsedLlmInsights.lowPriority) {
+                const counts = this.calculatePriorityCounts(emails);
+                highPriority = counts.high;
+                mediumPriority = counts.medium;
+                lowPriority = counts.low;
+                actionItems = counts.actionItems;
+            }
+        } else {
+            // Fallback to heuristic-based categorization
+            const counts = this.calculatePriorityCounts(emails);
+            highPriority = counts.high;
+            mediumPriority = counts.medium;
+            lowPriority = counts.low;
+            actionItems = counts.actionItems;
+        }
+
+        // Extract categories from email subjects
+        emails.forEach(email => {
+            const categoryMatches = email.subject.match(/\[(.*?)\]/g);
+            if (categoryMatches) {
+                categoryMatches.forEach(match => {
+                    const category = match.replace(/[\[\]]/g, '');
+                    categories.set(category, (categories.get(category) || 0) + 1);
+                });
+            }
+        });
+
+        // Use LLM-generated insights text if available, otherwise generate basic insights
+        const insights = (parsedLlmInsights?.insights) || 
+                        this.generateInsightsText(emails, highPriority, mediumPriority, lowPriority, categories);
+
+        return {
+            totalEmails: parsedLlmInsights?.totalEmails ?? emails.length,
+            highPriority,
+            mediumPriority,
+            lowPriority,
+            categories,
+            actionItems: actionItems.slice(0, 10), // Top 10 action items
+            insights,
+            actionPlan: parsedLlmInsights?.actionPlan, // Include actionPlan from LLM
+            categoryBreakdown: parsedLlmInsights?.categoryBreakdown, // Include categoryBreakdown from LLM
+            timestamp: new Date().toISOString()
+        };
+    }
+
+    /**
+     * Helper method to calculate priority counts from emails
+     */
+    private calculatePriorityCounts(emails: Email[]): { 
+        high: number; 
+        medium: number; 
+        low: number; 
+        actionItems: string[];
+    } {
+        let high = 0;
+        let medium = 0;
+        let low = 0;
+        const actionItems: string[] = [];
+
+        emails.forEach(email => {
+            const subject = email.subject.toLowerCase();
+            const body = (email.bodyPreview || '').toLowerCase();
+
+            // Categorize by priority
+            if (
+                subject.includes('urgent') ||
+                subject.includes('important') ||
+                subject.includes('action required') ||
+                email.importance === 'high'
+            ) {
+                high++;
+                actionItems.push(`Action needed: ${email.subject}`);
+            } else if (
+                subject.includes('meeting') ||
+                subject.includes('review') ||
+                subject.includes('follow-up')
+            ) {
+                medium++;
+            } else {
+                low++;
+            }
+        });
+
+        return { high, medium, low, actionItems };
+    }
+
+    /**
+     * Generate insights text
+     */
+    private generateInsightsText(
+        emails: Email[],
+        high: number,
+        medium: number,
+        low: number,
+        categories: Map<string, number>
+    ): string {
+        const insights: string[] = [];
+
+        // Priority distribution insight
+        const highPercent = ((high / emails.length) * 100).toFixed(0);
+        if (high > 0) {
+            insights.push(`${highPercent}% of emails are high priority - consider tackling these first.`);
+        }
+
+        // Sender analysis
+        const senderCounts = new Map<string, number>();
+        emails.forEach(email => {
+            const sender = email.from.name || email.from.address;
+            senderCounts.set(sender, (senderCounts.get(sender) || 0) + 1);
+        });
+        const topSender = Array.from(senderCounts.entries()).sort((a, b) => b[1] - a[1])[0];
+        if (topSender && topSender[1] > 3) {
+            insights.push(`${topSender[0]} is your most frequent correspondent (${topSender[1]} emails).`);
+        }
+
+        // Category insights
+        if (categories.size > 0) {
+            const topCategory = Array.from(categories.entries()).sort((a, b) => b[1] - a[1])[0];
+            insights.push(`Most common topic: ${topCategory[0]} (${topCategory[1]} emails).`);
+        }
+
+        // Time-based insights
+        const recentEmails = emails.filter(e => {
+            const emailDate = new Date(e.receivedDateTime);
+            const dayAgo = new Date();
+            dayAgo.setHours(dayAgo.getHours() - 24);
+            return emailDate > dayAgo;
+        });
+        if (recentEmails.length > 0) {
+            insights.push(`${recentEmails.length} emails received in the last 24 hours.`);
+        }
+
+        return insights.join(' ') || 'No specific patterns detected in this email batch.';
     }
 
     /**
