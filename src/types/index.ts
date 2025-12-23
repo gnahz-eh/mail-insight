@@ -18,6 +18,7 @@ export interface Email {
     bodyContentType?: 'text' | 'html';
     hasAttachments?: boolean;
     importance?: string;
+    isRead?: boolean;
 }
 
 // User profile types
