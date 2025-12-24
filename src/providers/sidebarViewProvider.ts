@@ -747,23 +747,28 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
                 .priority-critical {
                     background-color: transparent;
-                    border-left: 3px solid #cc0000;
+                    border-left: 5px solid #cc0000;
+                    box-shadow: 0 0 8px rgba(204, 0, 0, 0.6);
                 }
                 .priority-high {
                     background-color: transparent;
-                    border-left: 3px solid #ff0000;
+                    border-left: 5px solid #ff0000;
+                    box-shadow: 0 0 8px rgba(255, 0, 0, 0.5);
                 }
                 .priority-medium {
                     background-color: transparent;
-                    border-left: 3px solid #ffa500;
+                    border-left: 5px solid #ffa500;
+                    box-shadow: 0 0 8px rgba(255, 165, 0, 0.5);
                 }
                 .priority-low {
                     background-color: transparent;
-                    border-left: 3px solid #008000;
+                    border-left: 5px solid #008000;
+                    box-shadow: 0 0 6px rgba(0, 128, 0, 0.4);
                 }
                 .priority-minimal {
                     background-color: transparent;
-                    border-left: 3px solid #808080;
+                    border-left: 5px solid #808080;
+                    box-shadow: 0 0 5px rgba(128, 128, 128, 0.3);
                 }
                 .subject-group {
                     margin-bottom: 6px;
