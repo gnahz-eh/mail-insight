@@ -58,21 +58,18 @@ export class EmailInsightsOrchestrator {
 
                     // Step 1: Get user profile
                     progress.report({ increment: 0, message: 'Fetching user profile...' });
-                    this.sidebarProvider.updateProgress('Step 1/8', 10, 'Fetching user profile...');
                     
                     const userProfile = await this.getUserProfile();
                     if (token.isCancellationRequested) { return; }
 
                     // Step 2: List mail folders (already done, but we log it)
                     progress.report({ increment: 10, message: 'Validating mail folders...' });
-                    this.sidebarProvider.updateProgress('Step 2/8', 20, 'Validating mail folders...');
                     
                     // Folder already selected in options
                     if (token.isCancellationRequested) { return; }
 
                     // Step 3: Retrieve emails
                     progress.report({ increment: 10, message: 'Retrieving emails...' });
-                    this.sidebarProvider.updateProgress('Step 3/8', 30, 'Retrieving emails...');
                     
                     const emails = await this.retrieveEmails(options, (retrieved, total) => {
                         progress.report({ 
@@ -93,7 +90,6 @@ export class EmailInsightsOrchestrator {
 
                     // Step 4: Construct email analysis prompt
                     progress.report({ increment: 10, message: 'Preparing analysis prompt...' });
-                    this.sidebarProvider.updateProgress('Step 4/8', 45, 'Preparing analysis prompt...');
                     
                     if (token.isCancellationRequested) { return; }
                     
@@ -108,7 +104,6 @@ export class EmailInsightsOrchestrator {
 
                     // Step 5: Call LLM for email analysis
                     progress.report({ increment: 10, message: 'Analyzing emails with AI (this may take a few minutes)...' });
-                    this.sidebarProvider.updateProgress('Step 5/8', 55, 'Analyzing emails with AI (this may take a few minutes)...');
                     
                     let analysisResponse: string;
                     let emailAnalyses: EmailAnalysisResult[] = [];
@@ -145,7 +140,6 @@ export class EmailInsightsOrchestrator {
 
                     // Step 6: Construct insights view prompt
                     progress.report({ increment: 15, message: 'Preparing insights summary...' });
-                    this.sidebarProvider.updateProgress('Step 6/8', 75, 'Preparing insights summary...');
                     
                     if (token.isCancellationRequested) { return; }
                     
@@ -159,7 +153,6 @@ export class EmailInsightsOrchestrator {
 
                     // Step 7: Call LLM for insights summary
                     progress.report({ increment: 10, message: 'Generating insights summary...' });
-                    this.sidebarProvider.updateProgress('Step 7/8', 85, 'Generating insights summary...');
                     
                     let insightsSummary: string = '';
                     let parsedInsights: any = null;
@@ -183,7 +176,6 @@ export class EmailInsightsOrchestrator {
 
                     // Step 8: Create insights summary
                     progress.report({ increment: 10, message: 'Creating insights summary...' });
-                    this.sidebarProvider.updateProgress('Step 8/8', 95, 'Creating insights summary...');
                     
                     // Use LLM-generated insights if available, otherwise create basic summary
                     const insights = this.createInsightsSummary(emails, parsedInsights);

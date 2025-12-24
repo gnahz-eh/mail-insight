@@ -6,10 +6,17 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     private _view?: vscode.WebviewView;
     private _emails: Email[] = [];
     private _analyses: Map<string, EmailAnalysisResult> = new Map();
+    private _context: vscode.ExtensionContext;
+    private _settingsConfigured: boolean = false;
+    private _currentView: 'welcome' | 'settings' | 'launchOptions' | 'emails' = 'welcome';
+    private _mailFolders: any[] = [];
 
     constructor(
         private readonly _extensionUri: vscode.Uri,
-    ) { }
+        context: vscode.ExtensionContext
+    ) {
+        this._context = context;
+    }
 
     public resolveWebviewView(
         webviewView: vscode.WebviewView,
@@ -30,16 +37,194 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 case 'emailClicked':
                     await this.showEmailDetails(data.emailId);
                     break;
+                case 'openSettings':
+                    this.showSettings();
+                    break;
+                case 'launchAnalysis':
+                    await vscode.commands.executeCommand('mailInsights.launchAnalysis');
+                    break;
+                case 'checkSettings':
+                    // Check if settings have been configured at least once
+                    this._settingsConfigured = this._context.globalState.get<boolean>('settingsConfigured', false);
+                    webviewView.webview.postMessage({ 
+                        command: 'settingsStatus', 
+                        hasSettings: this._settingsConfigured 
+                    });
+                    break;
+                case 'saveSettings':
+                    await this.saveSettings(data.settings);
+                    break;
+                case 'getSettings':
+                    await this.sendSettings();
+                    break;
+                case 'launchWithOptions':
+                    await vscode.commands.executeCommand('mailInsights.executeLaunch', data.options);
+                    break;
             }
         });
 
-        // Show welcome message initially
+        // Handle visibility changes - restore state when view becomes visible
+        webviewView.onDidChangeVisibility(() => {
+            if (webviewView.visible) {
+                this.restoreState();
+            }
+        });
+
+        // Initial load - restore state
+        this.restoreState();
+    }
+
+    private restoreState() {
+        // Get the last active view when user left
+        const lastView = this._context.globalState.get<'welcome' | 'settings' | 'launchOptions' | 'emails'>('lastActiveView', 'welcome');
+        
+        // Check if user has ever launched an insight
+        const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
+        
+        // Restore based on what view was active when user left
+        if (lastView === 'emails' && hasLaunchedBefore) {
+            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[] }>('lastInsight');
+            if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
+                // Restore last insight result
+                this._emails = lastInsight.emails;
+                this._analyses.clear();
+                lastInsight.analyses.forEach(analysis => {
+                    this._analyses.set(analysis.emailId, analysis);
+                });
+                this.showEmails(this._emails, lastInsight.analyses);
+                return;
+            }
+        } else if (lastView === 'settings') {
+            // User was viewing settings when they left
+            this.showSettings();
+            return;
+        } else if (lastView === 'launchOptions') {
+            // User was viewing launch options when they left
+            this.showLaunchOptions();
+            return;
+        }
+        
+        // Default: show welcome guide
         this.showWelcome();
     }
 
     public showWelcome() {
+        this._currentView = 'welcome';
+        this._context.globalState.update('lastActiveView', 'welcome');
         if (this._view) {
             this._view.webview.postMessage({ command: 'showWelcome' });
+        }
+    }
+
+    public showSettings() {
+        this._currentView = 'settings';
+        this._context.globalState.update('lastActiveView', 'settings');
+        if (this._view) {
+            this._view.webview.postMessage({ command: 'showSettings' });
+        }
+    }
+
+    public async clearAllState() {
+        // Clear all stored state
+        await this._context.globalState.update('hasLaunchedInsight', undefined);
+        await this._context.globalState.update('lastInsight', undefined);
+        await this._context.globalState.update('settingsConfigured', undefined);
+        await this._context.globalState.update('lastActiveView', undefined);
+        
+        // Reset internal state
+        this._emails = [];
+        this._analyses.clear();
+        this._settingsConfigured = false;
+        this._currentView = 'welcome';
+        
+        // Show welcome page
+        this.showWelcome();
+        
+        // Show confirmation
+        vscode.window.showInformationMessage('All state cleared! Extension reset to initial state.');
+    }
+
+    public setMailFolders(folders: any[]) {
+        this._mailFolders = folders;
+    }
+
+    public showLaunchOptions() {
+        this._currentView = 'launchOptions';
+        this._context.globalState.update('lastActiveView', 'launchOptions');
+        if (this._view) {
+            this._view.webview.postMessage({ 
+                command: 'showLaunchOptions',
+                folders: this._mailFolders
+            });
+        }
+    }
+
+    public showLastInsight() {
+        // Check if user has ever launched an insight
+        const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
+        
+        if (hasLaunchedBefore) {
+            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[] }>('lastInsight');
+            if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
+                // Show last insight result
+                this._emails = lastInsight.emails;
+                this._analyses.clear();
+                lastInsight.analyses.forEach(analysis => {
+                    this._analyses.set(analysis.emailId, analysis);
+                });
+                this.showEmails(this._emails, lastInsight.analyses);
+                return;
+            }
+        }
+        
+        // No insight available - show message
+        vscode.window.showInformationMessage('You haven\'t launched any insight yet. Click the rocket icon to start your first analysis.');
+    }
+
+    private async sendSettings() {
+        if (this._view) {
+            const settingsManager = (await import('../services/settingsManager')).SettingsManager.getInstance(this._context);
+            const settings = settingsManager.getSettings();
+            this._view.webview.postMessage({
+                command: 'loadSettings',
+                settings: {
+                    ...settings,
+                    accessToken: settings.accessToken ? '***' : '' // Mask token for display
+                }
+            });
+        }
+    }
+
+    private async saveSettings(settings: any) {
+        try {
+            const settingsManager = (await import('../services/settingsManager')).SettingsManager.getInstance(this._context);
+            
+            // If token is masked, keep the existing token
+            if (settings.accessToken === '***') {
+                const currentSettings = settingsManager.getSettings();
+                settings.accessToken = currentSettings.accessToken;
+            }
+
+            await settingsManager.saveSettings(settings);
+            
+            // Mark settings as configured in globalState
+            await this._context.globalState.update('settingsConfigured', true);
+            this._settingsConfigured = true;
+            
+            // Notify extension to reinitialize services with new settings
+            await vscode.commands.executeCommand('mailInsights.reloadServices');
+            
+            if (this._view) {
+                this._view.webview.postMessage({
+                    command: 'settingsSaved'
+                });
+            }
+            
+            // Show confirmation and return to welcome page
+            vscode.window.showInformationMessage('Settings saved successfully! You can now launch an analysis.');
+            this.showWelcome();
+        } catch (error) {
+            vscode.window.showErrorMessage(`Failed to save settings: ${error}`);
         }
     }
 
@@ -62,6 +247,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
     public showEmails(emails: Email[], analyses?: EmailAnalysisResult[]) {
         this._emails = emails;
+        this._currentView = 'emails';
+        this._context.globalState.update('lastActiveView', 'emails');
         
         const hasAnalysis = !!analyses && analyses.length > 0;
         
@@ -69,6 +256,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             this._analyses.clear();
             analyses.forEach(analysis => {
                 this._analyses.set(analysis.emailId, analysis);
+            });
+            
+            // Mark that user has launched at least one insight and save to globalState
+            this._context.globalState.update('hasLaunchedInsight', true);
+            
+            // Store last insight in globalState for persistence across sessions
+            this._context.globalState.update('lastInsight', {
+                emails: this._emails,
+                analyses: analyses
             });
         }
 
@@ -358,12 +554,91 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     background-color: var(--vscode-button-secondaryHoverBackground);
                 }
                 .welcome {
-                    text-align: center;
-                    padding: 40px 20px;
+                    padding: 20px;
                 }
                 .welcome h1 {
                     color: var(--vscode-foreground);
-                    margin-bottom: 20px;
+                    font-size: 20px;
+                    font-weight: 400;
+                    margin: 0 0 8px 0;
+                }
+                .welcome-subtitle {
+                    color: var(--vscode-descriptionForeground);
+                    font-size: 13px;
+                    margin: 0 0 24px 0;
+                }
+                .welcome-section {
+                    margin-bottom: 24px;
+                }
+                .welcome-section h2 {
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: var(--vscode-foreground);
+                    margin: 0 0 12px 0;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                }
+                .guide-step {
+                    margin-bottom: 16px;
+                    padding-left: 24px;
+                    position: relative;
+                }
+                .guide-step::before {
+                    content: attr(data-step);
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 50%;
+                    background-color: var(--vscode-textLink-foreground);
+                    color: var(--vscode-editor-background);
+                    font-size: 11px;
+                    font-weight: 600;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    line-height: 18px;
+                    text-align: center;
+                }
+                .guide-step-title {
+                    font-weight: 600;
+                    color: var(--vscode-foreground);
+                    font-size: 13px;
+                    margin: 0 0 4px 0;
+                }
+                .guide-step-desc {
+                    color: var(--vscode-descriptionForeground);
+                    font-size: 12px;
+                    line-height: 1.5;
+                    margin: 0;
+                }
+                .welcome-actions {
+                    margin-top: 20px;
+                    display: flex;
+                    gap: 8px;
+                }
+                .action-button {
+                    padding: 6px 14px;
+                    font-size: 13px;
+                    border: none;
+                    border-radius: 2px;
+                    cursor: pointer;
+                    font-family: var(--vscode-font-family);
+                }
+                .action-button.primary {
+                    background-color: var(--vscode-button-background);
+                    color: var(--vscode-button-foreground);
+                }
+                .action-button.primary:hover {
+                    background-color: var(--vscode-button-hoverBackground);
+                }
+                .action-button.secondary {
+                    background-color: var(--vscode-button-secondaryBackground);
+                    color: var(--vscode-button-secondaryForeground);
+                }
+                .action-button.secondary:hover {
+                    background-color: var(--vscode-button-secondaryHoverBackground);
                 }
                 .loading {
                     text-align: center;
@@ -581,11 +856,21 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             <script>
                 const vscode = acquireVsCodeApi();
 
+                let currentSettings = null;
+                let mailFolders = [];
+
                 window.addEventListener('message', event => {
                     const message = event.data;
                     switch (message.command) {
                         case 'showWelcome':
                             showWelcome();
+                            break;
+                        case 'showSettings':
+                            showSettings();
+                            break;
+                        case 'showLaunchOptions':
+                            mailFolders = message.folders || [];
+                            showLaunchOptions();
                             break;
                         case 'showLoading':
                             showLoading(message.message);
@@ -599,16 +884,440 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         case 'showError':
                             showError(message.error);
                             break;
+                        case 'settingsStatus':
+                            updateLaunchButtonState(message.hasSettings);
+                            break;
+                        case 'loadSettings':
+                            loadSettingsData(message.settings);
+                            break;
+                        case 'settingsSaved':
+                            // Settings saved, will auto-navigate to welcome
+                            break;
                     }
                 });
+                
+                // Check settings status on load
+                vscode.postMessage({ command: 'checkSettings' });
 
                 function showWelcome() {
                     document.getElementById('content').innerHTML = \`
                         <div class="welcome">
-                            <h1>Welcome to Mail Insights!</h1>
-                            <p>Configure your settings using the gear icon above, then click the rocket to launch an analysis.</p>
+                            <h1>Mail Insights</h1>
+                            <p class="welcome-subtitle">AI-powered email analysis using GitHub Copilot</p>
+                            
+                            <div class="welcome-section">
+                                <h2>Getting Started</h2>
+                                
+                                <div class="guide-step" data-step="1">
+                                    <div class="guide-step-title">Get an Outlook Access Token</div>
+                                    <div class="guide-step-desc">
+                                        Visit <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Microsoft Graph Explorer</a>, 
+                                        sign in with your account, and copy the access token. Note that tokens expire after 1 hour.
+                                    </div>
+                                </div>
+                                
+                                <div class="guide-step" data-step="2">
+                                    <div class="guide-step-title">Configure Your Settings</div>
+                                    <div class="guide-step-desc">
+                                        Click the gear icon above or the button below to open settings. Paste your access token and define what's important to you 
+                                        (e.g., "Emails from my manager", "Customer issues", "Project deadlines").
+                                    </div>
+                                </div>
+                                
+                                <div class="guide-step" data-step="3">
+                                    <div class="guide-step-title">Launch Your First Analysis</div>
+                                    <div class="guide-step-desc">
+                                        Click the rocket icon above or the button below. Select a time range (e.g., last 7 days), choose your Inbox folder, 
+                                        and set the number of emails to analyze (start with 50-100 for your first run).
+                                    </div>
+                                </div>
+                                
+                                <div class="guide-step" data-step="4">
+                                    <div class="guide-step-title">Review Your Results</div>
+                                    <div class="guide-step-desc">
+                                        Emails will be grouped by priority (Critical, High, Medium, Low, Minimal) based on your preferences. 
+                                        Click any email to see full details, AI analysis, and action items. An insights summary will open automatically.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="welcome-section">
+                                <h2>Quick Actions</h2>
+                                <div class="welcome-actions">
+                                    <button class="action-button primary" onclick="openSettings()">Open Settings</button>
+                                    <button id="launchBtn" class="action-button secondary" onclick="launchAnalysis()" disabled>Launch Analysis</button>
+                                </div>
+                            </div>
                         </div>
                     \`;
+                    
+                    // Request settings check
+                    vscode.postMessage({ command: 'checkSettings' });
+                }
+                
+                function updateLaunchButtonState(hasSettings) {
+                    const launchBtn = document.getElementById('launchBtn');
+                    if (launchBtn) {
+                        launchBtn.disabled = !hasSettings;
+                        if (!hasSettings) {
+                            launchBtn.title = 'Configure settings first';
+                            launchBtn.style.opacity = '0.5';
+                            launchBtn.style.cursor = 'not-allowed';
+                        } else {
+                            launchBtn.title = '';
+                            launchBtn.style.opacity = '1';
+                            launchBtn.style.cursor = 'pointer';
+                        }
+                    }
+                }
+
+                function openSettings() {
+                    vscode.postMessage({ command: 'openSettings' });
+                }
+
+                function showSettings() {
+                    document.getElementById('content').innerHTML = \`
+                        <div class="settings-form" style="padding: 20px;">
+                            <h1 style="font-size: 18px; margin-bottom: 20px;">Configure Settings</h1>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="accessToken" style="display: block; margin-bottom: 5px; font-weight: bold;">Outlook Access Token</label>
+                                <input type="password" id="accessToken" placeholder="Enter your Outlook access token" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
+                                    Get your token from <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Graph Explorer</a>
+                                </div>
+                            </div>
+
+                            <h2 style="font-size: 16px; margin: 30px 0 15px 0;">What is Important to You</h2>
+                            
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="importantFreeText" style="display: block; margin-bottom: 5px; font-weight: bold;">Free Text Description</label>
+                                <textarea id="importantFreeText" placeholder="Describe what topics, senders, or types of emails are important to you..." style="width: 100%; min-height: 80px; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box; resize: vertical;"></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Important Topics (List Style)</label>
+                                <div id="importantHints" style="margin-bottom: 10px;"></div>
+                                <button class="action-button secondary" onclick="addImportantHint()" style="padding: 6px 12px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">+ Add Topic</button>
+                            </div>
+
+                            <h2 style="font-size: 16px; margin: 30px 0 15px 0;">What is NOT Important to You</h2>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Less Important Topics</label>
+                                <div id="notImportantHints" style="margin-bottom: 10px;"></div>
+                                <button class="action-button secondary" onclick="addNotImportantHint()" style="padding: 6px 12px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">+ Add Topic</button>
+                            </div>
+
+                            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--vscode-panel-border); display: flex; gap: 10px;">
+                                <button class="action-button primary" onclick="saveSettingsFromForm()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-background); color: var(--vscode-button-foreground);">Save Settings</button>
+                                <button class="action-button secondary" onclick="showWelcome()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">Cancel</button>
+                            </div>
+                        </div>
+                    \`;
+                    
+                    // Request current settings
+                    vscode.postMessage({ command: 'getSettings' });
+                }
+
+                function loadSettingsData(settings) {
+                    currentSettings = settings;
+                    const accessTokenInput = document.getElementById('accessToken');
+                    const importantFreeTextArea = document.getElementById('importantFreeText');
+                    
+                    if (accessTokenInput) {
+                        accessTokenInput.value = settings.accessToken || '';
+                    }
+                    if (importantFreeTextArea) {
+                        importantFreeTextArea.value = settings.importantFreeText || '';
+                    }
+                    
+                    renderImportantHints(settings.importantHints || []);
+                    renderNotImportantHints(settings.notImportantHints || []);
+                }
+
+                function renderImportantHints(hints) {
+                    const container = document.getElementById('importantHints');
+                    if (!container) return;
+                    container.innerHTML = '';
+                    hints.forEach((hint, index) => {
+                        const div = document.createElement('div');
+                        div.style.cssText = 'display: flex; gap: 10px; margin-bottom: 10px; padding: 10px; background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px; align-items: center;';
+                        div.innerHTML = \`
+                            <input type="text" value="\${escapeHtml(hint.name)}" data-index="\${index}" data-type="important" style="flex: 1; padding: 5px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px;">
+                            <select data-index="\${index}" data-type="important" style="padding: 5px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px;">
+                                <option value="1" \${hint.priority === 1 ? 'selected' : ''}>1</option>
+                                <option value="2" \${hint.priority === 2 ? 'selected' : ''}>2</option>
+                                <option value="3" \${hint.priority === 3 ? 'selected' : ''}>3</option>
+                                <option value="4" \${hint.priority === 4 ? 'selected' : ''}>4</option>
+                                <option value="5" \${hint.priority === 5 ? 'selected' : ''}>5</option>
+                            </select>
+                            <button onclick="removeImportantHint(\${index})" style="padding: 5px 10px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; border-radius: 4px; cursor: pointer;">Remove</button>
+                        \`;
+                        container.appendChild(div);
+                    });
+                }
+
+                function renderNotImportantHints(hints) {
+                    const container = document.getElementById('notImportantHints');
+                    if (!container) return;
+                    container.innerHTML = '';
+                    hints.forEach((hint, index) => {
+                        const div = document.createElement('div');
+                        div.style.cssText = 'display: flex; gap: 10px; margin-bottom: 10px; padding: 10px; background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px; align-items: center;';
+                        div.innerHTML = \`
+                            <input type="text" value="\${escapeHtml(hint.name)}" data-index="\${index}" data-type="notimportant" style="flex: 1; padding: 5px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px;">
+                            <select data-index="\${index}" data-type="notimportant" style="padding: 5px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px;">
+                                <option value="1" \${hint.priority === 1 ? 'selected' : ''}>1</option>
+                                <option value="2" \${hint.priority === 2 ? 'selected' : ''}>2</option>
+                                <option value="3" \${hint.priority === 3 ? 'selected' : ''}>3</option>
+                                <option value="4" \${hint.priority === 4 ? 'selected' : ''}>4</option>
+                                <option value="5" \${hint.priority === 5 ? 'selected' : ''}>5</option>
+                            </select>
+                            <button onclick="removeNotImportantHint(\${index})" style="padding: 5px 10px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; border-radius: 4px; cursor: pointer;">Remove</button>
+                        \`;
+                        container.appendChild(div);
+                    });
+                }
+
+                function addImportantHint() {
+                    if (!currentSettings.importantHints) {
+                        currentSettings.importantHints = [];
+                    }
+                    currentSettings.importantHints.push({
+                        id: Date.now().toString(),
+                        name: 'New Topic',
+                        priority: 3
+                    });
+                    renderImportantHints(currentSettings.importantHints);
+                }
+
+                function removeImportantHint(index) {
+                    currentSettings.importantHints.splice(index, 1);
+                    renderImportantHints(currentSettings.importantHints);
+                }
+
+                function addNotImportantHint() {
+                    if (!currentSettings.notImportantHints) {
+                        currentSettings.notImportantHints = [];
+                    }
+                    currentSettings.notImportantHints.push({
+                        id: Date.now().toString(),
+                        name: 'New Topic',
+                        priority: 3
+                    });
+                    renderNotImportantHints(currentSettings.notImportantHints);
+                }
+
+                function removeNotImportantHint(index) {
+                    currentSettings.notImportantHints.splice(index, 1);
+                    renderNotImportantHints(currentSettings.notImportantHints);
+                }
+
+                function saveSettingsFromForm() {
+                    // Collect current values
+                    const settings = {
+                        accessToken: document.getElementById('accessToken').value,
+                        importantFreeText: document.getElementById('importantFreeText').value,
+                        importantHints: [],
+                        notImportantHints: []
+                    };
+
+                    // Collect important hints
+                    document.querySelectorAll('#importantHints > div').forEach((item) => {
+                        const input = item.querySelector('input');
+                        const select = item.querySelector('select');
+                        const index = parseInt(input.dataset.index);
+                        const id = currentSettings.importantHints[index]?.id || Date.now().toString();
+                        settings.importantHints.push({
+                            id: id,
+                            name: input.value,
+                            priority: parseInt(select.value)
+                        });
+                    });
+
+                    // Collect not important hints
+                    document.querySelectorAll('#notImportantHints > div').forEach((item) => {
+                        const input = item.querySelector('input');
+                        const select = item.querySelector('select');
+                        const index = parseInt(input.dataset.index);
+                        const id = currentSettings.notImportantHints[index]?.id || Date.now().toString();
+                        settings.notImportantHints.push({
+                            id: id,
+                            name: input.value,
+                            priority: parseInt(select.value)
+                        });
+                    });
+
+                    currentSettings = settings;
+                    vscode.postMessage({ command: 'saveSettings', settings });
+                }
+
+                function showLaunchOptions() {
+                    document.getElementById('content').innerHTML = \`
+                        <div class="launch-options" style="padding: 20px;">
+                            <h1 style="font-size: 18px; margin-bottom: 20px;">Launch Email Analysis</h1>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="timeRange" style="display: block; margin-bottom: 8px; font-weight: bold;">Time Range</label>
+                                <select id="timeRange" onchange="handleTimeRangeChange()" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    <option value="last7days">Last 7 Days</option>
+                                    <option value="last30days" selected>Last 30 Days</option>
+                                    <option value="last90days">Last 90 Days</option>
+                                    <option value="custom">Custom Range</option>
+                                </select>
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
+                                    Select the time period for emails to analyze
+                                </div>
+                            </div>
+
+                            <div id="customDateRange" style="display: none; margin-bottom: 20px; padding: 10px; background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px;">
+                                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Custom Date Range</label>
+                                <div style="display: flex; gap: 10px;">
+                                    <div style="flex: 1;">
+                                        <label for="startDate" style="display: block; margin-bottom: 5px; font-size: 0.9em;">Start Date</label>
+                                        <input type="date" id="startDate" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <label for="endDate" style="display: block; margin-bottom: 5px; font-size: 0.9em;">End Date</label>
+                                        <input type="date" id="endDate" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="mailFolder" style="display: block; margin-bottom: 8px; font-weight: bold;">Mail Folder</label>
+                                <select id="mailFolder" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                </select>
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
+                                    Choose which folder to analyze
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="maxEmailCount" style="display: block; margin-bottom: 8px; font-weight: bold;">Maximum Number of Emails</label>
+                                <select id="maxEmailCount" onchange="handleEmailCountChange()" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    <option value="50">50</option>
+                                    <option value="100" selected>100</option>
+                                    <option value="200">200</option>
+                                    <option value="500">500</option>
+                                    <option value="custom">Custom</option>
+                                </select>
+                                <div id="customCountInput" style="display: none; margin-top: 10px;">
+                                    <label for="customCount" style="display: block; margin-bottom: 5px; font-size: 0.9em;">Enter Custom Count</label>
+                                    <input type="number" id="customCount" min="1" max="10000" placeholder="Enter number (1-10000)" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                </div>
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
+                                    Maximum number of emails to retrieve and analyze
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--vscode-panel-border); display: flex; gap: 10px;">
+                                <button class="action-button primary" onclick="startLaunch()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-background); color: var(--vscode-button-foreground);">\ud83d\ude80 Start Analysis</button>
+                                <button class="action-button secondary" onclick="showWelcome()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">Cancel</button>
+                            </div>
+                        </div>
+                    \`;
+                    
+                    // Populate mail folders
+                    const folderSelect = document.getElementById('mailFolder');
+                    if (folderSelect && mailFolders.length > 0) {
+                        mailFolders.forEach(folder => {
+                            const option = document.createElement('option');
+                            option.value = folder.id;
+                            option.textContent = folder.displayName;
+                            if (folder.displayName.toLowerCase() === 'inbox') {
+                                option.selected = true;
+                            }
+                            folderSelect.appendChild(option);
+                        });
+                    }
+                }
+
+                function handleTimeRangeChange() {
+                    const timeRange = document.getElementById('timeRange').value;
+                    const customDateRange = document.getElementById('customDateRange');
+                    
+                    if (timeRange === 'custom') {
+                        customDateRange.style.display = 'block';
+                        
+                        // Set default dates if not set
+                        const today = new Date();
+                        const thirtyDaysAgo = new Date(today);
+                        thirtyDaysAgo.setDate(today.getDate() - 30);
+                        
+                        if (!document.getElementById('startDate').value) {
+                            document.getElementById('startDate').value = thirtyDaysAgo.toISOString().split('T')[0];
+                        }
+                        if (!document.getElementById('endDate').value) {
+                            document.getElementById('endDate').value = today.toISOString().split('T')[0];
+                        }
+                    } else {
+                        customDateRange.style.display = 'none';
+                    }
+                }
+
+                function handleEmailCountChange() {
+                    const maxEmailCount = document.getElementById('maxEmailCount').value;
+                    const customCountInput = document.getElementById('customCountInput');
+                    
+                    if (maxEmailCount === 'custom') {
+                        customCountInput.style.display = 'block';
+                        setTimeout(() => document.getElementById('customCount').focus(), 100);
+                    } else {
+                        customCountInput.style.display = 'none';
+                    }
+                }
+
+                function startLaunch() {
+                    const timeRange = document.getElementById('timeRange').value;
+                    const folderId = document.getElementById('mailFolder').value;
+                    const maxEmailCountSelect = document.getElementById('maxEmailCount').value;
+                    
+                    let maxEmailCount;
+                    if (maxEmailCountSelect === 'custom') {
+                        maxEmailCount = parseInt(document.getElementById('customCount').value);
+                        if (!maxEmailCount || maxEmailCount < 1 || maxEmailCount > 10000) {
+                            alert('Please enter a valid custom email count (1-10000)');
+                            return;
+                        }
+                    } else {
+                        maxEmailCount = parseInt(maxEmailCountSelect);
+                    }
+                    
+                    if (!folderId) {
+                        alert('Please select a mail folder');
+                        return;
+                    }
+                    
+                    const folderName = mailFolders.find(f => f.id === folderId)?.displayName || 'Unknown';
+                    
+                    const options = {
+                        timeRange: timeRange,
+                        folderId: folderId,
+                        folderName: folderName,
+                        maxEmailCount: maxEmailCount
+                    };
+                    
+                    // Add custom dates if applicable
+                    if (timeRange === 'custom') {
+                        const startDate = document.getElementById('startDate').value;
+                        const endDate = document.getElementById('endDate').value;
+                        
+                        if (!startDate || !endDate) {
+                            alert('Please select both start and end dates');
+                            return;
+                        }
+                        
+                        options.customStartDate = startDate;
+                        options.customEndDate = endDate;
+                    }
+                    
+                    vscode.postMessage({ command: 'launchWithOptions', options });
+                }
+
+                function launchAnalysis() {
+                    vscode.postMessage({ command: 'launchAnalysis' });
                 }
 
                 function showLoading(message) {
