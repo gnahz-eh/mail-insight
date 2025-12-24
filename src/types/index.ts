@@ -108,11 +108,19 @@ export interface EmailAnalysisResult {
     actionItems: string[];
     summary: string;
     reasoning: string;
+    groupId?: string;
 }
 
 export interface AnalysisResponse {
     emailAnalyses: EmailAnalysisResult[];
+    subjectGroups: SubjectGroup[];
     overallInsights: string;
+}
+
+export interface SubjectGroup {
+    groupId: string;
+    groupTitle: string;
+    subjects: string[];
 }
 
 // Insights types

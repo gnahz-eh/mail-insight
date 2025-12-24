@@ -6,6 +6,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     private _view?: vscode.WebviewView;
     private _emails: Email[] = [];
     private _analyses: Map<string, EmailAnalysisResult> = new Map();
+    private _subjectGroups: { groupId: string; groupTitle: string; subjects: string[] }[] = [];
     private _context: vscode.ExtensionContext;
     private _settingsConfigured: boolean = false;
     private _currentView: 'welcome' | 'settings' | 'launchOptions' | 'emails' = 'welcome';
@@ -83,7 +84,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         
         // Restore based on what view was active when user left
         if (lastView === 'emails' && hasLaunchedBefore) {
-            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[] }>('lastInsight');
+            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
             if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
                 // Restore last insight result
                 this._emails = lastInsight.emails;
@@ -91,6 +92,12 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 lastInsight.analyses.forEach(analysis => {
                     this._analyses.set(analysis.emailId, analysis);
                 });
+                
+                // Restore subject groups if available
+                if (lastInsight.subjectGroups) {
+                    this._subjectGroups = lastInsight.subjectGroups;
+                }
+                
                 this.showEmails(this._emails, lastInsight.analyses);
                 return;
             }
@@ -134,6 +141,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         // Reset internal state
         this._emails = [];
         this._analyses.clear();
+        this._subjectGroups = [];
         this._settingsConfigured = false;
         this._currentView = 'welcome';
         
@@ -146,6 +154,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
     public setMailFolders(folders: any[]) {
         this._mailFolders = folders;
+    }
+
+    public setSubjectGroups(groups: { groupId: string; groupTitle: string; subjects: string[] }[]) {
+        this._subjectGroups = groups;
     }
 
     public showLaunchOptions() {
@@ -264,7 +276,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             // Store last insight in globalState for persistence across sessions
             this._context.globalState.update('lastInsight', {
                 emails: this._emails,
-                analyses: analyses
+                analyses: analyses,
+                subjectGroups: this._subjectGroups
             });
         }
 
@@ -274,10 +287,17 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 analysis: this._analyses.get(email.id)
             }));
 
+            console.log('Sending showEmails message:', {
+                emailCount: emailsWithAnalysis.length,
+                hasAnalysis,
+                subjectGroupsCount: this._subjectGroups.length
+            });
+
             this._view.webview.postMessage({ 
                 command: 'showEmails', 
                 emails: emailsWithAnalysis,
-                hasAnalysis // Pass flag to indicate whether to group by priority
+                hasAnalysis, // Pass flag to indicate whether to group by priority
+                subjectGroups: this._subjectGroups // Pass LLM-generated subject groups
             });
         }
     }
@@ -887,8 +907,52 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             </div>
             <div id="content">
                 <div class="welcome">
-                    <h1>Welcome to Mail Insights!</h1>
-                    <p>Configure your settings and launch an analysis to get started.</p>
+                    <h1>Mail Insights</h1>
+                    <p class="welcome-subtitle">AI-powered email analysis using GitHub Copilot</p>
+                    
+                    <div class="welcome-section">
+                        <h2>Getting Started</h2>
+                        
+                        <div class="guide-step" data-step="1">
+                            <div class="guide-step-title">Get an Outlook Access Token</div>
+                            <div class="guide-step-desc">
+                                Visit <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Microsoft Graph Explorer</a>, 
+                                sign in with your account, and copy the access token. Note that tokens expire after 1 hour.
+                            </div>
+                        </div>
+                        
+                        <div class="guide-step" data-step="2">
+                            <div class="guide-step-title">Configure Your Settings</div>
+                            <div class="guide-step-desc">
+                                Click the gear icon above or the button below to open settings. Paste your access token and define what's important to you 
+                                (e.g., "Emails from my manager", "Customer issues", "Project deadlines").
+                            </div>
+                        </div>
+                        
+                        <div class="guide-step" data-step="3">
+                            <div class="guide-step-title">Launch Your First Analysis</div>
+                            <div class="guide-step-desc">
+                                Click the rocket icon above or the button below. Select a time range (e.g., last 7 days), choose your Inbox folder, 
+                                and set the number of emails to analyze (start with 50-100 for your first run).
+                            </div>
+                        </div>
+                        
+                        <div class="guide-step" data-step="4">
+                            <div class="guide-step-title">Review Your Results</div>
+                            <div class="guide-step-desc">
+                                Emails will be grouped by priority (Critical, High, Medium, Low, Minimal) based on your preferences. 
+                                Click any email to see full details, AI analysis, and action items. An insights summary will open automatically.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="welcome-section">
+                        <h2>Quick Actions</h2>
+                        <div class="welcome-actions">
+                            <button class="action-button primary" onclick="openSettings()">Open Settings</button>
+                            <button id="launchBtn" class="action-button secondary" onclick="launchAnalysis()" disabled>Launch Analysis</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -918,7 +982,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             updateProgress(message.step, message.progress, message.message);
                             break;
                         case 'showEmails':
-                            showEmails(message.emails, message.hasAnalysis);
+                            showEmails(message.emails, message.hasAnalysis, message.subjectGroups || []);
                             break;
                         case 'showError':
                             showError(message.error);
@@ -1484,7 +1548,13 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     }
                 }
 
-                function showEmails(emailsWithAnalysis, hasAnalysis) {
+                function showEmails(emailsWithAnalysis, hasAnalysis, subjectGroups = []) {
+                    console.log('showEmails called with:', {
+                        emailCount: emailsWithAnalysis.length,
+                        hasAnalysis,
+                        subjectGroupsCount: subjectGroups.length
+                    });
+                    
                     // Hide progress banner when showing emails
                     const progressBanner = document.getElementById('progressBanner');
                     if (progressBanner) {
@@ -1562,13 +1632,29 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             
                             // Group by subject within priority
                             const groupedBySubject = {};
-                            itemsWithPriority.forEach(item => {
-                                const subject = item.email.subject || 'No Subject';
-                                if (!groupedBySubject[subject]) {
-                                    groupedBySubject[subject] = [];
-                                }
-                                groupedBySubject[subject].push(item);
-                            });
+                            
+                            if (subjectGroups.length > 0) {
+                                // Use LLM-suggested groups
+                                itemsWithPriority.forEach(item => {
+                                    const groupId = item.analysis?.groupId;
+                                    const group = subjectGroups.find(g => g.groupId === groupId);
+                                    const groupKey = group ? group.groupTitle : (item.email.subject || 'No Subject');
+                                    
+                                    if (!groupedBySubject[groupKey]) {
+                                        groupedBySubject[groupKey] = [];
+                                    }
+                                    groupedBySubject[groupKey].push(item);
+                                });
+                            } else {
+                                // Fallback to exact subject matching
+                                itemsWithPriority.forEach(item => {
+                                    const subject = item.email.subject || 'No Subject';
+                                    if (!groupedBySubject[subject]) {
+                                        groupedBySubject[subject] = [];
+                                    }
+                                    groupedBySubject[subject].push(item);
+                                });
+                            }
                             
                             // Sort each subject group by time descending
                             Object.keys(groupedBySubject).forEach(subject => {
@@ -1578,7 +1664,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             });
                             
                             // Sort subject groups by most recent email
-                            const subjectGroups = Object.keys(groupedBySubject).sort((a, b) => {
+                            const sortedSubjects = Object.keys(groupedBySubject).sort((a, b) => {
                                 const latestA = new Date(groupedBySubject[a][0].email.receivedDateTime).getTime();
                                 const latestB = new Date(groupedBySubject[b][0].email.receivedDateTime).getTime();
                                 return latestB - latestA;
@@ -1605,7 +1691,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             html += '<div class="group-content' + (shouldCollapse ? ' collapsed' : '') + '">';
                             
                             // Render subject groups within priority
-                            subjectGroups.forEach((subject, index) => {
+                            sortedSubjects.forEach((subject, index) => {
                                 const items = groupedBySubject[subject];
                                 const groupId = 'group-' + priority + '-' + index;
                                 const timeRange = getTimeRange(items);

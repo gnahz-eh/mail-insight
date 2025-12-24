@@ -136,6 +136,7 @@ export class EmailInsightsOrchestrator {
                     
                     let analysisResponse: string;
                     let emailAnalyses: EmailAnalysisResult[] = [];
+                    let parsedAnalysis: any = null;
                     
                     try {
                         analysisResponse = await this.llmService.analyzeEmails(
@@ -146,10 +147,15 @@ export class EmailInsightsOrchestrator {
                         if (token.isCancellationRequested) { return; }
                         
                         // Parse the analysis response
-                        const parsedAnalysis = this.llmService.parseAnalysisResponse(analysisResponse);
+                        parsedAnalysis = this.llmService.parseAnalysisResponse(analysisResponse);
                         
                         if (parsedAnalysis && parsedAnalysis.emailAnalyses) {
                             emailAnalyses = parsedAnalysis.emailAnalyses;
+                            
+                            // Extract and set subject groups if available
+                            if (parsedAnalysis.subjectGroups && parsedAnalysis.subjectGroups.length > 0) {
+                                this.sidebarProvider.setSubjectGroups(parsedAnalysis.subjectGroups);
+                            }
                         } else {
                             // Fallback: create basic analysis
                             emailAnalyses = this.createFallbackAnalysis(emails);
@@ -164,7 +170,7 @@ export class EmailInsightsOrchestrator {
                         analysisResponse = 'Fallback analysis used due to AI service unavailability.';
                     }
 
-                    // Update sidebar with analyzed emails
+                    // Update sidebar with analyzed emails (must be called AFTER setting subject groups)
                     this.sidebarProvider.showEmails(emails, emailAnalyses);
 
                     if (maxStep === 5) {
