@@ -250,6 +250,15 @@ export class PromptTemplates {
         sections.push('- Emails with truly unique subjects can be in their own group');
         sections.push('- Assign each email a groupId field matching a group in the subjectGroups array');
         sections.push('');
+        sections.push('**CRITICAL - Priority-First Grouping:**');
+        sections.push('- Subject grouping is INDEPENDENT of priority analysis');
+        sections.push('- Emails with similar titles but DIFFERENT priorities should still share the same groupId');
+        sections.push('- The UI will separate them by priority first, THEN by subject group');
+        sections.push('- Example: "Project Update" emails can be in both Critical and High priority sections');
+        sections.push('  - Email A: priority="critical", groupId="group-1" (Project Update Thread)');
+        sections.push('  - Email B: priority="high", groupId="group-1" (Project Update Thread)');
+        sections.push('  - Result: Email A shows in Critical section, Email B shows in High section, both under "Project Update Thread"');
+        sections.push('');
         sections.push('**Examples:**');
         sections.push('- "RE: Project Update", "FW: Project Update", "Project Update - New Info" → "Project Update Thread"');
         sections.push('- "Team Meeting Notes", "Re: Team Meeting" → "Team Meeting Discussion"');
