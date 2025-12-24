@@ -47,6 +47,15 @@ export function activate(context: vscode.ExtensionContext) {
         })
     );
 
+    // Register command: Reload Services (internal, called after settings change)
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.reloadServices', () => {
+            // Reinitialize services with updated settings
+            settingsManager.reload();
+            outlookService.resetClient();
+        })
+    );
+
     // Register command: Open Settings
     context.subscriptions.push(
         vscode.commands.registerCommand('mailInsights.openSettings', () => {

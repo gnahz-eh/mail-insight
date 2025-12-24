@@ -211,6 +211,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             await this._context.globalState.update('settingsConfigured', true);
             this._settingsConfigured = true;
             
+            // Notify extension to reinitialize services with new settings
+            await vscode.commands.executeCommand('mailInsights.reloadServices');
+            
             if (this._view) {
                 this._view.webview.postMessage({
                     command: 'settingsSaved'
