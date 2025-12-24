@@ -1,16 +1,21 @@
 import * as vscode from 'vscode';
 import { SettingsManager } from '../services/settingsManager';
+import { OutlookService } from '../services/outlookService';
+import { Client } from '@microsoft/microsoft-graph-client';
 import { MailInsightsSettings, PriorityHint } from '../types';
 
 export class SettingsViewProvider {
     private panel: vscode.WebviewPanel | undefined;
     private settingsManager: SettingsManager;
+    private outlookService: OutlookService;
 
     constructor(
         private readonly extensionUri: vscode.Uri,
-        settingsManager: SettingsManager
+        settingsManager: SettingsManager,
+        outlookService: OutlookService
     ) {
         this.settingsManager = settingsManager;
+        this.outlookService = outlookService;
     }
 
     public show() {
@@ -42,7 +47,7 @@ export class SettingsViewProvider {
                         await this.saveSettings(message.settings);
                         break;
                     case 'testConnection':
-                        await this.testConnection();
+                        await this.testConnection(message.accessToken);
                         break;
                 }
             },
@@ -92,14 +97,50 @@ export class SettingsViewProvider {
         }
     }
 
-    private async testConnection() {
-        // This would require OutlookService, which we'll integrate in the main extension
-        if (this.panel) {
-            this.panel.webview.postMessage({
-                command: 'testResult',
-                success: true,
-                message: 'Connection test would be performed by OutlookService'
+    private async testConnection(accessToken: string) {
+        try {
+            if (!accessToken || accessToken.trim() === '' || accessToken === '***') {
+                throw new Error('Access token is required for testing connection.');
+            }
+
+            // Create a temporary client with the provided access token
+            const testClient = Client.init({
+                authProvider: async (done: (error: any, token: string | null) => void) => {
+                    done(null, accessToken);
+                }
             });
+
+            // Call the /me API to test the connection
+            const response = await testClient.api('/me')
+                .select('id,displayName,mail,userPrincipalName')
+                .get();
+
+            const displayName = response.displayName || 'Unknown User';
+            const mail = response.mail || response.userPrincipalName || 'Unknown';
+            
+            if (this.panel) {
+                this.panel.webview.postMessage({
+                    command: 'testResult',
+                    success: true,
+                    message: `Connected successfully! User: ${displayName} (${mail})`
+                });
+            }
+            
+            vscode.window.showInformationMessage(
+                `Connection successful! User: ${displayName} (${mail})`
+            );
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            
+            if (this.panel) {
+                this.panel.webview.postMessage({
+                    command: 'testResult',
+                    success: false,
+                    message: errorMessage
+                });
+            }
+            
+            vscode.window.showErrorMessage(`Connection test failed: ${errorMessage}`);
         }
     }
 
@@ -404,7 +445,8 @@ export class SettingsViewProvider {
                 }
 
                 function testConnection() {
-                    vscode.postMessage({ command: 'testConnection' });
+                    const accessToken = document.getElementById('accessToken').value;
+                    vscode.postMessage({ command: 'testConnection', accessToken });
                 }
 
                 function escapeHtml(text) {
