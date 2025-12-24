@@ -40,6 +40,10 @@ export class SettingsManager {
         await this.context.globalState.update(this.SETTINGS_KEY, settings);
     }
 
+    public reload(): void {
+        this.settings = this.loadSettings();
+    }
+
     public getSettings(): MailInsightsSettings {
         return { ...this.settings };
     }

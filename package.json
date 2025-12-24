@@ -38,6 +38,11 @@
         "title": "Analyze Outlook Emails"
       },
       {
+        "command": "mailInsights.showHome",
+        "title": "Show Welcome Guide",
+        "icon": "$(home)"
+      },
+      {
         "command": "mailInsights.openSettings",
         "title": "Open Mail Insights Settings",
         "icon": "$(gear)"
@@ -48,9 +53,14 @@
         "icon": "$(rocket)"
       },
       {
-        "command": "mailInsights.refresh",
-        "title": "Refresh Mail Insights",
-        "icon": "$(refresh)"
+        "command": "mailInsights.clearState",
+        "title": "Clear All State & Reset",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "mailInsights.showLastInsight",
+        "title": "Show Last Insight",
+        "icon": "$(list-unordered)"
       },
       {
         "command": "mailInsights.aiFormatContent",
@@ -64,19 +74,29 @@
     "menus": {
       "view/title": [
         {
-          "command": "mailInsights.openSettings",
+          "command": "mailInsights.showHome",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@1"
         },
         {
-          "command": "mailInsights.launchAnalysis",
+          "command": "mailInsights.showLastInsight",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@2"
         },
         {
-          "command": "mailInsights.refresh",
+          "command": "mailInsights.openSettings",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@3"
+        },
+        {
+          "command": "mailInsights.launchAnalysis",
+          "when": "view == mailInsights.sidebarView",
+          "group": "navigation@4"
+        },
+        {
+          "command": "mailInsights.clearState",
+          "when": "view == mailInsights.sidebarView",
+          "group": "navigation@5"
         }
       ],
       "editor/context": [

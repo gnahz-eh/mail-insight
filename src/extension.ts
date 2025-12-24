@@ -4,6 +4,7 @@ import { OutlookService } from './services/outlookService';
 import { LLMService } from './services/llmService';
 import { SidebarViewProvider } from './providers/sidebarViewProvider';
 import { SettingsViewProvider } from './providers/settingsViewProvider';
+import { DashboardViewProvider } from './providers/DashboardViewProvider';
 import { LaunchOptionsViewProvider } from './providers/launchOptionsViewProvider';
 import { EmailInsightsOrchestrator } from './orchestrators/emailInsightsOrchestrator';
 import { LaunchOptions } from './types';
@@ -17,16 +18,18 @@ export function activate(context: vscode.ExtensionContext) {
     const llmService = new LLMService();
 
     // Initialize view providers
-    const sidebarProvider = new SidebarViewProvider(context.extensionUri);
-    const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager, outlookService);
+    const sidebarProvider = new SidebarViewProvider(context.extensionUri, context);
+    const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager, context, outlookService);
     const launchOptionsProvider = new LaunchOptionsViewProvider(context.extensionUri);
+    const dashboardProvider = new DashboardViewProvider(context.extensionUri);
 
     // Initialize orchestrator
     const orchestrator = new EmailInsightsOrchestrator(
         outlookService,
         llmService,
         settingsManager,
-        sidebarProvider
+        sidebarProvider,
+        dashboardProvider  // Add this parameter
     );
 
     // Register sidebar view
@@ -37,10 +40,26 @@ export function activate(context: vscode.ExtensionContext) {
         )
     );
 
+    // Register command: Show Home
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.showHome', () => {
+            sidebarProvider.showWelcome();
+        })
+    );
+
+    // Register command: Reload Services (internal, called after settings change)
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.reloadServices', () => {
+            // Reinitialize services with updated settings
+            settingsManager.reload();
+            outlookService.resetClient();
+        })
+    );
+
     // Register command: Open Settings
     context.subscriptions.push(
         vscode.commands.registerCommand('mailInsights.openSettings', () => {
-            settingsViewProvider.show();
+            sidebarProvider.showSettings();
         })
     );
 
@@ -55,7 +74,7 @@ export function activate(context: vscode.ExtensionContext) {
                         'Open Settings'
                     );
                     if (result === 'Open Settings') {
-                        settingsViewProvider.show();
+                        sidebarProvider.showSettings();
                     }
                     return;
                 }
@@ -69,18 +88,19 @@ export function activate(context: vscode.ExtensionContext) {
                     return;
                 }
 
-                // Fetch mail folders first
-                sidebarProvider.showLoading('Loading mail folders...');
-                const folders = await outlookService.listMailFolders();
-                launchOptionsProvider.setMailFolders(folders);
-
-                // Set up launch callback
-                launchOptionsProvider.setOnLaunchCallback(async (options: LaunchOptions) => {
-                    await orchestrator.runAnalysis(options);
-                });
-
-                // Show launch options
-                launchOptionsProvider.show();
+                // Fetch mail folders and show launch options in sidebar
+                await vscode.window.withProgress(
+                    {
+                        location: vscode.ProgressLocation.Notification,
+                        title: 'Loading mail folders...',
+                        cancellable: false
+                    },
+                    async (progress) => {
+                        const folders = await outlookService.listMailFolders();
+                        sidebarProvider.setMailFolders(folders);
+                        sidebarProvider.showLaunchOptions();
+                    }
+                );
 
             } catch (error) {
                 const errorMessage = error instanceof Error ? error.message : String(error);
@@ -90,11 +110,33 @@ export function activate(context: vscode.ExtensionContext) {
         })
     );
 
-    // Register command: Refresh
+    // Register command: Execute Launch with Options
     context.subscriptions.push(
-        vscode.commands.registerCommand('mailInsights.refresh', () => {
-            sidebarProvider.showWelcome();
-            vscode.window.showInformationMessage('Mail Insights refreshed');
+        vscode.commands.registerCommand('mailInsights.executeLaunch', async (options: LaunchOptions) => {
+            await orchestrator.runAnalysis(options);
+        })
+    );
+
+    // Register command: Clear State
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.clearState', async () => {
+            const confirmation = await vscode.window.showWarningMessage(
+                'This will clear all stored data and reset the extension to initial state. Continue?',
+                { modal: true },
+                'Yes, Clear All',
+                'Cancel'
+            );
+            
+            if (confirmation === 'Yes, Clear All') {
+                await sidebarProvider.clearAllState();
+            }
+        })
+    );
+
+    // Register command: Show Last Insight
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.showLastInsight', () => {
+            sidebarProvider.showLastInsight();
         })
     );
 
