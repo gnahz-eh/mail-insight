@@ -662,6 +662,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
                 .priority-group {
                     margin-bottom: 8px;
+                    border-left: 3px solid var(--vscode-panel-border);
+                    padding-left: 8px;
                 }
                 .priority-section {
                     margin-bottom: 10px;
@@ -746,6 +748,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 .subject-group {
                     margin-bottom: 6px;
                     margin-left: 10px;
+                    border-left: 3px solid var(--vscode-panel-border);
+                    padding-left: 8px;
                 }
                 .subject-header {
                     font-weight: 600;
@@ -781,6 +785,38 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     display: flex;
                     gap: 8px;
                     align-items: flex-start;
+                }
+                .standalone-email {
+                    margin: 8px 0;
+                    border-left: 3px solid var(--vscode-panel-border);
+                    padding-left: 8px;
+                }
+                .standalone-email .email-item {
+                    margin: 0;
+                }
+                .standalone-subject {
+                    font-size: 0.85em;
+                    color: var(--vscode-descriptionForeground);
+                    margin-bottom: 4px;
+                    font-weight: 500;
+                    padding-left: 4px;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+                .standalone-subject-title {
+                    flex: 1;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    min-width: 0;
+                }
+                .standalone-subject-date {
+                    color: var(--vscode-descriptionForeground);
+                    font-weight: normal;
+                    font-size: 1em;
+                    font-family: monospace;
+                    white-space: nowrap;
                 }
                 .read-indicator {
                     width: 10px;
@@ -1484,19 +1520,31 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             const groupId = 'group-' + index;
                             const timeRange = getTimeRange(items);
                             
-                            html += '<div class="priority-group" data-group-id="' + groupId + '">';
-                            html += '<div class="priority-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '" style="background-color: var(--vscode-editor-inactiveSelectionBackground);">';
-                            html += '<span class="group-chevron">▼</span>';
-                            html += '<span class="count-badge">' + items.length + '</span>';
-                            html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
-                            html += '<span class="group-meta">' + timeRange + '</span>';
-                            html += '</div>';
-                            html += '<div class="group-content">';
-                            items.forEach(item => {
-                                html += renderEmail(item);
-                            });
-                            html += '</div>';
-                            html += '</div>';
+                            // If only one email, show it as standalone without group header
+                            if (items.length === 1) {
+                                html += '<div class="standalone-email">';
+                                html += '<div class="standalone-subject" title="' + escapeHtml(subject) + '">';
+                                html += '<span class="standalone-subject-title">' + escapeHtml(subject) + '</span>';
+                                html += '<span class="standalone-subject-date">' + timeRange + '</span>';
+                                html += '</div>';
+                                html += renderEmail(items[0]);
+                                html += '</div>';
+                            } else {
+                                // Multiple emails - show as collapsible group
+                                html += '<div class="priority-group" data-group-id="' + groupId + '">';
+                                html += '<div class="priority-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '" style="background-color: var(--vscode-editor-inactiveSelectionBackground);">';
+                                html += '<span class="group-chevron">▼</span>';
+                                html += '<span class="count-badge">' + items.length + '</span>';
+                                html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
+                                html += '<span class="group-meta">' + timeRange + '</span>';
+                                html += '</div>';
+                                html += '<div class="group-content">';
+                                items.forEach(item => {
+                                    html += renderEmail(item);
+                                });
+                                html += '</div>';
+                                html += '</div>';
+                            }
                         });
                     } else {
                         // After analysis: Group by priority first, then by subject, order by time desc
@@ -1559,19 +1607,31 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 const groupId = 'group-' + priority + '-' + index;
                                 const timeRange = getTimeRange(items);
                                 
-                                html += '<div class="subject-group" data-group-id="' + groupId + '">';
-                                html += '<div class="subject-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '">';
-                                html += '<span class="group-chevron">▼</span>';
-                                html += '<span class="count-badge">' + items.length + '</span>';
-                                html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
-                                html += '<span class="subject-count">' + timeRange + '</span>';
-                                html += '</div>';
-                                html += '<div class="group-content">';
-                                items.forEach(item => {
-                                    html += renderEmail(item);
-                                });
-                                html += '</div>';
-                                html += '</div>';
+                                // If only one email, show it as standalone without group header
+                                if (items.length === 1) {
+                                    html += '<div class="standalone-email">';
+                                    html += '<div class="standalone-subject" title="' + escapeHtml(subject) + '">';
+                                    html += '<span class="standalone-subject-title">' + escapeHtml(subject) + '</span>';
+                                    html += '<span class="standalone-subject-date">' + timeRange + '</span>';
+                                    html += '</div>';
+                                    html += renderEmail(items[0]);
+                                    html += '</div>';
+                                } else {
+                                    // Multiple emails - show as collapsible group
+                                    html += '<div class="subject-group" data-group-id="' + groupId + '">';
+                                    html += '<div class="subject-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '">';
+                                    html += '<span class="group-chevron">▼</span>';
+                                    html += '<span class="count-badge">' + items.length + '</span>';
+                                    html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
+                                    html += '<span class="subject-count">' + timeRange + '</span>';
+                                    html += '</div>';
+                                    html += '<div class="group-content">';
+                                    items.forEach(item => {
+                                        html += renderEmail(item);
+                                    });
+                                    html += '</div>';
+                                    html += '</div>';
+                                }
                             });
                             
                             html += '</div>'; // Close priority group-content
