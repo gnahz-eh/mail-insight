@@ -79,22 +79,22 @@
           "group": "navigation@1"
         },
         {
-          "command": "mailInsights.openSettings",
+          "command": "mailInsights.showLastInsight",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@2"
         },
         {
-          "command": "mailInsights.launchAnalysis",
+          "command": "mailInsights.openSettings",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@3"
         },
         {
-          "command": "mailInsights.clearState",
+          "command": "mailInsights.launchAnalysis",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@4"
         },
         {
-          "command": "mailInsights.showLastInsight",
+          "command": "mailInsights.clearState",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@5"
         }
