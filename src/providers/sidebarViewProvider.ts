@@ -1219,21 +1219,30 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 </div>
                                 <div id="pipelineSteps" style="display: flex; flex-direction: column; gap: 8px;">
                                     <div class="pipeline-step" onclick="selectStep(3)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
-                                        <input type="radio" name="pipelineStep" value="3" id="step3" style="margin-right: 10px;">
+                                        <div id="indicator3" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--vscode-panel-border); margin-right: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                            <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--vscode-focusBorder); display: none;" class="dot"></div>
+                                        </div>
+                                        <input type="radio" name="pipelineStep" value="3" id="step3" style="display: none;">
                                         <div style="flex: 1;">
                                             <label for="step3" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">📧 Retrieve Emails</label>
                                             <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Fetch user profile, validate folders, and retrieve emails</div>
                                         </div>
                                     </div>
                                     <div class="pipeline-step" onclick="selectStep(5)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
-                                        <input type="radio" name="pipelineStep" value="5" id="step5" style="margin-right: 10px;">
+                                        <div id="indicator5" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--vscode-panel-border); margin-right: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                            <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--vscode-focusBorder); display: none;" class="dot"></div>
+                                        </div>
+                                        <input type="radio" name="pipelineStep" value="5" id="step5" style="display: none;">
                                         <div style="flex: 1;">
                                             <label for="step5" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">🤖 Analyze with AI</label>
                                             <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Prepare prompt and analyze emails using AI</div>
                                         </div>
                                     </div>
                                     <div class="pipeline-step" onclick="selectStep(8)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
-                                        <input type="radio" name="pipelineStep" value="8" id="step8" checked style="margin-right: 10px;">
+                                        <div id="indicator8" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--vscode-panel-border); margin-right: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                            <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--vscode-focusBorder); display: none;" class="dot"></div>
+                                        </div>
+                                        <input type="radio" name="pipelineStep" value="8" id="step8" checked style="display: none;">
                                         <div style="flex: 1;">
                                             <label for="step8" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">📊 Generate Insights & Dashboard</label>
                                             <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Create insights summary and open dashboard view</div>
@@ -1262,6 +1271,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             folderSelect.appendChild(option);
                         });
                     }
+                    
+                    // Initialize default pipeline selection (all steps)
+                    selectStep(8);
                 }
 
                 function handleTimeRangeChange() {
@@ -1304,21 +1316,38 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     const steps = [3, 5, 8];
                     const stepIndex = steps.indexOf(stepNumber);
                     
-                    // Highlight selected step and all previous steps (showing dependency chain)
+                    // Update visual indicators and highlighting for all steps
                     steps.forEach((step, index) => {
                         const stepElement = document.getElementById('step' + step);
+                        const indicator = document.getElementById('indicator' + step);
+                        
                         if (stepElement) {
                             const parentElement = stepElement.parentElement;
+                            const dot = indicator?.querySelector('.dot');
                             
                             if (index <= stepIndex) {
+                                // This step will be executed - show dot and highlight
                                 parentElement.style.borderColor = 'var(--vscode-focusBorder)';
                                 parentElement.style.backgroundColor = 'var(--vscode-list-activeSelectionBackground)';
+                                if (dot) {
+                                    dot.style.display = 'block';
+                                }
+                                if (indicator) {
+                                    indicator.style.borderColor = 'var(--vscode-focusBorder)';
+                                }
                                 if (index === stepIndex) {
                                     stepElement.checked = true;
                                 }
                             } else {
+                                // This step will NOT be executed - hide dot and remove highlight
                                 parentElement.style.borderColor = 'var(--vscode-panel-border)';
                                 parentElement.style.backgroundColor = 'var(--vscode-editor-background)';
+                                if (dot) {
+                                    dot.style.display = 'none';
+                                }
+                                if (indicator) {
+                                    indicator.style.borderColor = 'var(--vscode-panel-border)';
+                                }
                             }
                         }
                     });
