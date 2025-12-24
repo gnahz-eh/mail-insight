@@ -56,20 +56,37 @@ export class EmailInsightsOrchestrator {
                         this.cancellationTokenSource?.cancel();
                     });
 
+                    const maxStep = options.stepsToExecute || 8;
+                    const incrementPerStep = 100 / maxStep;
+
                     // Step 1: Get user profile
                     progress.report({ increment: 0, message: 'Fetching user profile...' });
                     
                     const userProfile = await this.getUserProfile();
                     if (token.isCancellationRequested) { return; }
 
+                    if (maxStep === 1) {
+                        progress.report({ increment: 100, message: 'Complete!' });
+                        vscode.window.showInformationMessage('Step 1 complete: User profile fetched');
+                        this.sidebarProvider.showWelcome();
+                        return;
+                    }
+
                     // Step 2: List mail folders (already done, but we log it)
-                    progress.report({ increment: 10, message: 'Validating mail folders...' });
+                    progress.report({ increment: incrementPerStep, message: 'Validating mail folders...' });
                     
                     // Folder already selected in options
                     if (token.isCancellationRequested) { return; }
 
+                    if (maxStep === 2) {
+                        progress.report({ increment: 100, message: 'Complete!' });
+                        vscode.window.showInformationMessage('Step 2 complete: Mail folders validated');
+                        this.sidebarProvider.showWelcome();
+                        return;
+                    }
+
                     // Step 3: Retrieve emails
-                    progress.report({ increment: 10, message: 'Retrieving emails...' });
+                    progress.report({ increment: incrementPerStep * 2, message: 'Retrieving emails...' });
                     
                     const emails = await this.retrieveEmails(options, (retrieved, total) => {
                         progress.report({ 
@@ -88,8 +105,14 @@ export class EmailInsightsOrchestrator {
                     // Show emails in sidebar (without analysis initially)
                     this.sidebarProvider.showEmails(emails);
 
+                    if (maxStep === 3) {
+                        progress.report({ increment: 100, message: 'Complete!' });
+                        vscode.window.showInformationMessage(`Step 3 complete: Retrieved ${emails.length} emails`);
+                        return;
+                    }
+
                     // Step 4: Construct email analysis prompt
-                    progress.report({ increment: 10, message: 'Preparing analysis prompt...' });
+                    progress.report({ increment: incrementPerStep * 3, message: 'Preparing analysis prompt...' });
                     
                     if (token.isCancellationRequested) { return; }
                     
@@ -102,8 +125,14 @@ export class EmailInsightsOrchestrator {
                     
                     if (token.isCancellationRequested) { return; }
 
+                    if (maxStep === 4) {
+                        progress.report({ increment: 100, message: 'Complete!' });
+                        vscode.window.showInformationMessage('Step 4 complete: Analysis prompt prepared');
+                        return;
+                    }
+
                     // Step 5: Call LLM for email analysis
-                    progress.report({ increment: 10, message: 'Analyzing emails with AI (this may take a few minutes)...' });
+                    progress.report({ increment: incrementPerStep * 4, message: 'Analyzing emails with AI (this may take a few minutes)...' });
                     
                     let analysisResponse: string;
                     let emailAnalyses: EmailAnalysisResult[] = [];
@@ -138,8 +167,14 @@ export class EmailInsightsOrchestrator {
                     // Update sidebar with analyzed emails
                     this.sidebarProvider.showEmails(emails, emailAnalyses);
 
+                    if (maxStep === 5) {
+                        progress.report({ increment: 100, message: 'Complete!' });
+                        vscode.window.showInformationMessage(`Step 5 complete: Analyzed ${emails.length} emails with AI`);
+                        return;
+                    }
+
                     // Step 6: Construct insights view prompt
-                    progress.report({ increment: 15, message: 'Preparing insights summary...' });
+                    progress.report({ increment: incrementPerStep * 5, message: 'Preparing insights summary...' });
                     
                     if (token.isCancellationRequested) { return; }
                     
@@ -151,8 +186,14 @@ export class EmailInsightsOrchestrator {
                     
                     if (token.isCancellationRequested) { return; }
 
+                    if (maxStep === 6) {
+                        progress.report({ increment: 100, message: 'Complete!' });
+                        vscode.window.showInformationMessage('Step 6 complete: Insights prompt prepared');
+                        return;
+                    }
+
                     // Step 7: Call LLM for insights summary
-                    progress.report({ increment: 10, message: 'Generating insights summary...' });
+                    progress.report({ increment: incrementPerStep * 6, message: 'Generating insights summary...' });
                     
                     let insightsSummary: string = '';
                     let parsedInsights: any = null;
@@ -174,8 +215,14 @@ export class EmailInsightsOrchestrator {
                         insightsSummary = 'Unable to generate AI insights at this time.';
                     }
 
+                    if (maxStep === 7) {
+                        progress.report({ increment: 100, message: 'Complete!' });
+                        vscode.window.showInformationMessage('Step 7 complete: Insights summary generated');
+                        return;
+                    }
+
                     // Step 8: Create insights summary
-                    progress.report({ increment: 10, message: 'Creating insights summary...' });
+                    progress.report({ increment: incrementPerStep * 7, message: 'Creating insights summary...' });
                     
                     // Use LLM-generated insights if available, otherwise create basic summary
                     const insights = this.createInsightsSummary(emails, parsedInsights);
@@ -190,9 +237,9 @@ export class EmailInsightsOrchestrator {
                         hasInsightsText: !!insights.insights
                     });
 
-                    progress.report({ increment: 5, message: 'Complete!' });
+                    progress.report({ increment: 100, message: 'Complete!' });
                     vscode.window.showInformationMessage(
-                        `Successfully analyzed ${emails.length} emails!`
+                        `Successfully completed all ${maxStep} steps and analyzed ${emails.length} emails!`
                     );
 
                     // Show dashboard and clear sidebar progress

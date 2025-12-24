@@ -75,6 +75,7 @@ export interface LaunchOptions {
     folderId: string;
     folderName: string;
     maxEmailCount: number;
+    stepsToExecute: number; // Number of steps to execute (1-8)
 }
 
 export enum TimeRangeOption {

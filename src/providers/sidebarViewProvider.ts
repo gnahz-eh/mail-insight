@@ -1212,6 +1212,36 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 </div>
                             </div>
 
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label style="display: block; margin-bottom: 12px; font-weight: bold;">Analysis Pipeline Steps</label>
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-bottom: 10px;">
+                                    Select which stages to execute (each stage depends on the previous ones)
+                                </div>
+                                <div id="pipelineSteps" style="display: flex; flex-direction: column; gap: 8px;">
+                                    <div class="pipeline-step" onclick="selectStep(3)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
+                                        <input type="radio" name="pipelineStep" value="3" id="step3" style="margin-right: 10px;">
+                                        <div style="flex: 1;">
+                                            <label for="step3" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">📧 Retrieve Emails</label>
+                                            <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Fetch user profile, validate folders, and retrieve emails</div>
+                                        </div>
+                                    </div>
+                                    <div class="pipeline-step" onclick="selectStep(5)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
+                                        <input type="radio" name="pipelineStep" value="5" id="step5" style="margin-right: 10px;">
+                                        <div style="flex: 1;">
+                                            <label for="step5" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">🤖 Analyze with AI</label>
+                                            <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Prepare prompt and analyze emails using AI</div>
+                                        </div>
+                                    </div>
+                                    <div class="pipeline-step" onclick="selectStep(8)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
+                                        <input type="radio" name="pipelineStep" value="8" id="step8" checked style="margin-right: 10px;">
+                                        <div style="flex: 1;">
+                                            <label for="step8" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">📊 Generate Insights & Dashboard</label>
+                                            <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Create insights summary and open dashboard view</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--vscode-panel-border); display: flex; gap: 10px;">
                                 <button class="action-button primary" onclick="startLaunch()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-background); color: var(--vscode-button-foreground);">\ud83d\ude80 Start Analysis</button>
                                 <button class="action-button secondary" onclick="showWelcome()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">Cancel</button>
@@ -1269,6 +1299,31 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     }
                 }
 
+                function selectStep(stepNumber) {
+                    // Map user-friendly steps: 3 (retrieve), 5 (analyze), 8 (insights)
+                    const steps = [3, 5, 8];
+                    const stepIndex = steps.indexOf(stepNumber);
+                    
+                    // Highlight selected step and all previous steps (showing dependency chain)
+                    steps.forEach((step, index) => {
+                        const stepElement = document.getElementById('step' + step);
+                        if (stepElement) {
+                            const parentElement = stepElement.parentElement;
+                            
+                            if (index <= stepIndex) {
+                                parentElement.style.borderColor = 'var(--vscode-focusBorder)';
+                                parentElement.style.backgroundColor = 'var(--vscode-list-activeSelectionBackground)';
+                                if (index === stepIndex) {
+                                    stepElement.checked = true;
+                                }
+                            } else {
+                                parentElement.style.borderColor = 'var(--vscode-panel-border)';
+                                parentElement.style.backgroundColor = 'var(--vscode-editor-background)';
+                            }
+                        }
+                    });
+                }
+
                 function startLaunch() {
                     const timeRange = document.getElementById('timeRange').value;
                     const folderId = document.getElementById('mailFolder').value;
@@ -1290,13 +1345,18 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         return;
                     }
                     
+                    // Get selected pipeline step
+                    const selectedStep = document.querySelector('input[name="pipelineStep"]:checked');
+                    const stepsToExecute = selectedStep ? parseInt(selectedStep.value) : 8;
+                    
                     const folderName = mailFolders.find(f => f.id === folderId)?.displayName || 'Unknown';
                     
                     const options = {
                         timeRange: timeRange,
                         folderId: folderId,
                         folderName: folderName,
-                        maxEmailCount: maxEmailCount
+                        maxEmailCount: maxEmailCount,
+                        stepsToExecute: stepsToExecute
                     };
                     
                     // Add custom dates if applicable
