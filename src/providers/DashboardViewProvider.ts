@@ -28,7 +28,6 @@ export class DashboardViewProvider {
         // Send data via postMessage (safer than embedding in HTML)
         const dataToSend = {
             command: 'loadData',
-            emails: this.convertEmailsForDashboard(emails),
             insights: {
                 ...insights,
                 categories: insights.categories instanceof Map 
@@ -38,8 +37,9 @@ export class DashboardViewProvider {
         };
         
         console.log('Sending data to webview:', {
-            emailCount: dataToSend.emails.length,
-            insightsKeys: Object.keys(dataToSend.insights)
+            insightsKeys: Object.keys(dataToSend.insights),
+            hasActionPlan: !!dataToSend.insights.actionPlan,
+            hasCategoryBreakdown: !!dataToSend.insights.categoryBreakdown
         });
         
         setTimeout(() => {
@@ -70,7 +70,6 @@ export class DashboardViewProvider {
         if (this.panel) {
             this.panel.webview.postMessage({
                 command: 'loadData',
-                emails: this.convertEmailsForDashboard(emails),
                 insights: {
                     ...insights,
                     categories: insights.categories instanceof Map 
@@ -166,7 +165,7 @@ export class DashboardViewProvider {
 
         <!-- Action Emails List -->
         <div class="card" style="grid-column: span 12;">
-          <h2>⚡ Action Needed</h2>
+          <h2>⚡ Action Plan</h2>
           <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Action items grouped by urgency - click to expand each category</p>
           <div id="actionEmailsList"></div>
         </div>
@@ -192,13 +191,12 @@ export class DashboardViewProvider {
     (function() {
       const vscode = acquireVsCodeApi();
       
-      let emails, insights;
+      let insights;
       
       // Listen for data from extension
       window.addEventListener('message', event => {
         const message = event.data;
         if (message.command === 'loadData') {
-          emails = message.emails;
           insights = message.insights;
           
           renderCharts();
@@ -371,8 +369,21 @@ export class DashboardViewProvider {
             html += '</div>';
             html += '<div id="action-immediate" class="action-category-list">';
             ap.immediate.forEach(function(item, idx) {
-              html += '<div class="action-email-item">';
-              html += '<div class="action-email-subject"><span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ' + escapeHtml(item) + '</div>';
+              // Check if item has email details or is just a string
+              const isObject = typeof item === 'object' && item !== null;
+              const emailId = isObject ? item.emailId : '';
+              const title = isObject ? item.title : item;
+              
+              html += '<div class="action-email-item"' + 
+                (emailId ? ' data-email-id="' + escapeHtml(emailId) + '" style="cursor:pointer; transition: background-color 0.2s;"' : ' style="cursor:default;"') + 
+                '>';
+              html += '<div class="action-email-subject">';
+              html += '<span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ';
+              html += escapeHtml(title);
+              html += '</div>';
+              if (emailId) {
+                html += '<div class="action-email-sender" style="font-size:11px; color:var(--muted); margin-top:2px;">Click to view email</div>';
+              }
               html += '</div>';
             });
             html += '</div>';
@@ -389,8 +400,21 @@ export class DashboardViewProvider {
             html += '</div>';
             html += '<div id="action-shortTerm" class="action-category-list" style="display:none;">';
             ap.shortTerm.forEach(function(item, idx) {
-              html += '<div class="action-email-item">';
-              html += '<div class="action-email-subject"><span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ' + escapeHtml(item) + '</div>';
+              // Check if item has email details or is just a string
+              const isObject = typeof item === 'object' && item !== null;
+              const emailId = isObject ? item.emailId : '';
+              const title = isObject ? item.title : item;
+              
+              html += '<div class="action-email-item"' + 
+                (emailId ? ' data-email-id="' + escapeHtml(emailId) + '" style="cursor:pointer; transition: background-color 0.2s;"' : ' style="cursor:default;"') + 
+                '>';
+              html += '<div class="action-email-subject">';
+              html += '<span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ';
+              html += escapeHtml(title);
+              html += '</div>';
+              if (emailId) {
+                html += '<div class="action-email-sender" style="font-size:11px; color:var(--muted); margin-top:2px;">Click to view email</div>';
+              }
               html += '</div>';
             });
             html += '</div>';
@@ -407,81 +431,38 @@ export class DashboardViewProvider {
             html += '</div>';
             html += '<div id="action-longTerm" class="action-category-list" style="display:none;">';
             ap.longTerm.forEach(function(item, idx) {
-              html += '<div class="action-email-item">';
-              html += '<div class="action-email-subject"><span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ' + escapeHtml(item) + '</div>';
+              // Check if item has email details or is just a string
+              const isObject = typeof item === 'object' && item !== null;
+              const emailId = isObject ? item.emailId : '';
+              const title = isObject ? item.title : item;
+              
+              html += '<div class="action-email-item"' + 
+                (emailId ? ' data-email-id="' + escapeHtml(emailId) + '" style="cursor:pointer; transition: background-color 0.2s;"' : ' style="cursor:default;"') + 
+                '>';
+              html += '<div class="action-email-subject">';
+              html += '<span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ';
+              html += escapeHtml(title);
               html += '</div>';
-            });
-            html += '</div>';
-            html += '</div>';
-          }
-        } else if (emails) {
-          // Fallback: Group emails by priority if no actionPlan
-          const immediateEmails = emails.filter(function(e) { return e.severity === 'high'; });
-          const shortTermEmails = emails.filter(function(e) { return e.severity === 'medium'; });
-          const longTermEmails = emails.filter(function(e) { return e.severity === 'low'; });
-          
-          // Immediate category
-          if (immediateEmails.length > 0) {
-            html += '<div class="action-category">';
-            html += '<div class="action-category-header" data-category="immediate">';
-            html += '<span class="action-category-icon">🔴</span>';
-            html += '<span class="action-category-title">Immediate (' + immediateEmails.length + ')</span>';
-            html += '<span class="action-category-toggle">▼</span>';
-            html += '</div>';
-            html += '<div id="action-immediate" class="action-category-list">';
-            immediateEmails.forEach(function(email) {
-              html += '<div class="action-email-item">';
-              html += '<div class="action-email-subject">' + escapeHtml(email.subject) + '</div>';
-              html += '<div class="action-email-sender">' + escapeHtml(email.sender) + '</div>';
+              if (emailId) {
+                html += '<div class="action-email-sender" style="font-size:11px; color:var(--muted); margin-top:2px;">Click to view email</div>';
+              }
               html += '</div>';
             });
             html += '</div>';
             html += '</div>';
           }
           
-          // Short Term category
-          if (shortTermEmails.length > 0) {
-            html += '<div class="action-category">';
-            html += '<div class="action-category-header" data-category="shortTerm">';
-            html += '<span class="action-category-icon">🟡</span>';
-            html += '<span class="action-category-title">Short Term (' + shortTermEmails.length + ')</span>';
-            html += '<span class="action-category-toggle">▼</span>';
-            html += '</div>';
-            html += '<div id="action-shortTerm" class="action-category-list" style="display:none;">';
-            shortTermEmails.forEach(function(email) {
-              html += '<div class="action-email-item">';
-              html += '<div class="action-email-subject">' + escapeHtml(email.subject) + '</div>';
-              html += '<div class="action-email-sender">' + escapeHtml(email.sender) + '</div>';
-              html += '</div>';
-            });
-            html += '</div>';
-            html += '</div>';
+          if (html === '') {
+            html = '<p style="color:var(--muted); font-style:italic;">No action items identified.</p>';
           }
-          
-          // Long Term category
-          if (longTermEmails.length > 0) {
-            html += '<div class="action-category">';
-            html += '<div class="action-category-header" data-category="longTerm">';
-            html += '<span class="action-category-icon">🔵</span>';
-            html += '<span class="action-category-title">Long Term (' + longTermEmails.length + ')</span>';
-            html += '<span class="action-category-toggle">▼</span>';
-            html += '</div>';
-            html += '<div id="action-longTerm" class="action-category-list" style="display:none;">';
-            longTermEmails.forEach(function(email) {
-              html += '<div class="action-email-item">';
-              html += '<div class="action-email-subject">' + escapeHtml(email.subject) + '</div>';
-              html += '<div class="action-email-sender">' + escapeHtml(email.sender) + '</div>';
-              html += '</div>';
-            });
-            html += '</div>';
-            html += '</div>';
-          }
+        } else {
+          html = '<p style="color:var(--muted); font-style:italic;">Action plan not available.</p>';
         }
         
         container.innerHTML = html;
         
-        // Add click handlers after HTML is inserted
-        document.querySelectorAll('.action-category-header').forEach(function(header) {
+        // Add click handlers for category headers
+        document.querySelectorAll('#actionEmailsList .action-category-header').forEach(function(header) {
           header.addEventListener('click', function() {
             const category = this.getAttribute('data-category');
             const list = document.getElementById('action-' + category);
@@ -494,6 +475,27 @@ export class DashboardViewProvider {
               list.style.display = 'none';
               toggle.textContent = '▼';
             }
+          });
+        });
+        
+        // Add click handlers for email items
+        document.querySelectorAll('#actionEmailsList .action-email-item').forEach(function(item) {
+          item.addEventListener('click', function() {
+            const emailId = this.getAttribute('data-email-id');
+            if (emailId) {
+              vscode.postMessage({
+                command: 'openEmail',
+                emailId: emailId
+              });
+            }
+          });
+
+          // Hover effect
+          item.addEventListener('mouseenter', function() {
+            this.style.backgroundColor = 'var(--vscode-list-hoverBackground)';
+          });
+          item.addEventListener('mouseleave', function() {
+            this.style.backgroundColor = '';
           });
         });
       }
@@ -604,37 +606,5 @@ export class DashboardViewProvider {
 </html>`;
     }
 
-    private convertEmailsForDashboard(emails: Email[]): any[] {
-        return emails.map(email => {
-            let severity: 'high' | 'medium' | 'low' = 'low';
-            const subject = email.subject.toLowerCase();
-            const body = (email.bodyPreview || '').toLowerCase();
 
-            if (
-                subject.includes('urgent') ||
-                subject.includes('important') ||
-                subject.includes('action required') ||
-                email.importance === 'high'
-            ) {
-                severity = 'high';
-            } else if (
-                subject.includes('meeting') ||
-                subject.includes('review') ||
-                subject.includes('follow-up') ||
-                email.importance === 'normal'
-            ) {
-                severity = 'medium';
-            }
-
-            return {
-                id: email.id,
-                subject: email.subject,
-                sender: email.from.name || email.from.address,
-                ts: new Date(email.receivedDateTime).getTime(),
-                severity,
-                unread: true,
-                needsAction: severity === 'high'
-            };
-        });
-    }
 }
