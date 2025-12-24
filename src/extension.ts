@@ -50,7 +50,7 @@ export function activate(context: vscode.ExtensionContext) {
     // Register command: Open Settings
     context.subscriptions.push(
         vscode.commands.registerCommand('mailInsights.openSettings', () => {
-            settingsViewProvider.show();
+            sidebarProvider.showSettings();
         })
     );
 
@@ -79,24 +79,32 @@ export function activate(context: vscode.ExtensionContext) {
                     return;
                 }
 
-                // Fetch mail folders first
-                sidebarProvider.showLoading('Loading mail folders...');
-                const folders = await outlookService.listMailFolders();
-                launchOptionsProvider.setMailFolders(folders);
-
-                // Set up launch callback
-                launchOptionsProvider.setOnLaunchCallback(async (options: LaunchOptions) => {
-                    await orchestrator.runAnalysis(options);
-                });
-
-                // Show launch options
-                launchOptionsProvider.show();
+                // Fetch mail folders and show launch options in sidebar
+                await vscode.window.withProgress(
+                    {
+                        location: vscode.ProgressLocation.Notification,
+                        title: 'Loading mail folders...',
+                        cancellable: false
+                    },
+                    async (progress) => {
+                        const folders = await outlookService.listMailFolders();
+                        sidebarProvider.setMailFolders(folders);
+                        sidebarProvider.showLaunchOptions();
+                    }
+                );
 
             } catch (error) {
                 const errorMessage = error instanceof Error ? error.message : String(error);
                 vscode.window.showErrorMessage(`Failed to launch analysis: ${errorMessage}`);
                 sidebarProvider.showError(errorMessage);
             }
+        })
+    );
+
+    // Register command: Execute Launch with Options
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.executeLaunch', async (options: LaunchOptions) => {
+            await orchestrator.runAnalysis(options);
         })
     );
 
