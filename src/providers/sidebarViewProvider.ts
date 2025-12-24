@@ -791,6 +791,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     border-left: 3px solid var(--vscode-panel-border);
                     padding-left: 8px;
                 }
+                .priority-section .standalone-email {
+                    margin-left: 10px;
+                }
                 .standalone-email .email-item {
                     margin: 0;
                 }
