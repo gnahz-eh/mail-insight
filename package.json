@@ -58,6 +58,11 @@
         "icon": "$(clear-all)"
       },
       {
+        "command": "mailInsights.showLastInsight",
+        "title": "Show Last Insight",
+        "icon": "$(list-unordered)"
+      },
+      {
         "command": "mailInsights.aiFormatContent",
         "title": "AI Format with Selected Content"
       },
@@ -87,6 +92,11 @@
           "command": "mailInsights.clearState",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@4"
+        },
+        {
+          "command": "mailInsights.showLastInsight",
+          "when": "view == mailInsights.sidebarView",
+          "group": "navigation@5"
         }
       ],
       "editor/context": [

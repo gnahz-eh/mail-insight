@@ -124,6 +124,13 @@ export function activate(context: vscode.ExtensionContext) {
         })
     );
 
+    // Register command: Show Last Insight
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.showLastInsight', () => {
+            sidebarProvider.showLastInsight();
+        })
+    );
+
     // Register legacy command for backwards compatibility
     context.subscriptions.push(
         vscode.commands.registerCommand('outlook-mail-insight.analyzeEmails', async () => {

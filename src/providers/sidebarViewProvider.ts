@@ -159,6 +159,28 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
+    public showLastInsight() {
+        // Check if user has ever launched an insight
+        const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
+        
+        if (hasLaunchedBefore) {
+            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[] }>('lastInsight');
+            if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
+                // Show last insight result
+                this._emails = lastInsight.emails;
+                this._analyses.clear();
+                lastInsight.analyses.forEach(analysis => {
+                    this._analyses.set(analysis.emailId, analysis);
+                });
+                this.showEmails(this._emails, lastInsight.analyses);
+                return;
+            }
+        }
+        
+        // No insight available - show message
+        vscode.window.showInformationMessage('You haven\'t launched any insight yet. Click the rocket icon to start your first analysis.');
+    }
+
     private async sendSettings() {
         if (this._view) {
             const settingsManager = (await import('../services/settingsManager')).SettingsManager.getInstance(this._context);
