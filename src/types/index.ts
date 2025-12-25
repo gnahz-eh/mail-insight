@@ -75,6 +75,7 @@ export interface LaunchOptions {
     folderId: string;
     folderName: string;
     maxEmailCount: number;
+    stepsToExecute: number; // Number of steps to execute (1-8)
 }
 
 export enum TimeRangeOption {
@@ -107,11 +108,19 @@ export interface EmailAnalysisResult {
     actionItems: string[];
     summary: string;
     reasoning: string;
+    groupId?: string;
 }
 
 export interface AnalysisResponse {
     emailAnalyses: EmailAnalysisResult[];
+    subjectGroups: SubjectGroup[];
     overallInsights: string;
+}
+
+export interface SubjectGroup {
+    groupId: string;
+    groupTitle: string;
+    subjects: string[];
 }
 
 // Insights types

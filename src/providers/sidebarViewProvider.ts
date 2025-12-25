@@ -6,6 +6,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     private _view?: vscode.WebviewView;
     private _emails: Email[] = [];
     private _analyses: Map<string, EmailAnalysisResult> = new Map();
+    private _subjectGroups: { groupId: string; groupTitle: string; subjects: string[] }[] = [];
     private _context: vscode.ExtensionContext;
     private _settingsConfigured: boolean = false;
     private _currentView: 'welcome' | 'settings' | 'launchOptions' | 'emails' = 'welcome';
@@ -83,7 +84,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         
         // Restore based on what view was active when user left
         if (lastView === 'emails' && hasLaunchedBefore) {
-            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[] }>('lastInsight');
+            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
             if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
                 // Restore last insight result
                 this._emails = lastInsight.emails;
@@ -91,6 +92,12 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 lastInsight.analyses.forEach(analysis => {
                     this._analyses.set(analysis.emailId, analysis);
                 });
+                
+                // Restore subject groups if available
+                if (lastInsight.subjectGroups) {
+                    this._subjectGroups = lastInsight.subjectGroups;
+                }
+                
                 this.showEmails(this._emails, lastInsight.analyses);
                 return;
             }
@@ -134,6 +141,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         // Reset internal state
         this._emails = [];
         this._analyses.clear();
+        this._subjectGroups = [];
         this._settingsConfigured = false;
         this._currentView = 'welcome';
         
@@ -146,6 +154,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
     public setMailFolders(folders: any[]) {
         this._mailFolders = folders;
+    }
+
+    public setSubjectGroups(groups: { groupId: string; groupTitle: string; subjects: string[] }[]) {
+        this._subjectGroups = groups;
     }
 
     public showLaunchOptions() {
@@ -172,7 +184,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 lastInsight.analyses.forEach(analysis => {
                     this._analyses.set(analysis.emailId, analysis);
                 });
-                this.showEmails(this._emails, lastInsight.analyses);
+                this.showEmails(this._emails, lastInsight.analyses, true);
                 return;
             }
         }
@@ -245,7 +257,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
-    public showEmails(emails: Email[], analyses?: EmailAnalysisResult[]) {
+    public showEmails(emails: Email[], analyses?: EmailAnalysisResult[], isRestoration: boolean = false) {
         this._emails = emails;
         this._currentView = 'emails';
         this._context.globalState.update('lastActiveView', 'emails');
@@ -264,7 +276,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             // Store last insight in globalState for persistence across sessions
             this._context.globalState.update('lastInsight', {
                 emails: this._emails,
-                analyses: analyses
+                analyses: analyses,
+                subjectGroups: this._subjectGroups
             });
         }
 
@@ -274,10 +287,18 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 analysis: this._analyses.get(email.id)
             }));
 
+            console.log('Sending showEmails message:', {
+                emailCount: emailsWithAnalysis.length,
+                hasAnalysis,
+                subjectGroupsCount: this._subjectGroups.length
+            });
+
             this._view.webview.postMessage({ 
                 command: 'showEmails', 
                 emails: emailsWithAnalysis,
-                hasAnalysis // Pass flag to indicate whether to group by priority
+                hasAnalysis, // Pass flag to indicate whether to group by priority
+                subjectGroups: this._subjectGroups, // Pass LLM-generated subject groups
+                isRestoration // Pass flag to indicate if this is a restoration from saved state
             });
         }
     }
@@ -660,11 +681,58 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 .email-list {
                     margin-top: 10px;
                 }
-                .priority-group {
-                    margin-bottom: 8px;
+                .email-list-transition-out {
+                    animation: fadeOutList 0.4s ease-out forwards;
+                }
+                .email-list-transition-in {
+                    animation: fadeInList 0.5s ease-in forwards;
+                }
+                @keyframes fadeOutList {
+                    0% {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                    100% {
+                        opacity: 0;
+                        transform: translateY(-20px);
+                    }
+                }
+                @keyframes fadeInList {
+                    0% {
+                        opacity: 0;
+                        transform: translateY(20px);
+                    }
+                    100% {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
                 }
                 .priority-section {
                     margin-bottom: 10px;
+                }
+                .priority-section.animated {
+                    opacity: 0;
+                    animation: fadeInPriority 0.4s ease-out forwards;
+                }
+                .priority-section.animated:nth-child(1) { animation-delay: 0.1s; }
+                .priority-section.animated:nth-child(2) { animation-delay: 0.2s; }
+                .priority-section.animated:nth-child(3) { animation-delay: 0.3s; }
+                .priority-section.animated:nth-child(4) { animation-delay: 0.4s; }
+                .priority-section.animated:nth-child(5) { animation-delay: 0.5s; }
+                @keyframes fadeInPriority {
+                    0% {
+                        opacity: 0;
+                        transform: translateX(-30px);
+                    }
+                    100% {
+                        opacity: 1;
+                        transform: translateX(0);
+                    }
+                }
+                .priority-group {
+                    margin-bottom: 8px;
+                    border-left: 3px solid var(--vscode-panel-border);
+                    padding-left: 8px;
                 }
                 .priority-header {
                     font-weight: bold;
@@ -725,27 +793,34 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
                 .priority-critical {
                     background-color: transparent;
-                    border-left: 3px solid #cc0000;
+                    border-left: 5px solid #ff0000;
+                    box-shadow: 0 0 8px rgba(255, 0, 0, 0.6);
                 }
                 .priority-high {
                     background-color: transparent;
-                    border-left: 3px solid #ff0000;
+                    border-left: 5px solid #ff6600;
+                    box-shadow: 0 0 8px rgba(255, 102, 0, 0.5);
                 }
                 .priority-medium {
                     background-color: transparent;
-                    border-left: 3px solid #ffa500;
+                    border-left: 5px solid #ffd700;
+                    box-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
                 }
                 .priority-low {
                     background-color: transparent;
-                    border-left: 3px solid #008000;
+                    border-left: 5px solid #7cb342;
+                    box-shadow: 0 0 6px rgba(124, 179, 66, 0.4);
                 }
                 .priority-minimal {
                     background-color: transparent;
-                    border-left: 3px solid #808080;
+                    border-left: 5px solid #64b5f6;
+                    box-shadow: 0 0 5px rgba(100, 181, 246, 0.3);
                 }
                 .subject-group {
                     margin-bottom: 6px;
                     margin-left: 10px;
+                    border-left: 3px solid var(--vscode-panel-border);
+                    padding-left: 8px;
                 }
                 .subject-header {
                     font-weight: 600;
@@ -781,6 +856,41 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     display: flex;
                     gap: 8px;
                     align-items: flex-start;
+                }
+                .standalone-email {
+                    margin: 8px 0;
+                    border-left: 3px solid var(--vscode-panel-border);
+                    padding-left: 8px;
+                }
+                .priority-section .standalone-email {
+                    margin-left: 10px;
+                }
+                .standalone-email .email-item {
+                    margin: 0;
+                }
+                .standalone-subject {
+                    font-size: 0.85em;
+                    color: var(--vscode-descriptionForeground);
+                    margin-bottom: 4px;
+                    font-weight: 500;
+                    padding-left: 4px;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+                .standalone-subject-title {
+                    flex: 1;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    min-width: 0;
+                }
+                .standalone-subject-date {
+                    color: var(--vscode-descriptionForeground);
+                    font-weight: normal;
+                    font-size: 1em;
+                    font-family: monospace;
+                    white-space: nowrap;
                 }
                 .read-indicator {
                     width: 10px;
@@ -848,8 +958,52 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             </div>
             <div id="content">
                 <div class="welcome">
-                    <h1>Welcome to Mail Insights!</h1>
-                    <p>Configure your settings and launch an analysis to get started.</p>
+                    <h1>Mail Insights</h1>
+                    <p class="welcome-subtitle">AI-powered email analysis using GitHub Copilot</p>
+                    
+                    <div class="welcome-section">
+                        <h2>Getting Started</h2>
+                        
+                        <div class="guide-step" data-step="1">
+                            <div class="guide-step-title">Get an Outlook Access Token</div>
+                            <div class="guide-step-desc">
+                                Visit <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Microsoft Graph Explorer</a>, 
+                                sign in with your account, and copy the access token. Note that tokens expire after 1 hour.
+                            </div>
+                        </div>
+                        
+                        <div class="guide-step" data-step="2">
+                            <div class="guide-step-title">Configure Your Settings</div>
+                            <div class="guide-step-desc">
+                                Click the gear icon above or the button below to open settings. Paste your access token and define what's important to you 
+                                (e.g., "Emails from my manager", "Customer issues", "Project deadlines").
+                            </div>
+                        </div>
+                        
+                        <div class="guide-step" data-step="3">
+                            <div class="guide-step-title">Launch Your First Analysis</div>
+                            <div class="guide-step-desc">
+                                Click the rocket icon above or the button below. Select a time range (e.g., last 7 days), choose your Inbox folder, 
+                                and set the number of emails to analyze (start with 50-100 for your first run).
+                            </div>
+                        </div>
+                        
+                        <div class="guide-step" data-step="4">
+                            <div class="guide-step-title">Review Your Results</div>
+                            <div class="guide-step-desc">
+                                Emails will be grouped by priority (Critical, High, Medium, Low, Minimal) based on your preferences. 
+                                Click any email to see full details, AI analysis, and action items. An insights summary will open automatically.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="welcome-section">
+                        <h2>Quick Actions</h2>
+                        <div class="welcome-actions">
+                            <button class="action-button primary" onclick="openSettings()">Open Settings</button>
+                            <button id="launchBtn" class="action-button secondary" onclick="launchAnalysis()" disabled>Launch Analysis</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -858,6 +1012,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
                 let currentSettings = null;
                 let mailFolders = [];
+                let hasShownAnalyzedList = false;  // Track if analyzed list has been displayed
+                let hasShownAnyEmailList = false;  // Track if any email list has been displayed
+                let isRestoringFromState = false;  // Track if we're restoring from saved state
 
                 window.addEventListener('message', event => {
                     const message = event.data;
@@ -879,7 +1036,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             updateProgress(message.step, message.progress, message.message);
                             break;
                         case 'showEmails':
-                            showEmails(message.emails, message.hasAnalysis);
+                            if (message.isRestoration) {
+                                isRestoringFromState = true;
+                            }
+                            showEmails(message.emails, message.hasAnalysis, message.subjectGroups || []);
                             break;
                         case 'showError':
                             showError(message.error);
@@ -900,6 +1060,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 vscode.postMessage({ command: 'checkSettings' });
 
                 function showWelcome() {
+                    isRestoringFromState = false;
                     document.getElementById('content').innerHTML = \`
                         <div class="welcome">
                             <h1>Mail Insights</h1>
@@ -1212,6 +1373,45 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 </div>
                             </div>
 
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label style="display: block; margin-bottom: 12px; font-weight: bold;">Analysis Pipeline Steps</label>
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-bottom: 10px;">
+                                    Select which stages to execute (each stage depends on the previous ones)
+                                </div>
+                                <div id="pipelineSteps" style="display: flex; flex-direction: column; gap: 8px;">
+                                    <div class="pipeline-step" onclick="selectStep(3)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
+                                        <div id="indicator3" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--vscode-panel-border); margin-right: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                            <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--vscode-focusBorder); display: none;" class="dot"></div>
+                                        </div>
+                                        <input type="radio" name="pipelineStep" value="3" id="step3" style="display: none;">
+                                        <div style="flex: 1;">
+                                            <label for="step3" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">📧 Retrieve Emails</label>
+                                            <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Fetch user profile, validate folders, and retrieve emails</div>
+                                        </div>
+                                    </div>
+                                    <div class="pipeline-step" onclick="selectStep(5)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
+                                        <div id="indicator5" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--vscode-panel-border); margin-right: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                            <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--vscode-focusBorder); display: none;" class="dot"></div>
+                                        </div>
+                                        <input type="radio" name="pipelineStep" value="5" id="step5" style="display: none;">
+                                        <div style="flex: 1;">
+                                            <label for="step5" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">🤖 Analyze with AI</label>
+                                            <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Prepare prompt and analyze emails using AI</div>
+                                        </div>
+                                    </div>
+                                    <div class="pipeline-step" onclick="selectStep(8)" style="display: flex; align-items: center; padding: 10px 12px; background: var(--vscode-editor-background); border: 2px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: all 0.2s;">
+                                        <div id="indicator8" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--vscode-panel-border); margin-right: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                            <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--vscode-focusBorder); display: none;" class="dot"></div>
+                                        </div>
+                                        <input type="radio" name="pipelineStep" value="8" id="step8" checked style="display: none;">
+                                        <div style="flex: 1;">
+                                            <label for="step8" style="cursor: pointer; font-size: 0.95em; font-weight: 600; display: block; margin-bottom: 2px;">📊 Generate Insights & Dashboard</label>
+                                            <div style="font-size: 0.85em; color: var(--vscode-descriptionForeground);">Create insights summary and open dashboard view</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--vscode-panel-border); display: flex; gap: 10px;">
                                 <button class="action-button primary" onclick="startLaunch()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-background); color: var(--vscode-button-foreground);">\ud83d\ude80 Start Analysis</button>
                                 <button class="action-button secondary" onclick="showWelcome()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">Cancel</button>
@@ -1232,6 +1432,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             folderSelect.appendChild(option);
                         });
                     }
+                    
+                    // Initialize default pipeline selection (all steps)
+                    selectStep(8);
                 }
 
                 function handleTimeRangeChange() {
@@ -1269,6 +1472,48 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     }
                 }
 
+                function selectStep(stepNumber) {
+                    // Map user-friendly steps: 3 (retrieve), 5 (analyze), 8 (insights)
+                    const steps = [3, 5, 8];
+                    const stepIndex = steps.indexOf(stepNumber);
+                    
+                    // Update visual indicators and highlighting for all steps
+                    steps.forEach((step, index) => {
+                        const stepElement = document.getElementById('step' + step);
+                        const indicator = document.getElementById('indicator' + step);
+                        
+                        if (stepElement) {
+                            const parentElement = stepElement.parentElement;
+                            const dot = indicator?.querySelector('.dot');
+                            
+                            if (index <= stepIndex) {
+                                // This step will be executed - show dot and highlight
+                                parentElement.style.borderColor = 'var(--vscode-focusBorder)';
+                                parentElement.style.backgroundColor = 'var(--vscode-list-activeSelectionBackground)';
+                                if (dot) {
+                                    dot.style.display = 'block';
+                                }
+                                if (indicator) {
+                                    indicator.style.borderColor = 'var(--vscode-focusBorder)';
+                                }
+                                if (index === stepIndex) {
+                                    stepElement.checked = true;
+                                }
+                            } else {
+                                // This step will NOT be executed - hide dot and remove highlight
+                                parentElement.style.borderColor = 'var(--vscode-panel-border)';
+                                parentElement.style.backgroundColor = 'var(--vscode-editor-background)';
+                                if (dot) {
+                                    dot.style.display = 'none';
+                                }
+                                if (indicator) {
+                                    indicator.style.borderColor = 'var(--vscode-panel-border)';
+                                }
+                            }
+                        }
+                    });
+                }
+
                 function startLaunch() {
                     const timeRange = document.getElementById('timeRange').value;
                     const folderId = document.getElementById('mailFolder').value;
@@ -1290,13 +1535,18 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         return;
                     }
                     
+                    // Get selected pipeline step
+                    const selectedStep = document.querySelector('input[name="pipelineStep"]:checked');
+                    const stepsToExecute = selectedStep ? parseInt(selectedStep.value) : 8;
+                    
                     const folderName = mailFolders.find(f => f.id === folderId)?.displayName || 'Unknown';
                     
                     const options = {
                         timeRange: timeRange,
                         folderId: folderId,
                         folderName: folderName,
-                        maxEmailCount: maxEmailCount
+                        maxEmailCount: maxEmailCount,
+                        stepsToExecute: stepsToExecute
                     };
                     
                     // Add custom dates if applicable
@@ -1356,14 +1606,68 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     }
                 }
 
-                function showEmails(emailsWithAnalysis, hasAnalysis) {
+                function showEmails(emailsWithAnalysis, hasAnalysis, subjectGroups = []) {
+                    console.log('showEmails called with:', {
+                        emailCount: emailsWithAnalysis.length,
+                        hasAnalysis,
+                        subjectGroupsCount: subjectGroups.length,
+                        isRestoringFromState
+                    });
+                    
                     // Hide progress banner when showing emails
                     const progressBanner = document.getElementById('progressBanner');
                     if (progressBanner) {
                         progressBanner.classList.remove('visible');
                     }
                     
-                    let html = '<div class="email-list">';
+                    const contentDiv = document.getElementById('content');
+                    const existingList = contentDiv.querySelector('.email-list');
+                    
+                    // Determine if we should animate and auto-collapse:
+                    // 1. First time showing emails after start analysis - animate in, don't auto-collapse
+                    // 2. Transitioning from unanalyzed to analyzed list - animate transition, auto-collapse low/minimal
+                    // 3. Returning from dashboard - no animation, preserve fold state
+                    // 4. Restoring from saved state - no animation, preserve fold state
+                    let shouldAnimate = false;
+                    let shouldAutoCollapse = false;
+                    
+                    if (isRestoringFromState) {
+                        // Case 4: Restoring from saved state - no animation, no auto-collapse
+                        shouldAnimate = false;
+                        shouldAutoCollapse = false;
+                        isRestoringFromState = false; // Reset flag
+                    } else if (hasAnalysis && !hasShownAnalyzedList) {
+                        // Case 2: First time showing analyzed list - animate transition and auto-collapse
+                        if (existingList) {
+                            // Fade out old list, then fade in new analyzed list
+                            existingList.classList.add('email-list-transition-out');
+                            setTimeout(() => {
+                                renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, true, true);
+                            }, 400);
+                            hasShownAnalyzedList = true;
+                            return;
+                        } else {
+                            // No existing list, just fade in
+                            shouldAnimate = true;
+                            shouldAutoCollapse = true;
+                            hasShownAnalyzedList = true;
+                        }
+                    } else if (!hasShownAnyEmailList && !hasAnalysis) {
+                        // Case 1: First time showing unanalyzed emails after start analysis - animate in
+                        shouldAnimate = true;
+                        shouldAutoCollapse = false;
+                        hasShownAnyEmailList = true;
+                    } else {
+                        // Case 3: Returning from dashboard or subsequent displays - no changes
+                        shouldAnimate = false;
+                        shouldAutoCollapse = false;
+                    }
+                    
+                    renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate, shouldAutoCollapse);
+                }
+                
+                function renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate = false, shouldAutoCollapse = false) {
+                    let html = '<div class="email-list' + (shouldAnimate ? ' email-list-transition-in' : '') + '">';
                     
                     // Add fold/unfold controls
                     html += '<div class="fold-controls">';
@@ -1395,19 +1699,31 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             const groupId = 'group-' + index;
                             const timeRange = getTimeRange(items);
                             
-                            html += '<div class="priority-group" data-group-id="' + groupId + '">';
-                            html += '<div class="priority-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '" style="background-color: var(--vscode-editor-inactiveSelectionBackground);">';
-                            html += '<span class="group-chevron">▼</span>';
-                            html += '<span class="count-badge">' + items.length + '</span>';
-                            html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
-                            html += '<span class="group-meta">' + timeRange + '</span>';
-                            html += '</div>';
-                            html += '<div class="group-content">';
-                            items.forEach(item => {
-                                html += renderEmail(item);
-                            });
-                            html += '</div>';
-                            html += '</div>';
+                            // If only one email, show it as standalone without group header
+                            if (items.length === 1) {
+                                html += '<div class="standalone-email">';
+                                html += '<div class="standalone-subject" title="' + escapeHtml(subject) + '">';
+                                html += '<span class="standalone-subject-title">' + escapeHtml(subject) + '</span>';
+                                html += '<span class="standalone-subject-date">' + timeRange + '</span>';
+                                html += '</div>';
+                                html += renderEmail(items[0]);
+                                html += '</div>';
+                            } else {
+                                // Multiple emails - show as collapsible group
+                                html += '<div class="priority-group" data-group-id="' + groupId + '">';
+                                html += '<div class="priority-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '" style="background-color: var(--vscode-editor-inactiveSelectionBackground);">';
+                                html += '<span class="group-chevron">▼</span>';
+                                html += '<span class="count-badge">' + items.length + '</span>';
+                                html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
+                                html += '<span class="group-meta">' + timeRange + '</span>';
+                                html += '</div>';
+                                html += '<div class="group-content">';
+                                items.forEach(item => {
+                                    html += renderEmail(item);
+                                });
+                                html += '</div>';
+                                html += '</div>';
+                            }
                         });
                     } else {
                         // After analysis: Group by priority first, then by subject, order by time desc
@@ -1422,13 +1738,29 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             
                             // Group by subject within priority
                             const groupedBySubject = {};
-                            itemsWithPriority.forEach(item => {
-                                const subject = item.email.subject || 'No Subject';
-                                if (!groupedBySubject[subject]) {
-                                    groupedBySubject[subject] = [];
-                                }
-                                groupedBySubject[subject].push(item);
-                            });
+                            
+                            if (subjectGroups.length > 0) {
+                                // Use LLM-suggested groups
+                                itemsWithPriority.forEach(item => {
+                                    const groupId = item.analysis?.groupId;
+                                    const group = subjectGroups.find(g => g.groupId === groupId);
+                                    const groupKey = group ? group.groupTitle : (item.email.subject || 'No Subject');
+                                    
+                                    if (!groupedBySubject[groupKey]) {
+                                        groupedBySubject[groupKey] = [];
+                                    }
+                                    groupedBySubject[groupKey].push(item);
+                                });
+                            } else {
+                                // Fallback to exact subject matching
+                                itemsWithPriority.forEach(item => {
+                                    const subject = item.email.subject || 'No Subject';
+                                    if (!groupedBySubject[subject]) {
+                                        groupedBySubject[subject] = [];
+                                    }
+                                    groupedBySubject[subject].push(item);
+                                });
+                            }
                             
                             // Sort each subject group by time descending
                             Object.keys(groupedBySubject).forEach(subject => {
@@ -1438,7 +1770,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             });
                             
                             // Sort subject groups by most recent email
-                            const subjectGroups = Object.keys(groupedBySubject).sort((a, b) => {
+                            const sortedSubjects = Object.keys(groupedBySubject).sort((a, b) => {
                                 const latestA = new Date(groupedBySubject[a][0].email.receivedDateTime).getTime();
                                 const latestB = new Date(groupedBySubject[b][0].email.receivedDateTime).getTime();
                                 return latestB - latestA;
@@ -1446,8 +1778,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             
                             // Render priority section
                             const priorityGroupId = 'priority-' + priority;
-                            const shouldCollapse = priority === 'low' || priority === 'minimal';
-                            html += '<div class="priority-section" data-group-id="' + priorityGroupId + '">';
+                            const shouldCollapse = shouldAutoCollapse && (priority === 'low' || priority === 'minimal');
+                            html += '<div class="priority-section' + (shouldAnimate ? ' animated' : '') + '" data-group-id="' + priorityGroupId + '">';
                             const priorityLabels = { 
                                 critical: 'Critical Priority', 
                                 high: 'High Priority', 
@@ -1465,24 +1797,36 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             html += '<div class="group-content' + (shouldCollapse ? ' collapsed' : '') + '">';
                             
                             // Render subject groups within priority
-                            subjectGroups.forEach((subject, index) => {
+                            sortedSubjects.forEach((subject, index) => {
                                 const items = groupedBySubject[subject];
                                 const groupId = 'group-' + priority + '-' + index;
                                 const timeRange = getTimeRange(items);
                                 
-                                html += '<div class="subject-group" data-group-id="' + groupId + '">';
-                                html += '<div class="subject-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '">';
-                                html += '<span class="group-chevron">▼</span>';
-                                html += '<span class="count-badge">' + items.length + '</span>';
-                                html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
-                                html += '<span class="subject-count">' + timeRange + '</span>';
-                                html += '</div>';
-                                html += '<div class="group-content">';
-                                items.forEach(item => {
-                                    html += renderEmail(item);
-                                });
-                                html += '</div>';
-                                html += '</div>';
+                                // If only one email, show it as standalone without group header
+                                if (items.length === 1) {
+                                    html += '<div class="standalone-email">';
+                                    html += '<div class="standalone-subject" title="' + escapeHtml(subject) + '">';
+                                    html += '<span class="standalone-subject-title">' + escapeHtml(subject) + '</span>';
+                                    html += '<span class="standalone-subject-date">' + timeRange + '</span>';
+                                    html += '</div>';
+                                    html += renderEmail(items[0]);
+                                    html += '</div>';
+                                } else {
+                                    // Multiple emails - show as collapsible group
+                                    html += '<div class="subject-group" data-group-id="' + groupId + '">';
+                                    html += '<div class="subject-header" onclick="toggleGroup(&quot;' + groupId + '&quot;)" title="' + escapeHtml(subject) + '">';
+                                    html += '<span class="group-chevron">▼</span>';
+                                    html += '<span class="count-badge">' + items.length + '</span>';
+                                    html += '<span class="group-title">' + escapeHtml(subject) + '</span>';
+                                    html += '<span class="subject-count">' + timeRange + '</span>';
+                                    html += '</div>';
+                                    html += '<div class="group-content">';
+                                    items.forEach(item => {
+                                        html += renderEmail(item);
+                                    });
+                                    html += '</div>';
+                                    html += '</div>';
+                                }
                             });
                             
                             html += '</div>'; // Close priority group-content
@@ -1491,7 +1835,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     }
 
                     html += '</div>';
-                    document.getElementById('content').innerHTML = html;
+                    contentDiv.innerHTML = html;
 
                     // Add click listeners for email items
                     document.querySelectorAll('.email-item').forEach(item => {
@@ -1513,16 +1857,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
                 
                 function formatShortDate(date) {
-                    const now = new Date();
-                    const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-                    
-                    if (diffDays === 0) {
-                        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    } else if (diffDays < 7) {
-                        return date.toLocaleDateString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-                    } else {
-                        return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-                    }
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const year = date.getFullYear();
+                    return day + '/' + month + '/' + year;
                 }
                 
                 function toggleGroup(groupId) {
