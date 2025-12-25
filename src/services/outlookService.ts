@@ -236,7 +236,7 @@ export class OutlookService {
                 
                 if (isFirstRequest) {
                     request = client.api(`/me/mailFolders/${folderId}/messages`)
-                        .select('id,subject,from,toRecipients,receivedDateTime,bodyPreview,body,hasAttachments,importance')
+                        .select('id,subject,from,toRecipients,receivedDateTime,bodyPreview,body,hasAttachments,importance,isRead')
                         .filter(filterQuery)
                         .orderby('receivedDateTime DESC')
                         .top(Math.min(50, maxCount - emails.length));
