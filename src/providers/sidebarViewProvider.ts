@@ -680,13 +680,58 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 .email-list {
                     margin-top: 10px;
                 }
+                .email-list-transition-out {
+                    animation: fadeOutList 0.4s ease-out forwards;
+                }
+                .email-list-transition-in {
+                    animation: fadeInList 0.5s ease-in forwards;
+                }
+                @keyframes fadeOutList {
+                    0% {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                    100% {
+                        opacity: 0;
+                        transform: translateY(-20px);
+                    }
+                }
+                @keyframes fadeInList {
+                    0% {
+                        opacity: 0;
+                        transform: translateY(20px);
+                    }
+                    100% {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+                .priority-section {
+                    margin-bottom: 10px;
+                }
+                .priority-section.animated {
+                    opacity: 0;
+                    animation: fadeInPriority 0.4s ease-out forwards;
+                }
+                .priority-section.animated:nth-child(1) { animation-delay: 0.1s; }
+                .priority-section.animated:nth-child(2) { animation-delay: 0.2s; }
+                .priority-section.animated:nth-child(3) { animation-delay: 0.3s; }
+                .priority-section.animated:nth-child(4) { animation-delay: 0.4s; }
+                .priority-section.animated:nth-child(5) { animation-delay: 0.5s; }
+                @keyframes fadeInPriority {
+                    0% {
+                        opacity: 0;
+                        transform: translateX(-30px);
+                    }
+                    100% {
+                        opacity: 1;
+                        transform: translateX(0);
+                    }
+                }
                 .priority-group {
                     margin-bottom: 8px;
                     border-left: 3px solid var(--vscode-panel-border);
                     padding-left: 8px;
-                }
-                .priority-section {
-                    margin-bottom: 10px;
                 }
                 .priority-header {
                     font-weight: bold;
@@ -1566,7 +1611,23 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         progressBanner.classList.remove('visible');
                     }
                     
-                    let html = '<div class="email-list">';
+                    const contentDiv = document.getElementById('content');
+                    const existingList = contentDiv.querySelector('.email-list');
+                    
+                    // If transitioning from old list to analyzed list, animate out first
+                    const shouldAnimate = existingList && hasAnalysis;
+                    if (shouldAnimate) {
+                        existingList.classList.add('email-list-transition-out');
+                        setTimeout(() => {
+                            renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate);
+                        }, 400);
+                    } else {
+                        renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate);
+                    }
+                }
+                
+                function renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate = false) {
+                    let html = '<div class="email-list' + (hasAnalysis ? ' email-list-transition-in' : '') + '">';
                     
                     // Add fold/unfold controls
                     html += '<div class="fold-controls">';
@@ -1678,7 +1739,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             // Render priority section
                             const priorityGroupId = 'priority-' + priority;
                             const shouldCollapse = priority === 'low' || priority === 'minimal';
-                            html += '<div class="priority-section" data-group-id="' + priorityGroupId + '">';
+                            html += '<div class="priority-section' + (shouldAnimate ? ' animated' : '') + '" data-group-id="' + priorityGroupId + '">';
                             const priorityLabels = { 
                                 critical: 'Critical Priority', 
                                 high: 'High Priority', 
@@ -1734,7 +1795,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     }
 
                     html += '</div>';
-                    document.getElementById('content').innerHTML = html;
+                    contentDiv.innerHTML = html;
 
                     // Add click listeners for email items
                     document.querySelectorAll('.email-item').forEach(item => {
