@@ -61,6 +61,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 case 'launchWithOptions':
                     await vscode.commands.executeCommand('mailInsights.executeLaunch', data.options);
                     break;
+                case 'testConnection':
+                    await this.testConnection(data.accessToken);
+                    break;
             }
         });
 
@@ -204,6 +207,41 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     accessToken: settings.accessToken ? '***' : '' // Mask token for display
                 }
             });
+        }
+    }
+
+    private async testConnection(accessToken: string) {
+        try {
+            if (!accessToken) {
+                vscode.window.showErrorMessage('Please provide an access token to test.');
+                return;
+            }
+
+            // Create a temporary settings manager with the provided token
+            const settingsManager = (await import('../services/settingsManager')).SettingsManager.getInstance(this._context);
+            const currentSettings = settingsManager.getSettings();
+            
+            // Create a temporary settings object with the test token
+            const tempSettings = { ...currentSettings, accessToken };
+            
+            // Create a temporary settings manager that returns our test settings
+            const tempSettingsManager = {
+                getSettings: () => tempSettings,
+                saveSettings: async () => {}
+            };
+            
+            const { OutlookService } = await import('../services/outlookService');
+            const outlookService = new OutlookService(tempSettingsManager as any);
+            
+            const isConnected = await outlookService.testConnection();
+            
+            if (isConnected) {
+                vscode.window.showInformationMessage('✓ Connection successful! Your Outlook access token is valid.');
+            } else {
+                vscode.window.showErrorMessage('✗ Connection failed. Please check your access token and try again.');
+            }
+        } catch (error) {
+            vscode.window.showErrorMessage(`Connection test failed: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
 
@@ -1172,6 +1210,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
                             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--vscode-panel-border); display: flex; gap: 10px;">
                                 <button class="action-button primary" onclick="saveSettingsFromForm()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-background); color: var(--vscode-button-foreground);">Save Settings</button>
+                                <button class="action-button primary" onclick="testConnectionFromForm()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-background); color: var(--vscode-button-foreground);">Test Connection</button>
                                 <button class="action-button secondary" onclick="showWelcome()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 2px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">Cancel</button>
                             </div>
                         </div>
@@ -1312,6 +1351,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
                     currentSettings = settings;
                     vscode.postMessage({ command: 'saveSettings', settings });
+                }
+
+                function testConnectionFromForm() {
+                    const accessToken = document.getElementById('accessToken').value;
+                    if (!accessToken || accessToken === '***') {
+                        alert('Please enter a valid access token to test the connection.');
+                        return;
+                    }
+                    vscode.postMessage({ command: 'testConnection', accessToken });
                 }
 
                 function showLaunchOptions() {
