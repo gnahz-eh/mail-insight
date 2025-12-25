@@ -19,7 +19,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     // Initialize view providers
     const sidebarProvider = new SidebarViewProvider(context.extensionUri, context);
-    const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager, context);
+    const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager, context, outlookService);
     const launchOptionsProvider = new LaunchOptionsViewProvider(context.extensionUri);
     const dashboardProvider = new DashboardViewProvider(context.extensionUri);
 
