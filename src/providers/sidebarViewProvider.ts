@@ -184,7 +184,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 lastInsight.analyses.forEach(analysis => {
                     this._analyses.set(analysis.emailId, analysis);
                 });
-                this.showEmails(this._emails, lastInsight.analyses);
+                this.showEmails(this._emails, lastInsight.analyses, true);
                 return;
             }
         }
@@ -257,7 +257,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
-    public showEmails(emails: Email[], analyses?: EmailAnalysisResult[]) {
+    public showEmails(emails: Email[], analyses?: EmailAnalysisResult[], isRestoration: boolean = false) {
         this._emails = emails;
         this._currentView = 'emails';
         this._context.globalState.update('lastActiveView', 'emails');
@@ -297,7 +297,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 command: 'showEmails', 
                 emails: emailsWithAnalysis,
                 hasAnalysis, // Pass flag to indicate whether to group by priority
-                subjectGroups: this._subjectGroups // Pass LLM-generated subject groups
+                subjectGroups: this._subjectGroups, // Pass LLM-generated subject groups
+                isRestoration // Pass flag to indicate if this is a restoration from saved state
             });
         }
     }
@@ -1011,6 +1012,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
                 let currentSettings = null;
                 let mailFolders = [];
+                let hasShownAnalyzedList = false;  // Track if analyzed list has been displayed
+                let hasShownAnyEmailList = false;  // Track if any email list has been displayed
+                let isRestoringFromState = false;  // Track if we're restoring from saved state
 
                 window.addEventListener('message', event => {
                     const message = event.data;
@@ -1032,6 +1036,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             updateProgress(message.step, message.progress, message.message);
                             break;
                         case 'showEmails':
+                            if (message.isRestoration) {
+                                isRestoringFromState = true;
+                            }
                             showEmails(message.emails, message.hasAnalysis, message.subjectGroups || []);
                             break;
                         case 'showError':
@@ -1053,6 +1060,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 vscode.postMessage({ command: 'checkSettings' });
 
                 function showWelcome() {
+                    isRestoringFromState = false;
                     document.getElementById('content').innerHTML = \`
                         <div class="welcome">
                             <h1>Mail Insights</h1>
@@ -1602,7 +1610,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     console.log('showEmails called with:', {
                         emailCount: emailsWithAnalysis.length,
                         hasAnalysis,
-                        subjectGroupsCount: subjectGroups.length
+                        subjectGroupsCount: subjectGroups.length,
+                        isRestoringFromState
                     });
                     
                     // Hide progress banner when showing emails
@@ -1614,20 +1623,51 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     const contentDiv = document.getElementById('content');
                     const existingList = contentDiv.querySelector('.email-list');
                     
-                    // If transitioning from old list to analyzed list, animate out first
-                    const shouldAnimate = existingList && hasAnalysis;
-                    if (shouldAnimate) {
-                        existingList.classList.add('email-list-transition-out');
-                        setTimeout(() => {
-                            renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate);
-                        }, 400);
+                    // Determine if we should animate and auto-collapse:
+                    // 1. First time showing emails after start analysis - animate in, don't auto-collapse
+                    // 2. Transitioning from unanalyzed to analyzed list - animate transition, auto-collapse low/minimal
+                    // 3. Returning from dashboard - no animation, preserve fold state
+                    // 4. Restoring from saved state - no animation, preserve fold state
+                    let shouldAnimate = false;
+                    let shouldAutoCollapse = false;
+                    
+                    if (isRestoringFromState) {
+                        // Case 4: Restoring from saved state - no animation, no auto-collapse
+                        shouldAnimate = false;
+                        shouldAutoCollapse = false;
+                        isRestoringFromState = false; // Reset flag
+                    } else if (hasAnalysis && !hasShownAnalyzedList) {
+                        // Case 2: First time showing analyzed list - animate transition and auto-collapse
+                        if (existingList) {
+                            // Fade out old list, then fade in new analyzed list
+                            existingList.classList.add('email-list-transition-out');
+                            setTimeout(() => {
+                                renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, true, true);
+                            }, 400);
+                            hasShownAnalyzedList = true;
+                            return;
+                        } else {
+                            // No existing list, just fade in
+                            shouldAnimate = true;
+                            shouldAutoCollapse = true;
+                            hasShownAnalyzedList = true;
+                        }
+                    } else if (!hasShownAnyEmailList && !hasAnalysis) {
+                        // Case 1: First time showing unanalyzed emails after start analysis - animate in
+                        shouldAnimate = true;
+                        shouldAutoCollapse = false;
+                        hasShownAnyEmailList = true;
                     } else {
-                        renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate);
+                        // Case 3: Returning from dashboard or subsequent displays - no changes
+                        shouldAnimate = false;
+                        shouldAutoCollapse = false;
                     }
+                    
+                    renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate, shouldAutoCollapse);
                 }
                 
-                function renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate = false) {
-                    let html = '<div class="email-list' + (hasAnalysis ? ' email-list-transition-in' : '') + '">';
+                function renderEmailList(contentDiv, emailsWithAnalysis, hasAnalysis, subjectGroups, shouldAnimate = false, shouldAutoCollapse = false) {
+                    let html = '<div class="email-list' + (shouldAnimate ? ' email-list-transition-in' : '') + '">';
                     
                     // Add fold/unfold controls
                     html += '<div class="fold-controls">';
@@ -1738,7 +1778,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             
                             // Render priority section
                             const priorityGroupId = 'priority-' + priority;
-                            const shouldCollapse = priority === 'low' || priority === 'minimal';
+                            const shouldCollapse = shouldAutoCollapse && (priority === 'low' || priority === 'minimal');
                             html += '<div class="priority-section' + (shouldAnimate ? ' animated' : '') + '" data-group-id="' + priorityGroupId + '">';
                             const priorityLabels = { 
                                 critical: 'Critical Priority', 
