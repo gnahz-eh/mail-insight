@@ -248,9 +248,8 @@ export class EmailInsightsOrchestrator {
                         `Successfully completed all ${maxStep} steps and analyzed ${emails.length} emails!`
                     );
 
-                    // Show dashboard and clear sidebar progress
+                    // Show dashboard (sidebar already shows email list from step #4, don't re-render)
                     this.dashboardProvider.show(insights, emails);
-                    this.sidebarProvider.showEmails(emails, emailAnalyses);
                 }
             );
         } catch (error) {
@@ -547,6 +546,13 @@ export class EmailInsightsOrchestrator {
             preview: false,
             viewColumn: vscode.ViewColumn.One
         });
+    }
+
+    /**
+     * Check if analysis is currently running
+     */
+    public isAnalysisRunning(): boolean {
+        return this.cancellationTokenSource !== undefined;
     }
 
     /**

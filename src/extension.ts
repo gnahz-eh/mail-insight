@@ -67,6 +67,21 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         vscode.commands.registerCommand('mailInsights.launchAnalysis', async () => {
             try {
+                // Check if another analysis is already running
+                if (orchestrator.isAnalysisRunning()) {
+                    const result = await vscode.window.showWarningMessage(
+                        'An analysis is already in progress. Do you want to stop it and start a new one?',
+                        { modal: true },
+                        'Yes',
+                        'No'
+                    );
+                    if (result !== 'Yes') {
+                        return;
+                    }
+                    // Cancel the current analysis
+                    orchestrator.cancelAnalysis();
+                }
+
                 // Check if settings are configured
                 if (!settingsManager.hasAccessToken()) {
                     const result = await vscode.window.showWarningMessage(

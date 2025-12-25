@@ -83,22 +83,33 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
         
         // Restore based on what view was active when user left
-        if (lastView === 'emails' && hasLaunchedBefore) {
-            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
-            if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
-                // Restore last insight result
-                this._emails = lastInsight.emails;
-                this._analyses.clear();
-                lastInsight.analyses.forEach(analysis => {
-                    this._analyses.set(analysis.emailId, analysis);
-                });
-                
-                // Restore subject groups if available
-                if (lastInsight.subjectGroups) {
-                    this._subjectGroups = lastInsight.subjectGroups;
+        if (lastView === 'emails') {
+            // Try to restore analyzed results first (step #4)
+            if (hasLaunchedBefore) {
+                const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
+                if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
+                    // Restore last insight result
+                    this._emails = lastInsight.emails;
+                    this._analyses.clear();
+                    lastInsight.analyses.forEach(analysis => {
+                        this._analyses.set(analysis.emailId, analysis);
+                    });
+                    
+                    // Restore subject groups if available
+                    if (lastInsight.subjectGroups) {
+                        this._subjectGroups = lastInsight.subjectGroups;
+                    }
+                    
+                    this.showEmails(this._emails, lastInsight.analyses, true);
+                    return;
                 }
-                
-                this.showEmails(this._emails, lastInsight.analyses);
+            }
+            
+            // If no analyzed results, try to restore unanalyzed email list (step #2)
+            const currentEmailList = this._context.globalState.get<{ emails: Email[] }>('currentEmailList');
+            if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
+                this._emails = currentEmailList.emails;
+                this.showEmails(this._emails, undefined, true);
                 return;
             }
         } else if (lastView === 'settings') {
@@ -135,6 +146,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         // Clear all stored state
         await this._context.globalState.update('hasLaunchedInsight', undefined);
         await this._context.globalState.update('lastInsight', undefined);
+        await this._context.globalState.update('currentEmailList', undefined);
         await this._context.globalState.update('settingsConfigured', undefined);
         await this._context.globalState.update('lastActiveView', undefined);
         
@@ -172,21 +184,34 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     }
 
     public showLastInsight() {
-        // Check if user has ever launched an insight
+        // Priority 1: If analysis has been completed (step #4), always show that first
         const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
-        
         if (hasLaunchedBefore) {
-            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[] }>('lastInsight');
+            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
             if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
-                // Show last insight result
+                // Show last completed insight result (step #4)
                 this._emails = lastInsight.emails;
                 this._analyses.clear();
                 lastInsight.analyses.forEach(analysis => {
                     this._analyses.set(analysis.emailId, analysis);
                 });
+                
+                // Restore subject groups if available
+                if (lastInsight.subjectGroups) {
+                    this._subjectGroups = lastInsight.subjectGroups;
+                }
+                
                 this.showEmails(this._emails, lastInsight.analyses, true);
                 return;
             }
+        }
+        
+        // Priority 2: If we have unanalyzed emails (step #2 only, before step #4 completes)
+        const currentEmailList = this._context.globalState.get<{ emails: Email[] }>('currentEmailList');
+        if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
+            this._emails = currentEmailList.emails;
+            this.showEmails(this._emails, undefined, true);
+            return;
         }
         
         // No insight available - show message
@@ -278,6 +303,11 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 emails: this._emails,
                 analyses: analyses,
                 subjectGroups: this._subjectGroups
+            });
+        } else {
+            // Save current email list even without analysis (step #2 state)
+            this._context.globalState.update('currentEmailList', {
+                emails: this._emails
             });
         }
 
@@ -1624,20 +1654,20 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     const existingList = contentDiv.querySelector('.email-list');
                     
                     // Determine if we should animate and auto-collapse:
-                    // 1. First time showing emails after start analysis - animate in, don't auto-collapse
-                    // 2. Transitioning from unanalyzed to analyzed list - animate transition, auto-collapse low/minimal
+                    // 1. First time showing unanalyzed emails (step #2) - animate in, don't auto-collapse
+                    // 2. Transitioning from unanalyzed to analyzed list (step #4) - animate transition, auto-collapse low/minimal ONCE
                     // 3. Returning from dashboard - no animation, preserve fold state
-                    // 4. Restoring from saved state - no animation, preserve fold state
+                    // 4. Restoring from saved state (other extension) - ALWAYS animate, preserve fold state
                     let shouldAnimate = false;
                     let shouldAutoCollapse = false;
                     
                     if (isRestoringFromState) {
-                        // Case 4: Restoring from saved state - no animation, no auto-collapse
-                        shouldAnimate = false;
+                        // Case 4: Restoring from saved state - ALWAYS animate, no auto-collapse
+                        shouldAnimate = true;
                         shouldAutoCollapse = false;
                         isRestoringFromState = false; // Reset flag
                     } else if (hasAnalysis && !hasShownAnalyzedList) {
-                        // Case 2: First time showing analyzed list - animate transition and auto-collapse
+                        // Case 2: First time showing analyzed list - animate transition and auto-collapse ONCE
                         if (existingList) {
                             // Fade out old list, then fade in new analyzed list
                             existingList.classList.add('email-list-transition-out');
@@ -1658,7 +1688,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         shouldAutoCollapse = false;
                         hasShownAnyEmailList = true;
                     } else {
-                        // Case 3: Returning from dashboard or subsequent displays - no changes
+                        // Case 3: Returning from dashboard or subsequent displays - no animation, preserve fold state
                         shouldAnimate = false;
                         shouldAutoCollapse = false;
                     }
