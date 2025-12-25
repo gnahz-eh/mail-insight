@@ -1400,8 +1400,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             <div class="form-group" style="margin-bottom: 20px;">
                                 <label for="timeRange" style="display: block; margin-bottom: 8px; font-weight: bold;">Time Range</label>
                                 <select id="timeRange" onchange="handleTimeRangeChange()" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    <option value="last1day" selected>Last 1 Day</option>
                                     <option value="last7days">Last 7 Days</option>
-                                    <option value="last30days" selected>Last 30 Days</option>
+                                    <option value="last30days">Last 30 Days</option>
                                     <option value="last90days">Last 90 Days</option>
                                     <option value="custom">Custom Range</option>
                                 </select>
@@ -1425,19 +1426,36 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             </div>
 
                             <div class="form-group" style="margin-bottom: 20px;">
-                                <label for="mailFolder" style="display: block; margin-bottom: 8px; font-weight: bold;">Mail Folder</label>
-                                <select id="mailFolder" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Mail Folders (Select Multiple)</label>
+                                <div id="folderList" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--vscode-input-border); border-radius: 4px; padding: 8px; background: var(--vscode-input-background);">
+                                    <!-- Folders will be populated here -->
+                                </div>
+                                <div id="selectedFoldersSummary" style="margin-top: 8px; padding: 8px; background: var(--vscode-editor-inactiveSelectionBackground); border-radius: 4px; font-size: 0.9em;">
+                                    <!-- Selected folders will be shown here -->
+                                </div>
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
+                                    Select one or more folders to analyze (emails from all selected folders will be merged)
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="readFilter" style="display: block; margin-bottom: 8px; font-weight: bold;">Email Read Status Filter</label>
+                                <select id="readFilter" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    <option value="both" selected>Both Read and Unread</option>
+                                    <option value="unread">Only Unread</option>
+                                    <option value="read">Only Read</option>
                                 </select>
                                 <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
-                                    Choose which folder to analyze
+                                    Filter emails by their read status
                                 </div>
                             </div>
 
                             <div class="form-group" style="margin-bottom: 20px;">
                                 <label for="maxEmailCount" style="display: block; margin-bottom: 8px; font-weight: bold;">Maximum Number of Emails</label>
                                 <select id="maxEmailCount" onchange="handleEmailCountChange()" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    <option value="10" selected>10</option>
                                     <option value="50">50</option>
-                                    <option value="100" selected>100</option>
+                                    <option value="100">100</option>
                                     <option value="200">200</option>
                                     <option value="500">500</option>
                                     <option value="custom">Custom</option>
@@ -1497,19 +1515,53 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         </div>
                     \`;
                     
-                    // Populate mail folders
-                    const folderSelect = document.getElementById('mailFolder');
-                    if (folderSelect && mailFolders.length > 0) {
-                        mailFolders.forEach(folder => {
-                            const option = document.createElement('option');
-                            option.value = folder.id;
-                            option.textContent = folder.displayName;
-                            if (folder.displayName.toLowerCase() === 'inbox') {
-                                option.selected = true;
-                            }
-                            folderSelect.appendChild(option);
-                        });
+                    // Populate mail folders with checkboxes
+                    const folderList = document.getElementById('folderList');
+                    if (folderList && mailFolders.length > 0) {
+                        folderList.innerHTML = mailFolders.map((folder, index) => {
+                            const isInbox = folder.displayName.toLowerCase() === 'inbox';
+                            const checked = isInbox ? 'checked' : '';
+                            const unreadBadge = folder.unreadItemCount > 0 ? ' (' + folder.unreadItemCount + ' unread)' : '';
+                            const selectedStyle = isInbox ? 'background-color: var(--vscode-list-activeSelectionBackground); border: 1px solid var(--vscode-focusBorder);' : 'border: 1px solid transparent;';
+                            return '<label class="folder-item" style="display: flex; align-items: center; padding: 8px; cursor: pointer; border-radius: 4px; margin-bottom: 4px; transition: all 0.15s; ' + selectedStyle + '" data-folder-id="' + folder.id + '">' +
+                                '<input type="checkbox" class="folder-checkbox" value="' + folder.id + '" data-name="' + escapeHtml(folder.displayName) + '" ' + checked + ' style="margin-right: 8px;" onchange="toggleFolderSelection(this)">' +
+                                '<span style="flex: 1; font-weight: ' + (isInbox ? '600' : '400') + ';">' + escapeHtml(folder.displayName) + '</span>' +
+                                '<span style="color: var(--vscode-descriptionForeground); font-size: 0.85em;">' + unreadBadge + '</span>' +
+                                '</label>';
+                        }).join('');
                     }
+                    
+                    // Add toggle function for visual feedback
+                    window.toggleFolderSelection = function(checkbox) {
+                        const label = checkbox.closest('.folder-item');
+                        if (checkbox.checked) {
+                            label.style.backgroundColor = 'var(--vscode-list-activeSelectionBackground)';
+                            label.style.border = '1px solid var(--vscode-focusBorder)';
+                            label.querySelector('span').style.fontWeight = '600';
+                        } else {
+                            label.style.backgroundColor = 'transparent';
+                            label.style.border = '1px solid transparent';
+                            label.querySelector('span').style.fontWeight = '400';
+                        }
+                        updateSelectedFoldersSummary();
+                    };
+                    
+                    // Function to update selected folders summary
+                    window.updateSelectedFoldersSummary = function() {
+                        const selectedCheckboxes = document.querySelectorAll('.folder-checkbox:checked');
+                        const summary = document.getElementById('selectedFoldersSummary');
+                        if (!summary) return;
+                        
+                        if (selectedCheckboxes.length === 0) {
+                            summary.innerHTML = '<span style="color: var(--vscode-errorForeground);">⚠️ No folders selected</span>';
+                        } else {
+                            const folderNames = Array.from(selectedCheckboxes).map(cb => cb.getAttribute('data-name'));
+                            summary.innerHTML = '<strong>Selected (' + selectedCheckboxes.length + '):</strong> ' + folderNames.join(', ');
+                        }
+                    };
+                    
+                    // Initialize summary
+                    updateSelectedFoldersSummary();
                     
                     // Initialize default pipeline selection (all steps)
                     selectStep(8);
@@ -1594,8 +1646,8 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
                 function startLaunch() {
                     const timeRange = document.getElementById('timeRange').value;
-                    const folderId = document.getElementById('mailFolder').value;
                     const maxEmailCountSelect = document.getElementById('maxEmailCount').value;
+                    const readFilter = document.getElementById('readFilter').value;
                     
                     let maxEmailCount;
                     if (maxEmailCountSelect === 'custom') {
@@ -1608,23 +1660,27 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         maxEmailCount = parseInt(maxEmailCountSelect);
                     }
                     
-                    if (!folderId) {
-                        alert('Please select a mail folder');
+                    // Get selected folders from checkboxes
+                    const folderCheckboxes = document.querySelectorAll('.folder-checkbox:checked');
+                    if (folderCheckboxes.length === 0) {
+                        alert('Please select at least one mail folder');
                         return;
                     }
+                    
+                    const folderIds = Array.from(folderCheckboxes).map(cb => cb.value);
+                    const folderNames = Array.from(folderCheckboxes).map(cb => cb.getAttribute('data-name'));
                     
                     // Get selected pipeline step
                     const selectedStep = document.querySelector('input[name="pipelineStep"]:checked');
                     const stepsToExecute = selectedStep ? parseInt(selectedStep.value) : 8;
                     
-                    const folderName = mailFolders.find(f => f.id === folderId)?.displayName || 'Unknown';
-                    
                     const options = {
                         timeRange: timeRange,
-                        folderId: folderId,
-                        folderName: folderName,
+                        folderId: folderIds.length === 1 ? folderIds[0] : folderIds,
+                        folderName: folderNames.length === 1 ? folderNames[0] : folderNames,
                         maxEmailCount: maxEmailCount,
-                        stepsToExecute: stepsToExecute
+                        stepsToExecute: stepsToExecute,
+                        readFilter: readFilter
                     };
                     
                     // Add custom dates if applicable

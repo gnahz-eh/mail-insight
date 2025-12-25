@@ -72,13 +72,15 @@ export interface LaunchOptions {
     timeRange: TimeRangeOption;
     customStartDate?: string;
     customEndDate?: string;
-    folderId: string;
-    folderName: string;
+    folderId: string | string[]; // Support single or multiple folders
+    folderName: string | string[]; // Support single or multiple folder names
     maxEmailCount: number;
     stepsToExecute: number; // Number of steps to execute (1-8)
+    readFilter?: 'read' | 'unread' | 'both'; // Filter by read status
 }
 
 export enum TimeRangeOption {
+    Last1Day = 'last1day',
     Last7Days = 'last7days',
     Last30Days = 'last30days',
     Last90Days = 'last90days',
