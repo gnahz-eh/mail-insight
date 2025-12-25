@@ -318,7 +318,7 @@ describe('OutlookService', () => {
 
       mockApi.get.mockResolvedValue(mockEmailsPage1);
 
-      const result = await outlookService.retrieveEmails(folderId, startDate, endDate, 10);
+      const result = await outlookService.retrieveEmails(folderId, startDate, endDate, 10, 'both');
 
       expect(result).toHaveLength(2);
       expect(result[0].subject).toBe('Test Email 1');
@@ -357,7 +357,7 @@ describe('OutlookService', () => {
 
       mockApi.get.mockResolvedValue(mockEmailsData);
 
-      await outlookService.retrieveEmails(folderId, startDate, endDate, 10, progressCallback);
+      await outlookService.retrieveEmails(folderId, startDate, endDate, 10, 'both', progressCallback);
 
       expect(progressCallback).toHaveBeenCalledWith(1, 10);
     });
@@ -383,7 +383,7 @@ describe('OutlookService', () => {
 
       mockApi.get.mockResolvedValue(mockEmailsData);
 
-      const result = await outlookService.retrieveEmails(folderId, startDate, endDate, 10);
+      const result = await outlookService.retrieveEmails(folderId, startDate, endDate, 10, 'both');
 
       expect(result[0].subject).toBe('(No Subject)');
       expect(result[0].from.name).toBe('Unknown');
@@ -412,7 +412,7 @@ describe('OutlookService', () => {
 
       mockApi.get.mockResolvedValue(mockEmailsData);
 
-      const result = await outlookService.retrieveEmails(folderId, startDate, endDate, 30);
+      const result = await outlookService.retrieveEmails(folderId, startDate, endDate, 30, 'both');
 
       expect(result).toHaveLength(30);
     });
@@ -425,7 +425,7 @@ describe('OutlookService', () => {
       mockApi.get.mockRejectedValue(new Error('API Error'));
 
       await expect(
-        outlookService.retrieveEmails(folderId, startDate, endDate, 10)
+        outlookService.retrieveEmails(folderId, startDate, endDate, 10, 'both')
       ).rejects.toThrow('Failed to retrieve emails');
     });
   });

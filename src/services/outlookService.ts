@@ -220,13 +220,22 @@ export class OutlookService {
         startDate: Date,
         endDate: Date,
         maxCount: number,
+        readFilter: 'read' | 'unread' | 'both' = 'both',
         progressCallback?: (retrieved: number, total: number) => void
     ): Promise<Email[]> {
         try {
             const client = this.ensureClient();
             const emails: Email[] = [];
             
-            const filterQuery = `receivedDateTime ge ${startDate.toISOString()} and receivedDateTime le ${endDate.toISOString()}`;
+            let filterQuery = `receivedDateTime ge ${startDate.toISOString()} and receivedDateTime le ${endDate.toISOString()}`;
+            
+            // Add read filter if specified
+            if (readFilter === 'read') {
+                filterQuery += ' and isRead eq true';
+            } else if (readFilter === 'unread') {
+                filterQuery += ' and isRead eq false';
+            }
+            // If 'both', no additional filter needed
             
             let nextLink: string | undefined = undefined;
             let isFirstRequest = true;

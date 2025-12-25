@@ -283,13 +283,37 @@ export class EmailInsightsOrchestrator {
         const { startDate, endDate } = this.calculateDateRange(options);
 
         try {
-            return await this.outlookService.retrieveEmails(
-                options.folderId,
-                startDate,
-                endDate,
-                options.maxEmailCount,
-                progressCallback
-            );
+            // Convert folderId to array if it's a single string
+            const folderIds = Array.isArray(options.folderId) ? options.folderId : [options.folderId];
+            
+            // Twitter feed strategy: Fetch maxEmailCount from EACH folder
+            const allEmails: Email[] = [];
+            
+            for (const folderId of folderIds) {
+                const emails = await this.outlookService.retrieveEmails(
+                    folderId,
+                    startDate,
+                    endDate,
+                    options.maxEmailCount,
+                    options.readFilter || 'both',
+                    (retrieved, total) => {
+                        if (progressCallback) {
+                            progressCallback(allEmails.length + retrieved, options.maxEmailCount);
+                        }
+                    }
+                );
+                allEmails.push(...emails);
+            }
+            
+            // Sort all emails by receivedDateTime descending
+            allEmails.sort((a, b) => {
+                const dateA = new Date(a.receivedDateTime).getTime();
+                const dateB = new Date(b.receivedDateTime).getTime();
+                return dateB - dateA;
+            });
+            
+            // Take top maxEmailCount emails
+            return allEmails.slice(0, options.maxEmailCount);
         } catch (error) {
             throw new Error(`Failed to retrieve emails: ${error instanceof Error ? error.message : String(error)}`);
         }
@@ -302,16 +326,30 @@ export class EmailInsightsOrchestrator {
         const endDate = new Date();
         let startDate = new Date();
 
+        // Debug logging
+        console.log('calculateDateRange - options.timeRange:', options.timeRange);
+        console.log('calculateDateRange - TimeRangeOption.Last1Day:', TimeRangeOption.Last1Day);
+        console.log('calculateDateRange - comparison:', options.timeRange === TimeRangeOption.Last1Day);
+
         switch (options.timeRange) {
+            case 'last1day': // Use string literal directly
+            case TimeRangeOption.Last1Day:
+                startDate.setDate(endDate.getDate() - 1);
+                console.log('Last1Day case hit - startDate:', startDate, 'endDate:', endDate);
+                break;
+            case 'last7days':
             case TimeRangeOption.Last7Days:
                 startDate.setDate(endDate.getDate() - 7);
                 break;
+            case 'last30days':
             case TimeRangeOption.Last30Days:
                 startDate.setDate(endDate.getDate() - 30);
                 break;
+            case 'last90days':
             case TimeRangeOption.Last90Days:
                 startDate.setDate(endDate.getDate() - 90);
                 break;
+            case 'custom':
             case TimeRangeOption.Custom:
                 if (options.customStartDate && options.customEndDate) {
                     startDate = new Date(options.customStartDate);
@@ -319,6 +357,9 @@ export class EmailInsightsOrchestrator {
                     endDate.setHours(23, 59, 59, 999);
                 }
                 break;
+            default:
+                console.warn('Unknown time range option:', options.timeRange, 'defaulting to last 7 days');
+                startDate.setDate(endDate.getDate() - 7);
         }
 
         return { startDate, endDate };

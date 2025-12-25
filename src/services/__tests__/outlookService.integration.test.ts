@@ -117,6 +117,7 @@ describe('OutlookService Integration Tests', () => {
         startDate,
         endDate,
         5, // Get only 5 emails for testing
+        'both',
         (retrieved, total) => {
           retrievedCount = retrieved;
           console.log(`📨 Progress: ${retrieved}/${total} emails retrieved`);
@@ -176,7 +177,7 @@ describe('OutlookService Integration Tests', () => {
       const invalidFolderId = 'invalid-folder-id-12345';
 
       await expect(
-        outlookService.retrieveEmails(invalidFolderId, startDate, endDate, 10)
+        outlookService.retrieveEmails(invalidFolderId, startDate, endDate, 10, 'both')
       ).rejects.toThrow();
 
       console.log('\n✅ Invalid folder ID properly rejected');
@@ -195,7 +196,7 @@ describe('OutlookService Integration Tests', () => {
       const startDate = new Date('2099-01-01');
       const endDate = new Date('2099-12-31');
 
-      const emails = await outlookService.retrieveEmails(inbox.id, startDate, endDate, 10);
+      const emails = await outlookService.retrieveEmails(inbox.id, startDate, endDate, 10, 'both');
 
       console.log(`\n📭 Future date range returned ${emails.length} emails (expected 0)`);
       expect(Array.isArray(emails)).toBe(true);
