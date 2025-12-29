@@ -248,21 +248,7 @@ ${content}`;
     /**
      * Parse insights summary from LLM JSON response
      */
-    public parseInsightsSummary(response: string): { 
-        totalEmails?: number; 
-        highPriority?: number; 
-        mediumPriority?: number; 
-        lowPriority?: number;
-        actionItems: string[];
-        insights: string;
-        categoryBreakdown?: Record<string, Array<{title: string; emailId: string}>>;
-        keyInsights?: string[];
-        actionPlan?: {
-            immediate?: string[];
-            shortTerm?: string[];
-            longTerm?: string[];
-        };
-    } {
+    public parseInsightsSummary(response: string): any {
         try {
             // Try to extract JSON from markdown code blocks first
             const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
@@ -270,32 +256,27 @@ ${content}`;
 
             const parsed = JSON.parse(jsonString.trim());
             
-            // Extract data from JSON structure
-            const result: { 
-                totalEmails?: number; 
-                highPriority?: number; 
-                mediumPriority?: number; 
-                lowPriority?: number;
-                actionItems: string[];
-                insights: string;
-                categoryBreakdown?: Record<string, Array<{title: string; emailId: string}>>;
-                keyInsights?: string[];
-                actionPlan?: {
-                    immediate?: string[];
-                    shortTerm?: string[];
-                    longTerm?: string[];
-                };
-            } = {
+            // Return the entire parsed object to preserve all LLM-generated fields
+            const result: any = {
                 actionItems: [],
                 insights: ''
             };
 
-            // Extract summary data
+            // Extract ALL summary data (comprehensive)
             if (parsed.summary) {
                 result.totalEmails = parsed.summary.totalEmails;
+                result.criticalCount = parsed.summary.criticalCount;
                 result.highPriority = parsed.summary.highPriority;
                 result.mediumPriority = parsed.summary.mediumPriority;
                 result.lowPriority = parsed.summary.lowPriority;
+                result.minimalCount = parsed.summary.minimalCount;
+                result.actionableCount = parsed.summary.actionableCount;
+                result.informationalCount = parsed.summary.informationalCount;
+                result.automatedCount = parsed.summary.automatedCount;
+                result.humanCount = parsed.summary.humanCount;
+                result.avgPriorityScore = parsed.summary.avgPriorityScore;
+                result.timeWindowHours = parsed.summary.timeWindowHours;
+                result.keyStatistics = parsed.summary.keyStatistics;
             }
 
             // Extract top priority items (action items)
@@ -303,9 +284,24 @@ ${content}`;
                 result.actionItems = parsed.topPriorityItems.slice(0, 10);
             }
 
+            // Extract action plan (with full details)
+            if (parsed.actionPlan) {
+                result.actionPlan = parsed.actionPlan;
+            }
+
             // Extract category breakdown
             if (parsed.categoryBreakdown) {
                 result.categoryBreakdown = parsed.categoryBreakdown;
+            }
+
+            // Extract communication patterns
+            if (parsed.communicationPatterns) {
+                result.communicationPatterns = parsed.communicationPatterns;
+            }
+
+            // Extract workload analysis
+            if (parsed.workloadAnalysis) {
+                result.workloadAnalysis = parsed.workloadAnalysis;
             }
 
             // Extract key insights
@@ -313,13 +309,24 @@ ${content}`;
                 result.keyInsights = parsed.keyInsights;
             }
 
-            // Extract action plan
-            if (parsed.actionPlan) {
-                result.actionPlan = {
-                    immediate: parsed.actionPlan.immediate || [],
-                    shortTerm: parsed.actionPlan.shortTerm || [],
-                    longTerm: parsed.actionPlan.longTerm || []
-                };
+            // Extract recommendations
+            if (parsed.recommendations) {
+                result.recommendations = parsed.recommendations;
+            }
+
+            // Extract thread analysis
+            if (parsed.threadAnalysis) {
+                result.threadAnalysis = parsed.threadAnalysis;
+            }
+
+            // Extract productivity metrics
+            if (parsed.productivityMetrics) {
+                result.productivityMetrics = parsed.productivityMetrics;
+            }
+
+            // Extract notable senders
+            if (parsed.notableSenders) {
+                result.notableSenders = parsed.notableSenders;
             }
 
             // Build a formatted insights string for display

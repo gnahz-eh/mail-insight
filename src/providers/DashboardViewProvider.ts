@@ -284,8 +284,20 @@ export class DashboardViewProvider {
         const message = event.data;
         if (message.command === 'loadData') {
           insights = message.insights;
+          console.log('Received insights:', insights);
           renderDashboard();
         }
+      });
+
+      // Add resize handler for charts
+      let resizeTimeout;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+          if (insights) {
+            renderCharts();
+          }
+        }, 250);
       });
 
       function renderDashboard() {
@@ -370,8 +382,10 @@ export class DashboardViewProvider {
 
       function renderKeyStatistics() {
         const container = document.getElementById('keyStatistics');
-        if (!container || !insights.summary) return;
-        container.textContent = insights.summary.keyStatistics || 'No key statistics available.';
+        if (!container) return;
+        const summary = insights.summary || insights;
+        const keyStats = summary.keyStatistics || insights.keyStatistics;
+        container.textContent = keyStats || 'Analyzing email patterns...';
       }
       
       function drawDonut(canvas, series, colors, labels) {
@@ -407,10 +421,21 @@ export class DashboardViewProvider {
       }
 
       function drawBars(canvas, entries, colors) {
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
         const w = canvas.width = canvas.clientWidth;
         const h = canvas.height = canvas.clientHeight;
         ctx.clearRect(0,0,w,h);
+        
+        const total = entries.reduce((sum, e) => sum + e.value, 0);
+        if (total === 0) {
+          ctx.fillStyle = '#8fa0b6';
+          ctx.font = '13px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText('No action items', w/2, h/2);
+          return;
+        }
+        
         const pad = 40;
         const n = entries.length || 1;
         const barW = Math.min(60, (w - pad*2) / n * 0.7);
@@ -461,8 +486,16 @@ export class DashboardViewProvider {
         const h = canvas.height = canvas.clientHeight;
         ctx.clearRect(0,0,w,h);
         
+        const total = series.reduce((a,b)=>a+b,0);
+        if (total === 0) {
+          ctx.fillStyle = '#8fa0b6';
+          ctx.font = '13px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText('No data available', w/2, h/2);
+          return;
+        }
+        
         const cx = w/2, cy = h/2, r = Math.min(w,h)/2 - 10, inner = r*0.6;
-        const total = Math.max(1, series.reduce((a,b)=>a+b,0));
         let start = -Math.PI/2;
         
         series.forEach((val, i) => {
@@ -500,6 +533,15 @@ export class DashboardViewProvider {
         const w = canvas.width = canvas.clientWidth;
         const h = canvas.height = canvas.clientHeight;
         ctx.clearRect(0,0,w,h);
+        
+        const total = entries.reduce((sum, e) => sum + e.value, 0);
+        if (total === 0) {
+          ctx.fillStyle = '#8fa0b6';
+          ctx.font = '13px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText('No action items', w/2, h/2);
+          return;
+        }
         
         const pad = 30;
         const n = entries.length || 1;
@@ -546,48 +588,57 @@ export class DashboardViewProvider {
 
       function renderCharts() {
         if (!insights) return;
-        const summary = insights.summary || {};
+        const summary = insights.summary || insights;
         
         // Priority Distribution Donut
+        const criticalCount = summary.criticalCount || insights.criticalCount || 0;
+        const highPriority = summary.highPriority || insights.highPriority || 0;
+        const mediumPriority = summary.mediumPriority || insights.mediumPriority || 0;
+        const lowPriority = summary.lowPriority || insights.lowPriority || 0;
+        const minimalCount = summary.minimalCount || insights.minimalCount || 0;
+        const totalEmails = summary.totalEmails || insights.totalEmails || 0;
+        
         drawDonut(
           document.getElementById('chartPriority'),
-          [
-            summary.criticalCount || 0,
-            summary.highPriority || 0,
-            summary.mediumPriority || 0,
-            summary.lowPriority || 0,
-            summary.minimalCount || 0
-          ],
+          [criticalCount, highPriority, mediumPriority, lowPriority, minimalCount],
           ['#ff3860', '#ffb020', '#b992ff', '#73d487', '#4a5568'],
           ['Critical', 'High', 'Med', 'Low', 'Min']
         );
 
         // Action Timeline Bars
         const ap = insights.actionPlan || {};
+        const immediateCount = (ap.immediate || []).length;
+        const shortTermCount = (ap.shortTerm || []).length;
+        const longTermCount = (ap.longTerm || []).length;
+        
         drawBars(
           document.getElementById('chartActions'),
           [
-            { label: 'Now', value: (ap.immediate || []).length },
-            { label: 'Week', value: (ap.shortTerm || []).length },
-            { label: 'Later', value: (ap.longTerm || []).length }
+            { label: 'Now', value: immediateCount },
+            { label: 'Week', value: shortTermCount },
+            { label: 'Later', value: longTermCount }
           ],
           ['#ff5a5f', '#ffb020', '#4e9cff']
         );
 
         // Communication Source Donut
         const commVol = insights.communicationPatterns?.communicationVolume || {};
+        const automated = commVol.automated || summary.automatedCount || insights.automatedCount || 0;
+        const human = commVol.human || summary.humanCount || insights.humanCount || 0;
+        
         drawDonut(
           document.getElementById('chartCommunication'),
-          [commVol.automated || 0, commVol.human || 0],
+          [automated, human],
           ['#7c4dff', '#4e9cff'],
           ['Automated', 'Human']
         );
 
         // Workload Time Estimate
         const workload = insights.workloadAnalysis || {};
+        const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
         drawWorkloadTime(
           document.getElementById('chartWorkload'),
-          workload.totalEstimatedMinutes || (summary.totalEmails || 0) * 3
+          totalMinutes
         );
       }
 
@@ -698,9 +749,15 @@ export class DashboardViewProvider {
         const container = document.getElementById('workloadAnalysisContent');
         if (!container) return;
         
-        const workload = insights.workloadAnalysis;
-        if (!workload) {
-          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No workload analysis available.</p>';
+        const workload = insights.workloadAnalysis || {};
+        const summary = insights.summary || insights;
+        const totalEmails = summary.totalEmails || insights.totalEmails || 0;
+        
+        // Calculate default values if not provided
+        const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
+        
+        if (totalMinutes === 0 && !workload.complexity && (!workload.focusAreas || workload.focusAreas.length === 0)) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing workload...</p>';
           return;
         }
         
@@ -763,15 +820,18 @@ export class DashboardViewProvider {
         const container = document.getElementById('communicationPatternsContent');
         if (!container) return;
         
-        const patterns = insights.communicationPatterns;
-        if (!patterns) {
-          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No communication patterns available.</p>';
+        const patterns = insights.communicationPatterns || {};
+        const hasTopSenders = patterns.topSenders && patterns.topSenders.length > 0;
+        const hasResponseRequired = patterns.responseRequired && Object.keys(patterns.responseRequired).length > 0;
+        
+        if (!hasTopSenders && !hasResponseRequired) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing communication patterns...</p>';
           return;
         }
         
         let html = '';
         
-        if (patterns.topSenders && patterns.topSenders.length > 0) {
+        if (hasTopSenders) {
           html += '<h3>Top Senders</h3>';
           patterns.topSenders.forEach(sender => {
             html += '<div class="sender-card">';
@@ -820,9 +880,12 @@ export class DashboardViewProvider {
         const container = document.getElementById('threadAnalysisContent');
         if (!container) return;
         
-        const threadAnalysis = insights.threadAnalysis;
-        if (!threadAnalysis) {
-          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No thread analysis available.</p>';
+        const threadAnalysis = insights.threadAnalysis || {};
+        const hasData = threadAnalysis.activeThreads || threadAnalysis.mostActiveThread || 
+                       (threadAnalysis.requiresFollowup && threadAnalysis.requiresFollowup.length > 0);
+        
+        if (!hasData) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing email threads...</p>';
           return;
         }
         
@@ -948,9 +1011,9 @@ export class DashboardViewProvider {
         const container = document.getElementById('keyInsightsContent');
         if (!container) return;
         
-        const keyInsights = insights.keyInsights;
-        if (!keyInsights || keyInsights.length === 0) {
-          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No insights available.</p>';
+        const keyInsights = insights.keyInsights || [];
+        if (keyInsights.length === 0) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Generating insights...</p>';
           return;
         }
         
@@ -966,9 +1029,9 @@ export class DashboardViewProvider {
         const container = document.getElementById('recommendationsContent');
         if (!container) return;
         
-        const recommendations = insights.recommendations;
-        if (!recommendations || recommendations.length === 0) {
-          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No recommendations available.</p>';
+        const recommendations = insights.recommendations || [];
+        if (recommendations.length === 0) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing patterns for recommendations...</p>';
           return;
         }
         
@@ -994,9 +1057,10 @@ export class DashboardViewProvider {
         const container = document.getElementById('productivityMetricsContent');
         if (!container) return;
         
-        const metrics = insights.productivityMetrics;
-        if (!metrics) {
-          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No productivity metrics available.</p>';
+        const metrics = insights.productivityMetrics || {};
+        
+        if (!metrics.signalToNoiseRatio && !metrics.actionableDensity && !metrics.prioritizationQuality) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Calculating productivity metrics...</p>';
           return;
         }
         

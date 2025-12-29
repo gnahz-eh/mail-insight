@@ -134,13 +134,127 @@ export interface EmailInsights {
     categories: Map<string, number>;
     actionItems: string[];
     insights: string;
-    actionPlan?: {
-        immediate?: string[];
-        shortTerm?: string[];
-        longTerm?: string[];
-    };
-    categoryBreakdown?: Record<string, Array<{title: string; emailId: string}>>;
     timestamp: string;
+    
+    // Optional comprehensive fields from LLM
+    criticalCount?: number;
+    minimalCount?: number;
+    actionableCount?: number;
+    informationalCount?: number;
+    automatedCount?: number;
+    humanCount?: number;
+    avgPriorityScore?: number;
+    timeWindowHours?: number;
+    keyStatistics?: string;
+    
+    actionPlan?: {
+        immediate?: Array<{
+            title: string;
+            emailId?: string;
+            priority?: string;
+            estimatedMinutes?: number;
+            deadline?: string;
+            sender?: string;
+            category?: string;
+        }>;
+        shortTerm?: Array<{
+            title: string;
+            emailId?: string;
+            priority?: string;
+            estimatedMinutes?: number;
+            deadline?: string;
+            sender?: string;
+            category?: string;
+        }>;
+        longTerm?: Array<{
+            title: string;
+            emailId?: string;
+            priority?: string;
+            estimatedMinutes?: number;
+            deadline?: string;
+            sender?: string;
+            category?: string;
+        }>;
+    };
+    
+    categoryBreakdown?: Record<string, Array<{
+        title: string;
+        emailId: string;
+        priority?: string;
+        sender?: string;
+        timestamp?: string;
+    }>>;
+    
+    communicationPatterns?: {
+        topSenders?: Array<{
+            name: string;
+            emailCount: number;
+            avgPriority: string;
+            type: string;
+            actionableRatio: number;
+            insight?: string;
+        }>;
+        communicationVolume?: {
+            automated: number;
+            human: number;
+        };
+        responseRequired?: {
+            urgent?: number;
+            sameDay?: number;
+            thisWeek?: number;
+            noResponse?: number;
+        };
+    };
+    
+    workloadAnalysis?: {
+        totalEstimatedMinutes?: number;
+        urgentTasksMinutes?: number;
+        routineTasksMinutes?: number;
+        readingTimeMinutes?: number;
+        complexity?: string;
+        focusAreas?: string[];
+        peakActivity?: string;
+        workloadTrend?: string;
+    };
+    
+    keyInsights?: string[];
+    
+    recommendations?: Array<{
+        type: string;
+        title: string;
+        description: string;
+        impact: string;
+        effort: string;
+    }>;
+    
+    threadAnalysis?: {
+        activeThreads?: number;
+        mostActiveThread?: string;
+        requiresFollowup?: Array<{
+            thread: string;
+            emailCount: number;
+            status: string;
+            lastUpdate: string;
+        }>;
+    };
+    
+    productivityMetrics?: {
+        signalToNoiseRatio?: number;
+        actionableDensity?: string;
+        automationOpportunity?: string;
+        prioritizationQuality?: string;
+        interruptionScore?: string;
+        focusRecommendation?: string;
+    };
+    
+    notableSenders?: Array<{
+        name: string;
+        emailCount: number;
+        priority: string;
+        relationship?: string;
+        trend?: string;
+        context?: string;
+    }>;
 }
 
 // Progress update types

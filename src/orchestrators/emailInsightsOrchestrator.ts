@@ -214,6 +214,19 @@ export class EmailInsightsOrchestrator {
                         
                         // Parse the LLM insights to extract structured data
                         parsedInsights = this.llmService.parseInsightsSummary(insightsSummary);
+                        
+                        // Debug logging to see what was extracted
+                        console.log('Parsed insights from LLM:', {
+                            hasKeys: Object.keys(parsedInsights),
+                            totalEmails: parsedInsights.totalEmails,
+                            hasSummaryFields: !!(parsedInsights.criticalCount || parsedInsights.minimalCount),
+                            hasWorkloadAnalysis: !!parsedInsights.workloadAnalysis,
+                            hasCommunicationPatterns: !!parsedInsights.communicationPatterns,
+                            hasThreadAnalysis: !!parsedInsights.threadAnalysis,
+                            hasKeyInsights: !!parsedInsights.keyInsights,
+                            hasRecommendations: !!parsedInsights.recommendations,
+                            hasProductivityMetrics: !!parsedInsights.productivityMetrics
+                        });
                     } catch (error) {
                         if (token.isCancellationRequested) { return; }
                         
@@ -470,18 +483,45 @@ export class EmailInsightsOrchestrator {
         const insights = (parsedLlmInsights?.insights) || 
                         this.generateInsightsText(emails, highPriority, mediumPriority, lowPriority, categories);
 
-        return {
+        // Build comprehensive EmailInsights object with ALL LLM fields
+        const emailInsights: EmailInsights = {
             totalEmails: parsedLlmInsights?.totalEmails ?? emails.length,
             highPriority,
             mediumPriority,
             lowPriority,
             categories,
-            actionItems: actionItems.slice(0, 10), // Top 10 action items
+            actionItems: actionItems.slice(0, 10),
             insights,
-            actionPlan: parsedLlmInsights?.actionPlan, // Include actionPlan from LLM
-            categoryBreakdown: parsedLlmInsights?.categoryBreakdown, // Include categoryBreakdown from LLM
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            // Pass through ALL LLM-generated fields
+            actionPlan: parsedLlmInsights?.actionPlan,
+            categoryBreakdown: parsedLlmInsights?.categoryBreakdown
         };
+
+        // Add all additional fields from LLM response (comprehensive data)
+        if (parsedLlmInsights) {
+            // Summary fields
+            if (parsedLlmInsights.criticalCount !== undefined) emailInsights.criticalCount = parsedLlmInsights.criticalCount;
+            if (parsedLlmInsights.minimalCount !== undefined) emailInsights.minimalCount = parsedLlmInsights.minimalCount;
+            if (parsedLlmInsights.actionableCount !== undefined) emailInsights.actionableCount = parsedLlmInsights.actionableCount;
+            if (parsedLlmInsights.informationalCount !== undefined) emailInsights.informationalCount = parsedLlmInsights.informationalCount;
+            if (parsedLlmInsights.automatedCount !== undefined) emailInsights.automatedCount = parsedLlmInsights.automatedCount;
+            if (parsedLlmInsights.humanCount !== undefined) emailInsights.humanCount = parsedLlmInsights.humanCount;
+            if (parsedLlmInsights.avgPriorityScore !== undefined) emailInsights.avgPriorityScore = parsedLlmInsights.avgPriorityScore;
+            if (parsedLlmInsights.timeWindowHours !== undefined) emailInsights.timeWindowHours = parsedLlmInsights.timeWindowHours;
+            if (parsedLlmInsights.keyStatistics !== undefined) emailInsights.keyStatistics = parsedLlmInsights.keyStatistics;
+            
+            // Comprehensive analysis fields
+            if (parsedLlmInsights.communicationPatterns) emailInsights.communicationPatterns = parsedLlmInsights.communicationPatterns;
+            if (parsedLlmInsights.workloadAnalysis) emailInsights.workloadAnalysis = parsedLlmInsights.workloadAnalysis;
+            if (parsedLlmInsights.keyInsights) emailInsights.keyInsights = parsedLlmInsights.keyInsights;
+            if (parsedLlmInsights.recommendations) emailInsights.recommendations = parsedLlmInsights.recommendations;
+            if (parsedLlmInsights.threadAnalysis) emailInsights.threadAnalysis = parsedLlmInsights.threadAnalysis;
+            if (parsedLlmInsights.productivityMetrics) emailInsights.productivityMetrics = parsedLlmInsights.productivityMetrics;
+            if (parsedLlmInsights.notableSenders) emailInsights.notableSenders = parsedLlmInsights.notableSenders;
+        }
+
+        return emailInsights;
     }
 
     /**
