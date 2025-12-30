@@ -270,6 +270,13 @@ export class DashboardViewProvider {
           <h2>📊 Productivity Metrics</h2>
           <div id="productivityMetricsContent"></div>
         </div>
+
+        <!-- Notable Senders -->
+        <div class="card" style="grid-column: span 12;">
+          <h2>👥 Notable Senders</h2>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Key correspondents and communication patterns</p>
+          <div id="notableSendersContent"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -313,6 +320,7 @@ export class DashboardViewProvider {
         renderKeyInsights();
         renderRecommendations();
         renderProductivityMetrics();
+        renderNotableSenders();
       }
 
       function escapeHtml(text) {
@@ -323,45 +331,69 @@ export class DashboardViewProvider {
       }
 
       function renderHeroMetrics() {
-        const summary = insights.summary || {};
         const container = document.getElementById('heroMetrics');
         if (!container) return;
 
-        const timeWindow = summary.timeWindowHours ? 
-          (summary.timeWindowHours < 1 ? (summary.timeWindowHours * 60).toFixed(0) + ' min' :
-           summary.timeWindowHours < 24 ? summary.timeWindowHours.toFixed(1) + ' hrs' :
-           (summary.timeWindowHours / 24).toFixed(1) + ' days') : 'N/A';
+        // Debug logging
+        console.log('renderHeroMetrics - checking insights:', {
+          hasSummaryObject: !!insights.summary,
+          totalEmailsTopLevel: insights.totalEmails,
+          totalEmailsInSummary: insights.summary?.totalEmails,
+          allKeys: Object.keys(insights).slice(0, 20)
+        });
 
-        const automationPercent = summary.totalEmails ? 
-          ((summary.automatedCount || 0) / summary.totalEmails * 100).toFixed(0) : 0;
+        // Extract values - check both top level and summary object
+        const totalEmails = insights.totalEmails || insights.summary?.totalEmails || 0;
+        const criticalCount = insights.criticalCount || insights.summary?.criticalCount || 0;
+        const highPriority = insights.highPriority || insights.summary?.highPriority || 0;
+        const mediumPriority = insights.mediumPriority || insights.summary?.mediumPriority || 0;
+        const lowPriority = insights.lowPriority || insights.summary?.lowPriority || 0;
+        const minimalCount = insights.minimalCount || insights.summary?.minimalCount || 0;
+        const actionableCount = insights.actionableCount || insights.summary?.actionableCount || 0;
+        const automatedCount = insights.automatedCount || insights.summary?.automatedCount || 0;
+        const avgPriorityScore = insights.avgPriorityScore || insights.summary?.avgPriorityScore;
+        const timeWindowHours = insights.timeWindowHours || insights.summary?.timeWindowHours;
+
+        console.log('renderHeroMetrics - extracted values:', {
+          totalEmails, criticalCount, highPriority, mediumPriority, 
+          lowPriority, minimalCount, automatedCount, avgPriorityScore, timeWindowHours
+        });
+
+        const timeWindow = timeWindowHours ? 
+          (timeWindowHours < 1 ? (timeWindowHours * 60).toFixed(0) + ' min' :
+           timeWindowHours < 24 ? timeWindowHours.toFixed(1) + ' hrs' :
+           (timeWindowHours / 24).toFixed(1) + ' days') : 'N/A';
+
+        const automationPercent = totalEmails ? 
+          ((automatedCount || 0) / totalEmails * 100).toFixed(0) : 0;
 
         container.innerHTML = \`
           <div class="metric-card">
-            <div class="metric-value">\${summary.totalEmails || 0}</div>
+            <div class="metric-value">\${totalEmails}</div>
             <div class="metric-label">Total Emails</div>
           </div>
           <div class="metric-card critical">
-            <div class="metric-value">\${summary.criticalCount || 0}</div>
+            <div class="metric-value">\${criticalCount}</div>
             <div class="metric-label">Critical</div>
           </div>
           <div class="metric-card high">
-            <div class="metric-value">\${summary.highPriority || 0}</div>
+            <div class="metric-value">\${highPriority}</div>
             <div class="metric-label">High</div>
           </div>
           <div class="metric-card medium">
-            <div class="metric-value">\${summary.mediumPriority || 0}</div>
+            <div class="metric-value">\${mediumPriority}</div>
             <div class="metric-label">Medium</div>
           </div>
           <div class="metric-card low">
-            <div class="metric-value">\${summary.lowPriority || 0}</div>
+            <div class="metric-value">\${lowPriority}</div>
             <div class="metric-label">Low</div>
           </div>
           <div class="metric-card minimal">
-            <div class="metric-value">\${summary.minimalCount || 0}</div>
+            <div class="metric-value">\${minimalCount}</div>
             <div class="metric-label">Minimal</div>
           </div>
           <div class="metric-card accent">
-            <div class="metric-value">\${summary.avgPriorityScore ? summary.avgPriorityScore.toFixed(1) : 'N/A'}</div>
+            <div class="metric-value">\${avgPriorityScore ? avgPriorityScore.toFixed(1) : 'N/A'}</div>
             <div class="metric-label">Avg Score</div>
           </div>
           <div class="metric-card success">
@@ -374,9 +406,13 @@ export class DashboardViewProvider {
           </div>
         \`;
 
+        // Update subtitle with date/time
         const subtitle = document.getElementById('headerSubtitle');
         if (subtitle) {
-          subtitle.textContent = \`\${summary.totalEmails || 0} emails analyzed | \${summary.actionableCount || 0} actionable\`;
+          const now = new Date();
+          const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+          subtitle.textContent = \`\${totalEmails} emails analyzed | \${actionableCount} actionable | \${dateStr} \${timeStr}\`;
         }
       }
 
@@ -851,6 +887,20 @@ export class DashboardViewProvider {
           });
         }
         
+        if (patterns.communicationVolume) {
+          html += '<div style="margin-top:16px;">';
+          html += '<h3>Communication Volume</h3>';
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">Automated</span>';
+          html += \`<span class="stat-value">\${patterns.communicationVolume.automated || 0}</span>\`;
+          html += '</div>';
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">Human</span>';
+          html += \`<span class="stat-value">\${patterns.communicationVolume.human || 0}</span>\`;
+          html += '</div>';
+          html += '</div>';
+        }
+        
         if (patterns.responseRequired) {
           html += '<div style="margin-top:16px;">';
           html += '<h3>Response Timeline</h3>';
@@ -1099,6 +1149,44 @@ export class DashboardViewProvider {
           html += \`<p style="color:var(--success); font-size:13px; margin:0; font-weight:600;">\${escapeHtml(metrics.focusRecommendation)}</p>\`;
           html += '</div>';
         }
+        
+        container.innerHTML = html;
+      }
+
+      function renderNotableSenders() {
+        const container = document.getElementById('notableSendersContent');
+        if (!container) return;
+        
+        const notableSenders = insights.notableSenders || [];
+        
+        if (notableSenders.length === 0) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No notable senders identified.</p>';
+          return;
+        }
+        
+        let html = '';
+        notableSenders.forEach(sender => {
+          html += '<div class="sender-card">';
+          html += '<div class="sender-header">';
+          html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
+          html += \`<div class="sender-count">\${sender.emailCount || 0}</div>\`;
+          html += '</div>';
+          html += '<div class="sender-meta">';
+          if (sender.priority) {
+            html += \`<span class="badge \${sender.priority}">\${sender.priority}</span>\`;
+          }
+          if (sender.relationship) {
+            html += \`<span class="badge">\${sender.relationship}</span>\`;
+          }
+          html += '</div>';
+          if (sender.trend) {
+            html += \`<div style="font-size:12px; color:var(--muted); margin-top:4px;">Trend: \${escapeHtml(sender.trend)}</div>\`;
+          }
+          if (sender.context) {
+            html += \`<div class="sender-insight">\${escapeHtml(sender.context)}</div>\`;
+          }
+          html += '</div>';
+        });
         
         container.innerHTML = html;
       }
