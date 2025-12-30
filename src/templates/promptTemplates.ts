@@ -589,6 +589,8 @@ export class PromptTemplates {
         sections.push('');
 
         sections.push('### 2. Action Plan Structure');
+        sections.push('- **CRITICAL RULE**: Each email MUST appear in EXACTLY ONE action plan category (immediate, shortTerm, longTerm, OR noAction)');
+        sections.push('- **VERIFICATION**: immediate + shortTerm + longTerm + noAction MUST equal totalEmails');
         sections.push('- **Immediate**: Priority 4-5 (critical/high), needs attention within hours');
         sections.push('  - Include only emails requiring urgent action today');
         sections.push('  - Estimate time needed (be realistic: 5-60 minutes per task)');
@@ -603,7 +605,7 @@ export class PromptTemplates {
         sections.push('  - Include FYI emails, informational updates, automated notifications');
         sections.push('  - Emails that are purely for awareness without any follow-up needed');
         sections.push('  - Specify reason why no action is needed (FYI, informational, automated)');
-        sections.push('- **CRITICAL**: immediate + shortTerm + longTerm + noAction MUST equal totalEmails');
+        sections.push('- **ASSIGNMENT PRIORITY**: If an email could fit multiple categories, assign it ONLY to the MOST URGENT one (immediate > shortTerm > longTerm > noAction)');
         sections.push('');
 
         sections.push('### 3. Category Breakdown');

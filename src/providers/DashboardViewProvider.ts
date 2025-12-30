@@ -178,9 +178,9 @@ export class DashboardViewProvider {
     .badge.medium { background:var(--medium); color:var(--vscode-editor-background); }
     .badge.low { background:var(--low); color:var(--vscode-editor-background); }
     .badge.minimal { background:var(--minimal); color:var(--text); }
-    .action-category-btn { display:flex; align-items:center; gap:16px; width:100%; padding:16px; background:var(--vscode-input-background); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.2s; }
+    .action-category-btn { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; background:var(--vscode-input-background); border:1px solid var(--border); border-radius:6px; cursor:pointer; transition:all 0.2s; margin-bottom:6px; font-size:13px; }
     .action-category-btn:hover { background:var(--hover); border-color:var(--accent); transform:translateX(4px); }
-    .category-breakdown-btn { display:flex; align-items:center; gap:12px; width:100%; padding:12px; background:var(--vscode-input-background); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.2s; margin-bottom:8px; }
+    .category-breakdown-btn { display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; background:var(--vscode-input-background); border:1px solid var(--border); border-radius:6px; cursor:pointer; transition:all 0.2s; margin-bottom:6px; font-size:13px; }
     .category-breakdown-btn:hover { background:var(--hover); border-color:var(--accent); }
     .badge.impact-high { background:var(--danger); color:white; }
     .badge.impact-medium { background:var(--warning); color:var(--vscode-editor-background); }
@@ -271,14 +271,23 @@ export class DashboardViewProvider {
         </div>
       </div>
 
-      <div class="grid">
+      <!-- Action Plan & Category Breakdown -->
+      <div class="grid" style="margin-bottom:24px;">
         <!-- Action Plan Section -->
-        <div class="card" style="grid-column: span 12;">
-          <h2>⚡ Action Plan</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Tasks organized by urgency with time estimates</p>
+        <div class="card" style="grid-column: span 6; padding: 16px;">
+          <h3 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 600;">⚡ Action Plan</h3>
+          <p style="color:var(--muted); font-size:12px; margin:0 0 12px;">Tasks organized by urgency</p>
           <div id="actionPlanContent"></div>
         </div>
 
+        <div class="card" style="grid-column: span 6; padding: 16px;">
+          <h3 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 600;">📂 Category Breakdown</h3>
+          <p style="color:var(--muted); font-size:12px; margin:0 0 12px;">Emails by type</p>
+          <div id="categoryBreakdownContent"></div>
+        </div>
+      </div>
+
+      <div class="grid">
         <!-- Workload & Productivity Section -->
         <div class="card" style="grid-column: span 6;">
           <h2>💼 Workload Analysis</h2>
@@ -298,15 +307,9 @@ export class DashboardViewProvider {
         </div>
 
         <!-- Thread & Category Analysis Section -->
-        <div class="card" style="grid-column: span 6;">
+        <div class="card" style="grid-column: span 12;">
           <h2>🧵 Active Threads</h2>
           <div id="threadAnalysisContent"></div>
-        </div>
-
-        <div class="card" style="grid-column: span 6;">
-          <h2>📂 Category Breakdown</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Emails organized by type</p>
-          <div id="categoryBreakdownContent"></div>
         </div>
 
         <!-- Insights & Recommendations Section -->
