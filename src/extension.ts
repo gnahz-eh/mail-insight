@@ -22,6 +22,9 @@ export function activate(context: vscode.ExtensionContext) {
     const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager, context, outlookService);
     const launchOptionsProvider = new LaunchOptionsViewProvider(context.extensionUri);
     const dashboardProvider = new DashboardViewProvider(context.extensionUri);
+    
+    // Connect dashboard to sidebar for interactive filtering
+    dashboardProvider.setSidebarProvider(sidebarProvider);
 
     // Initialize orchestrator
     const orchestrator = new EmailInsightsOrchestrator(

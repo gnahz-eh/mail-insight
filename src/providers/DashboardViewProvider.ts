@@ -1,10 +1,16 @@
 import * as vscode from 'vscode';
 import { Email, EmailInsights, EmailAnalysisResult } from '../types';
+import { SidebarViewProvider } from './sidebarViewProvider';
 
 export class DashboardViewProvider {
     private panel: vscode.WebviewPanel | undefined;
+    private sidebarProvider: SidebarViewProvider | undefined;
 
     constructor(private readonly extensionUri: vscode.Uri) {}
+
+    public setSidebarProvider(provider: SidebarViewProvider) {
+        this.sidebarProvider = provider;
+    }
 
     public show(insights: EmailInsights, emails: Email[]) {
         if (this.panel) {
@@ -56,6 +62,21 @@ export class DashboardViewProvider {
                     case 'openEmail':
                         vscode.window.showInformationMessage(`Open email: ${message.emailId}`);
                         break;
+                    case 'filterByActionPlan':
+                        if (this.sidebarProvider) {
+                            this.sidebarProvider.filterByActionPlan(message.category, message.emailIds);
+                        }
+                        break;
+                    case 'filterByCategory':
+                        if (this.sidebarProvider) {
+                            this.sidebarProvider.filterByCategory(message.category, message.emailIds);
+                        }
+                        break;
+                    case 'clearFilter':
+                        if (this.sidebarProvider) {
+                            this.sidebarProvider.clearFilter();
+                        }
+                        break;
                 }
             },
             undefined
@@ -88,25 +109,46 @@ export class DashboardViewProvider {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Email Insights Dashboard</title>
   <style>
-    :root { --bg:#0f1218; --card:#171c24; --muted:#8fa0b6; --text:#e9eef7; --accent:#4e9cff; --accent-2:#7c4dff; --success:#3ecf8e; --warning:#ffb020; --danger:#ff5a5f; --chip:#223047; --critical:#ff0000; --high:#ff6600; --medium:#ffd700; --low:#7cb342; --minimal:#64b5f6; }
+    :root {
+      /* VS Code theme colors */
+      --bg: var(--vscode-editor-background);
+      --card: var(--vscode-sideBar-background);
+      --muted: var(--vscode-descriptionForeground);
+      --text: var(--vscode-editor-foreground);
+      --accent: var(--vscode-textLink-foreground);
+      --accent-2: var(--vscode-button-background);
+      --success: #3ecf8e;
+      --warning: #ffb020;
+      --danger: #ff5a5f;
+      --chip: var(--vscode-input-background);
+      /* Priority colors - keep consistent for data visualization */
+      --critical: #ff0000;
+      --high: #ff6600;
+      --medium: #ffd700;
+      --low: #7cb342;
+      --minimal: #64b5f6;
+      /* Derived colors with fallbacks */
+      --border: var(--vscode-panel-border);
+      --hover: var(--vscode-list-hoverBackground);
+    }
     * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: linear-gradient(180deg, #0b0e14, var(--bg)); color: var(--text); }
-    header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid #1f2530; position:sticky; top:0; background: rgba(15,18,24,0.9); backdrop-filter: blur(6px); z-index:10; }
+    body { margin:0; font-family: var(--vscode-font-family), system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); font-size: var(--vscode-font-size); }
+    header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--border); position:sticky; top:0; background: var(--vscode-editor-background); backdrop-filter: blur(6px); z-index:10; }
     .brand { display:flex; align-items:center; gap:12px; }
     .logo { width:36px; height:36px; border-radius:10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display:flex; align-items:center; justify-content:center; font-weight:700; color:white; box-shadow:0 6px 20px rgba(78,156,255,.3); }
-    .title { font-size:18px; font-weight:700; }
+    .title { font-size:18px; font-weight:700; color: var(--text); }
     .subtitle { font-size:12px; color:var(--muted); }
     nav.tabs { display:flex; gap:6px; }
-    .tab-btn { background:transparent; color:var(--muted); border:1px solid #2a3240; padding:8px 12px; border-radius:10px; cursor:pointer; }
-    .tab-btn.active { color:var(--text); border-color:var(--accent); background:#152033; }
+    .tab-btn { background:transparent; color:var(--muted); border:1px solid var(--border); padding:8px 12px; border-radius:10px; cursor:pointer; }
+    .tab-btn.active { color:var(--text); border-color:var(--accent); background:var(--vscode-list-activeSelectionBackground); }
     main { padding:20px; max-width:1400px; margin:0 auto; }
     .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
-    .card { background:var(--card); border:1px solid #212938; border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
-    .card h2 { margin:0 0 12px; font-size:18px; font-weight:600; text-transform:uppercase; letter-spacing:0.8px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:0 4px 12px rgba(0,0,0,.1); }
+    .card h2 { margin:0 0 12px; font-size:18px; font-weight:600; text-transform:uppercase; letter-spacing:0.8px; color: var(--text); }
     .card h3 { margin:0 0 8px; font-size:14px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
     .hero-metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:16px; }
-    .metric-card { background:#1a2332; border:1px solid #2a3850; border-radius:10px; padding:12px; text-align:center; }
-    .metric-value { font-size:28px; font-weight:700; margin-bottom:4px; }
+    .metric-card { background:var(--vscode-input-background); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+    .metric-value { font-size:28px; font-weight:700; margin-bottom:4px; color: var(--text); }
     .metric-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
     .metric-card.critical .metric-value { color:var(--critical); }
     .metric-card.high .metric-value { color:var(--high); }
@@ -116,62 +158,66 @@ export class DashboardViewProvider {
     .metric-card.accent .metric-value { color:var(--accent); }
     .metric-card.success .metric-value { color:var(--success); }
     .charts { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
-    .chart-card { background:#121722; border:1px solid #1e2634; border-radius:12px; padding:12px; }
+    .chart-card { background:var(--vscode-input-background); border:1px solid var(--border); border-radius:12px; padding:12px; }
     canvas { width:100%; height:200px; }
     .section { display:none; }
     .section.active { display:block; }
-    .btn { background:#2a3850; color:var(--text); border:1px solid #3a4860; padding:6px 12px; border-radius:8px; cursor:pointer; font-size:13px; }
-    .btn:hover { background:#3a4860; }
-    .btn.primary { background:var(--accent); color:white; border-color:var(--accent); }
+    .btn { background:var(--vscode-button-secondaryBackground); color:var(--vscode-button-secondaryForeground); border:1px solid var(--border); padding:6px 12px; border-radius:8px; cursor:pointer; font-size:13px; }
+    .btn:hover { background:var(--vscode-button-secondaryHoverBackground); }
+    .btn.primary { background:var(--accent); color:var(--vscode-button-foreground); border-color:var(--accent); }
     .btn.small { padding:4px 8px; font-size:11px; }
-    .stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #1e2634; }
+    .stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); }
     .stat-row:last-child { border-bottom:none; }
     .stat-label { color:var(--muted); font-size:13px; }
     .stat-value { font-weight:600; color:var(--text); }
-    .progress-bar { width:100%; height:6px; background:#1a2332; border-radius:3px; overflow:hidden; margin-top:4px; }
+    .progress-bar { width:100%; height:6px; background:var(--vscode-input-background); border-radius:3px; overflow:hidden; margin-top:4px; }
     .progress-fill { height:100%; background:var(--accent); transition:width 0.3s; }
     .badge { display:inline-block; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; }
     .badge.critical { background:var(--critical); color:white; }
-    .badge.high { background:var(--high); color:#000; }
-    .badge.medium { background:var(--medium); color:#000; }
-    .badge.low { background:var(--low); color:#000; }
+    .badge.high { background:var(--high); color:var(--vscode-editor-background); }
+    .badge.medium { background:var(--medium); color:var(--vscode-editor-background); }
+    .badge.low { background:var(--low); color:var(--vscode-editor-background); }
     .badge.minimal { background:var(--minimal); color:var(--text); }
-    .badge.impact-high { background:#ff3860; color:white; }
-    .badge.impact-medium { background:#ffb020; color:#000; }
-    .badge.impact-low { background:#4a5568; color:var(--text); }
-    .badge.effort-low { background:#3ecf8e; color:#000; }
-    .badge.effort-medium { background:#ffb020; color:#000; }
-    .badge.effort-high { background:#ff5a5f; color:white; }
-    .suggestion-item { padding:12px; border-left:3px solid var(--accent); background:#121824; border-radius:8px; margin-bottom:12px; }
-    .suggestion-item.insight { border-left-color:#7c4dff; }
-    .suggestion-item.action { border-left-color:#4e9cff; }
-    .suggestion-item.recommendation { border-left-color:#3ecf8e; }
+    .action-category-btn { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; background:var(--vscode-input-background); border:1px solid var(--border); border-radius:6px; cursor:pointer; transition:all 0.2s; margin-bottom:6px; font-size:13px; }
+    .action-category-btn:hover { background:var(--hover); border-color:var(--accent); transform:translateX(4px); }
+    .category-breakdown-btn { display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; background:var(--vscode-input-background); border:1px solid var(--border); border-radius:6px; cursor:pointer; transition:all 0.2s; margin-bottom:6px; font-size:13px; }
+    .category-breakdown-btn:hover { background:var(--hover); border-color:var(--accent); }
+    .badge.impact-high { background:var(--danger); color:white; }
+    .badge.impact-medium { background:var(--warning); color:var(--vscode-editor-background); }
+    .badge.impact-low { background:var(--vscode-input-background); color:var(--text); }
+    .badge.effort-low { background:var(--success); color:var(--vscode-editor-background); }
+    .badge.effort-medium { background:var(--warning); color:var(--vscode-editor-background); }
+    .badge.effort-high { background:var(--danger); color:white; }
+    .suggestion-item { padding:12px; border-left:3px solid var(--accent); background:var(--vscode-input-background); border-radius:8px; margin-bottom:12px; }
+    .suggestion-item.insight { border-left-color:var(--accent-2); }
+    .suggestion-item.action { border-left-color:var(--accent); }
+    .suggestion-item.recommendation { border-left-color:var(--success); }
     .suggestion-item .rule-title { font-weight:600; margin-bottom:6px; color:var(--accent); display:flex; align-items:center; gap:8px; }
     .suggestion-item .rule-desc { color:var(--muted); font-size:13px; line-height:1.5; }
     .suggestion-item .rule-impact { margin-top:6px; font-size:12px; color:var(--success); }
     .action-category { margin-bottom:12px; }
-    .action-category-header { display:flex; align-items:center; gap:10px; padding:12px; background:#1a2332; border-radius:8px; cursor:pointer; transition:background 0.2s; }
-    .action-category-header:hover { background:#1e2838; }
+    .action-category-header { display:flex; align-items:center; gap:10px; padding:12px; background:var(--vscode-input-background); border-radius:8px; cursor:pointer; transition:background 0.2s; }
+    .action-category-header:hover { background:var(--hover); }
     .action-category-icon { font-size:18px; }
     .action-category-title { flex:1; font-weight:600; color:var(--text); }
     .action-category-toggle { color:var(--muted); font-size:12px; }
     .action-category-list { margin-top:8px; padding-left:12px; }
-    .action-email-item { padding:10px; background:#0d1117; border-left:3px solid var(--accent); border-radius:6px; margin-bottom:8px; }
+    .action-email-item { padding:10px; background:var(--vscode-editor-background); border-left:3px solid var(--accent); border-radius:6px; margin-bottom:8px; }
     .action-email-subject { font-weight:500; color:var(--text); margin-bottom:4px; }
     .action-email-meta { font-size:11px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap; margin-top:4px; }
     .action-email-sender { font-size:12px; color:var(--muted); }
-    .sender-card { background:#1a2332; border-radius:8px; padding:12px; margin-bottom:10px; }
+    .sender-card { background:var(--vscode-input-background); border-radius:8px; padding:12px; margin-bottom:10px; }
     .sender-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
     .sender-name { font-weight:600; color:var(--text); font-size:14px; }
     .sender-count { color:var(--accent); font-weight:700; }
     .sender-meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
     .sender-insight { font-size:12px; color:var(--muted); line-height:1.4; }
-    .thread-item { background:#1a2332; border-radius:8px; padding:12px; margin-bottom:10px; border-left:3px solid var(--accent); }
+    .thread-item { background:var(--vscode-input-background); border-radius:8px; padding:12px; margin-bottom:10px; border-left:3px solid var(--accent); }
     .thread-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
     .thread-title { font-weight:600; color:var(--text); }
-    .thread-status { font-size:12px; padding:4px 8px; background:#0d1117; border-radius:6px; color:var(--muted); }
-    .insight-item { padding:10px 12px; background:#1a2332; border-radius:8px; margin-bottom:8px; font-size:13px; line-height:1.6; border-left:2px solid var(--accent); }
-    .mini-bar-chart { position:relative; height:24px; background:#0d1117; border-radius:4px; overflow:hidden; }
+    .thread-status { font-size:12px; padding:4px 8px; background:var(--vscode-editor-background); border-radius:6px; color:var(--muted); }
+    .insight-item { padding:10px 12px; background:var(--vscode-input-background); border-radius:8px; margin-bottom:8px; font-size:13px; line-height:1.6; border-left:2px solid var(--accent); }
+    .mini-bar-chart { position:relative; height:24px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; }
     .mini-bar-fill { height:100%; float:left; transition:width 0.3s; }
     .mini-bar-fill.critical { background:var(--critical); }
     .mini-bar-fill.high { background:var(--high); }
@@ -179,7 +225,7 @@ export class DashboardViewProvider {
     .mini-bar-fill.low { background:var(--low); }
     .mini-bar-fill.minimal { background:var(--minimal); }
     .mini-bar-value { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-weight:700; font-size:14px; color:var(--text); }
-    .priority-progress-bar { width:100%; height:8px; background:#0d1117; border-radius:4px; overflow:hidden; margin:6px 0; }
+    .priority-progress-bar { width:100%; height:8px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; margin:6px 0; }
     .priority-progress-fill { height:100%; background:linear-gradient(90deg, var(--low), var(--medium), var(--high), var(--critical)); transition:width 0.3s; }
     .metric-label[title] { cursor:help; border-bottom:1px dotted var(--muted); }
   </style>
@@ -198,89 +244,75 @@ export class DashboardViewProvider {
 
   <main>
     <section id="dashboard" class="section active">
-      <!-- Hero Metrics -->
-      <div id="heroMetrics" class="hero-metrics"></div>
-      
-      <!-- Key Statistics Banner -->
-      <div class="card" style="margin-bottom:16px; background:linear-gradient(135deg, #1a2332, #0f1621); border-color:#2a3850;">
+      <!-- Telemetry Overview -->
+      <div class="card" style="margin-bottom:24px; background:var(--vscode-sideBar-background); border:1px solid var(--border);">
         <h3>📈 Telemetry Overview</h3>
         <p id="keyStatistics" style="margin:0; color:var(--text); line-height:1.6;"></p>
       </div>
 
-      <div class="grid">
-        <!-- Charts Row -->
-        <div class="charts" style="grid-column: span 12;">
-          <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Action Timeline</h3>
-            <canvas id="chartActions"></canvas>
-          </div>
-          <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Communication Source</h3>
-            <canvas id="chartCommunication"></canvas>
-          </div>
-          <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Workload Estimate</h3>
-            <canvas id="chartWorkload"></canvas>
-          </div>
+      <!-- Hero Metrics -->
+      <div id="heroMetrics" class="hero-metrics"></div>
+
+      <!-- Overview Charts -->
+      <div class="grid" style="margin-bottom:24px;">
+        <div class="card" style="grid-column: span 6;">
+          <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">⏳ Workload Distribution</h3>
+          <div id="workloadChart"></div>
         </div>
 
-        <!-- Action Plan -->
         <div class="card" style="grid-column: span 6;">
-          <h2>⚡ Action Plan</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Tasks organized by urgency with time estimates</p>
+          <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">📡 Communication Source</h3>
+          <div id="communicationChart"></div>
+        </div>
+
+        <!-- Action Plan & Category Breakdown - Compact Side by Side -->
+        <div class="card" style="grid-column: span 3; padding: 10px;">
+          <h3 style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">⚡ Action Plan</h3>
           <div id="actionPlanContent"></div>
         </div>
 
-        <!-- Workload Analysis -->
+        <div class="card" style="grid-column: span 3; padding: 10px;">
+          <h3 style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">📂 Category Breakdown</h3>
+          <div id="categoryBreakdownContent"></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- Workload & Productivity Section -->
         <div class="card" style="grid-column: span 6;">
           <h2>💼 Workload Analysis</h2>
           <div id="workloadAnalysisContent"></div>
         </div>
 
-        <!-- Communication Patterns -->
         <div class="card" style="grid-column: span 6;">
-          <h2>📡 Communication Patterns</h2>
-          <div id="communicationPatternsContent"></div>
+          <h2>📊 Productivity Metrics</h2>
+          <div id="productivityMetricsContent"></div>
         </div>
 
-        <!-- Thread Analysis -->
-        <div class="card" style="grid-column: span 6;">
+        <!-- Communication Intelligence Section -->
+        <div class="card" style="grid-column: span 12;">
+          <h2>📡 Communication Intelligence</h2>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Key correspondents and communication patterns</p>
+          <div id="communicationIntelligenceContent"></div>
+        </div>
+
+        <!-- Thread & Category Analysis Section -->
+        <div class="card" style="grid-column: span 12;">
           <h2>🧵 Active Threads</h2>
           <div id="threadAnalysisContent"></div>
         </div>
 
-        <!-- Category Breakdown -->
-        <div class="card" style="grid-column: span 12;">
-          <h2>📂 Category Breakdown</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Emails organized by type - click to expand</p>
-          <div id="categoryBreakdownContent"></div>
-        </div>
-
-        <!-- Key Insights -->
-        <div class="card" style="grid-column: span 12;">
+        <!-- Insights & Recommendations Section -->
+        <div class="card" style="grid-column: span 6;">
           <h2>🔍 Key Insights</h2>
           <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Data-driven observations from email analysis</p>
           <div id="keyInsightsContent"></div>
         </div>
 
-        <!-- Recommendations -->
-        <div class="card" style="grid-column: span 12;">
+        <div class="card" style="grid-column: span 6;">
           <h2>💡 Recommendations</h2>
           <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Actionable suggestions to improve workflow</p>
           <div id="recommendationsContent"></div>
-        </div>
-
-        <!-- Productivity Metrics -->
-        <div class="card" style="grid-column: span 12;">
-          <h2>📊 Productivity Metrics</h2>
-          <div id="productivityMetricsContent"></div>
-        </div>
-
-        <!-- Notable Senders -->
-        <div class="card" style="grid-column: span 12;">
-          <h2>👥 Notable Senders</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Key correspondents and communication patterns</p>
-          <div id="notableSendersContent"></div>
         </div>
       </div>
     </section>
@@ -312,6 +344,17 @@ export class DashboardViewProvider {
         }, 250);
       });
 
+      // Add click handler to clear filters when clicking outside action buttons
+      document.addEventListener('click', (event) => {
+        const target = event.target;
+        // Check if click is on action/category button or within one
+        const isFilterButton = target.closest('.action-category-btn') || target.closest('.category-breakdown-btn');
+        if (!isFilterButton) {
+          // Click was outside filter buttons, clear the filter
+          vscode.postMessage({ command: 'clearFilter' });
+        }
+      });
+
       function renderDashboard() {
         if (!insights) return;
         renderHeroMetrics();
@@ -319,13 +362,12 @@ export class DashboardViewProvider {
         renderCharts();
         renderActionPlan();
         renderWorkloadAnalysis();
-        renderCommunicationPatterns();
+        renderCommunicationIntelligence();
         renderThreadAnalysis();
         renderCategoryBreakdown();
         renderKeyInsights();
         renderRecommendations();
         renderProductivityMetrics();
-        renderNotableSenders();
       }
 
       function escapeHtml(text) {
@@ -371,36 +413,36 @@ export class DashboardViewProvider {
             <div style="display:flex; flex-direction:column; gap:6px;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--critical); font-weight:600; min-width:60px;">CRITICAL</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#ff0000; width:\${(criticalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--critical); width:\${(criticalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${criticalCount}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--high); font-weight:600; min-width:60px;">HIGH</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#ff6600; width:\${(highPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--high); width:\${(highPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${highPriority}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--medium); font-weight:600; min-width:60px;">MEDIUM</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#ffd700; width:\${(mediumPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--medium); width:\${(mediumPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${mediumPriority}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--low); font-weight:600; min-width:60px;">LOW</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#7cb342; width:\${(lowPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--low); width:\${(lowPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${lowPriority}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--minimal); font-weight:600; min-width:60px;">MINIMAL</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#64b5f6; width:\${(minimalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--minimal); width:\${(minimalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${minimalCount}</span>
                 </div>
               </div>
@@ -661,41 +703,55 @@ export class DashboardViewProvider {
         const summary = insights.summary || insights;
         const totalEmails = summary.totalEmails || insights.totalEmails || 0;
         
-        // Action Timeline Bars
-        const ap = insights.actionPlan || {};
-        const immediateCount = (ap.immediate || []).length;
-        const shortTermCount = (ap.shortTerm || []).length;
-        const longTermCount = (ap.longTerm || []).length;
+        // Action Timeline - Horizontal Bars
+        // Workload Distribution
+        const workload = insights.workloadAnalysis || {};
+        const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = Math.round(totalMinutes % 60);
+        const timeText = hours > 0 ? hours + 'h ' + mins + 'm' : mins + 'm';
         
-        drawBars(
-          document.getElementById('chartActions'),
-          [
-            { label: 'Now', value: immediateCount },
-            { label: 'Week', value: shortTermCount },
-            { label: 'Later', value: longTermCount }
-          ],
-          ['#ff5a5f', '#ffb020', '#4e9cff']
-        );
+        const workloadContainer = document.getElementById('workloadChart');
+        if (workloadContainer) {
+          workloadContainer.innerHTML = \`
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px 0;">
+              <div style="font-size:42px; font-weight:700; color:var(--accent); margin-bottom:8px;">\${timeText}</div>
+              <div style="font-size:13px; color:var(--muted);">Estimated Processing Time</div>
+            </div>
+          \`;
+        }
 
-        // Communication Source Donut
+        // Communication Source Distribution
         const commVol = insights.communicationPatterns?.communicationVolume || {};
         const automated = commVol.automated || summary.automatedCount || insights.automatedCount || 0;
         const human = commVol.human || summary.humanCount || insights.humanCount || 0;
+        const total = automated + human;
         
-        drawDonut(
-          document.getElementById('chartCommunication'),
-          [automated, human],
-          ['#7c4dff', '#4e9cff'],
-          ['Automated', 'Human']
-        );
-
-        // Workload Time Estimate
-        const workload = insights.workloadAnalysis || {};
-        const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
-        drawWorkloadTime(
-          document.getElementById('chartWorkload'),
-          totalMinutes
-        );
+        const commContainer = document.getElementById('communicationChart');
+        if (commContainer && total > 0) {
+          const automatedPercent = (automated / total * 100).toFixed(0);
+          const humanPercent = (human / total * 100).toFixed(0);
+          commContainer.innerHTML = \`
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--accent-2); font-weight:600; min-width:70px;">AUTOMATED</span>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--accent-2); width:\${automatedPercent}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${automated} (\${automatedPercent}%)</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--accent); font-weight:600; min-width:70px;">HUMAN</span>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--accent); width:\${humanPercent}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${human} (\${humanPercent}%)</span>
+                </div>
+              </div>
+            </div>
+          \`;
+        } else if (commContainer) {
+          commContainer.innerHTML = '<p style="color:var(--muted); font-style:italic; text-align:center; padding:20px 0;">No data available</p>';
+        }
       }
 
       function renderActionPlan() {
@@ -708,23 +764,40 @@ export class DashboardViewProvider {
           return;
         }
         
-        let html = '';
+        let html = '<div style="display:grid; gap:12px;">';
         
         if (ap.immediate && ap.immediate.length > 0) {
-          html += renderActionCategory('immediate', '🔴', 'Immediate', ap.immediate, true);
+          html += renderActionCategoryButton('immediate', '🔴', 'Immediate', ap.immediate);
         }
         if (ap.shortTerm && ap.shortTerm.length > 0) {
-          html += renderActionCategory('shortTerm', '🟡', 'Short Term', ap.shortTerm, false);
+          html += renderActionCategoryButton('shortTerm', '🟡', 'Short Term', ap.shortTerm);
         }
         if (ap.longTerm && ap.longTerm.length > 0) {
-          html += renderActionCategory('longTerm', '🔵', 'Long Term', ap.longTerm, false);
+          html += renderActionCategoryButton('longTerm', '🔵', 'Long Term', ap.longTerm);
         }
         if (ap.noAction && ap.noAction.length > 0) {
-          html += renderActionCategory('noAction', '📋', 'No Action Required', ap.noAction, false);
+          html += renderActionCategoryButton('noAction', '📋', 'No Action Required', ap.noAction);
         }
         
+        html += '</div>';
         container.innerHTML = html;
         attachActionPlanHandlers();
+      }
+
+      function renderActionCategoryButton(id, icon, title, items) {
+        const emailIds = items.map(item => {
+          return typeof item === 'object' && item !== null ? item.emailId : '';
+        }).filter(id => id);
+        
+        let html = \`<button class="action-category-btn" data-category="\${id}" data-email-ids='\${JSON.stringify(emailIds)}'>\`;
+        html += \`<span style="font-size:24px;">\${icon}</span>\`;
+        html += \`<div style="flex:1; text-align:left;">\`;
+        html += \`<div style="font-weight:600; font-size:14px; color:var(--text); margin-bottom:2px;">\${title}</div>\`;
+        html += \`<div style="font-size:12px; color:var(--muted);">\${items.length} email\${items.length !== 1 ? 's' : ''}</div>\`;
+        html += \`</div>\`;
+        html += \`<span style="font-size:18px; color:var(--muted);">→</span>\`;
+        html += \`</button>\`;
+        return html;
       }
 
       function renderActionCategory(id, icon, title, items, expanded) {
@@ -772,6 +845,20 @@ export class DashboardViewProvider {
       }
 
       function attachActionPlanHandlers() {
+        // New button-based interaction
+        document.querySelectorAll('.action-category-btn').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const category = this.getAttribute('data-category');
+            const emailIds = JSON.parse(this.getAttribute('data-email-ids') || '[]');
+            vscode.postMessage({ 
+              command: 'filterByActionPlan', 
+              category: category,
+              emailIds: emailIds
+            });
+          });
+        });
+        
+        // Keep old handlers for backward compatibility (if old style exists)
         document.querySelectorAll('.action-category-header').forEach(header => {
           header.addEventListener('click', function() {
             const category = this.getAttribute('data-category');
@@ -852,16 +939,16 @@ export class DashboardViewProvider {
         }
         
         if (workload.focusAreas && workload.focusAreas.length > 0) {
-          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">';
           html += '<h3 style="margin:0 0 10px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Focus Areas</h3>';
           workload.focusAreas.forEach(area => {
-            html += \`<div style="padding:8px; background:#0d1117; border-radius:6px; margin-bottom:6px; font-size:12px; color:var(--text);">\${escapeHtml(area)}</div>\`;
+            html += \`<div style="padding:8px; background:var(--vscode-editor-background); border-radius:6px; margin-bottom:6px; font-size:12px; color:var(--text);">\${escapeHtml(area)}</div>\`;
           });
           html += '</div>';
         }
         
         if (workload.peakActivity) {
-          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">';
           html += '<h3 style="margin:0 0 8px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Peak Activity</h3>';
           html += \`<p style="color:var(--text); font-size:12px; margin:0; line-height:1.5;">\${escapeHtml(workload.peakActivity)}</p>\`;
           html += '</div>';
@@ -877,77 +964,115 @@ export class DashboardViewProvider {
         container.innerHTML = html;
       }
 
-      function renderCommunicationPatterns() {
-        const container = document.getElementById('communicationPatternsContent');
+      function renderCommunicationIntelligence() {
+        const container = document.getElementById('communicationIntelligenceContent');
         if (!container) return;
         
         const patterns = insights.communicationPatterns || {};
+        const notableSenders = insights.notableSenders || [];
         const hasTopSenders = patterns.topSenders && patterns.topSenders.length > 0;
+        const hasNotableSenders = notableSenders.length > 0;
         const hasResponseRequired = patterns.responseRequired && Object.keys(patterns.responseRequired).length > 0;
         
-        if (!hasTopSenders && !hasResponseRequired) {
+        if (!hasTopSenders && !hasNotableSenders && !hasResponseRequired) {
           container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing communication patterns...</p>';
           return;
         }
         
-        let html = '';
+        let html = '<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">';
         
-        if (hasTopSenders) {
-          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Top Senders</h3>';
-          patterns.topSenders.forEach(sender => {
-            html += '<div class="sender-card">';
-            html += '<div class="sender-header">';
-            html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
-            html += \`<div class="sender-count">\${sender.emailCount}</div>\`;
-            html += '</div>';
-            html += '<div class="sender-meta">';
-            html += \`<span class="badge \${sender.avgPriority}">\${sender.avgPriority}</span>\`;
-            html += \`<span class="badge">\${sender.type}</span>\`;
-            html += \`<span style="font-size:11px; color:var(--muted);">Action: \${(sender.actionableRatio * 100).toFixed(0)}%</span>\`;
-            html += '</div>';
-            if (sender.insight) {
-              html += \`<div class="sender-insight">\${escapeHtml(sender.insight)}</div>\`;
-            }
-            html += '</div>';
-          });
-        }
-        
-        if (patterns.communicationVolume) {
-          html += '<div style="margin-top:16px;">';
-          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Communication Volume</h3>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">Automated</span>';
-          html += \`<span class="stat-value">\${patterns.communicationVolume.automated || 0}</span>\`;
-          html += '</div>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">Human</span>';
-          html += \`<span class="stat-value">\${patterns.communicationVolume.human || 0}</span>\`;
-          html += '</div>';
-          html += '</div>';
-        }
-        
-        if (patterns.responseRequired) {
-          html += '<div style="margin-top:16px;">';
-          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Response Timeline</h3>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">Urgent</span>';
-          html += \`<span class="stat-value">\${patterns.responseRequired.urgent || 0}</span>\`;
-          html += '</div>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">Same Day</span>';
-          html += \`<span class="stat-value">\${patterns.responseRequired.sameDay || 0}</span>\`;
-          html += '</div>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">This Week</span>';
-          html += \`<span class="stat-value">\${patterns.responseRequired.thisWeek || 0}</span>\`;
-          html += '</div>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">No Response</span>';
-          html += \`<span class="stat-value">\${patterns.responseRequired.noResponse || 0}</span>\`;
-          html += '</div>';
+        // Notable Senders Section
+        if (hasNotableSenders || hasTopSenders) {
+          html += '<div>';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Key Correspondents</h3>';
+          
+          // Combine notable senders and top senders (prioritize notableSenders if both exist)
+          if (hasNotableSenders) {
+            notableSenders.forEach(sender => {
+              html += '<div class="sender-card">';
+              html += '<div class="sender-header">';
+              html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
+              html += \`<div class="sender-count">\${sender.emailCount || 0}</div>\`;
+              html += '</div>';
+              html += '<div class="sender-meta">';
+              if (sender.priority) {
+                html += \`<span class="badge \${sender.priority}">\${sender.priority}</span>\`;
+              }
+              if (sender.relationship) {
+                html += \`<span class="badge">\${sender.relationship}</span>\`;
+              }
+              html += '</div>';
+              if (sender.trend) {
+                html += \`<div style="font-size:12px; color:var(--muted); margin-top:4px;">Trend: \${escapeHtml(sender.trend)}</div>\`;
+              }
+              if (sender.context) {
+                html += \`<div class="sender-insight">\${escapeHtml(sender.context)}</div>\`;
+              }
+              html += '</div>';
+            });
+          } else if (hasTopSenders) {
+            patterns.topSenders.forEach(sender => {
+              html += '<div class="sender-card">';
+              html += '<div class="sender-header">';
+              html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
+              html += \`<div class="sender-count">\${sender.emailCount}</div>\`;
+              html += '</div>';
+              html += '<div class="sender-meta">';
+              html += \`<span class="badge \${sender.avgPriority}">\${sender.avgPriority}</span>\`;
+              html += \`<span class="badge">\${sender.type}</span>\`;
+              html += \`<span style="font-size:11px; color:var(--muted);">Action: \${(sender.actionableRatio * 100).toFixed(0)}%</span>\`;
+              html += '</div>';
+              if (sender.insight) {
+                html += \`<div class="sender-insight">\${escapeHtml(sender.insight)}</div>\`;
+              }
+              html += '</div>';
+            });
+          }
           html += '</div>';
         }
         
+        // Communication Volume & Response Timeline Section
+        if (patterns.communicationVolume || hasResponseRequired) {
+          html += '<div>';
+          
+          if (patterns.communicationVolume) {
+            html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Communication Volume</h3>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">Automated</span>';
+            html += \`<span class="stat-value">\${patterns.communicationVolume.automated || 0}</span>\`;
+            html += '</div>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">Human</span>';
+            html += \`<span class="stat-value">\${patterns.communicationVolume.human || 0}</span>\`;
+            html += '</div>';
+          }
+          
+          if (hasResponseRequired) {
+            html += '<div style="margin-top:16px;">';
+            html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Response Timeline</h3>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">Urgent</span>';
+            html += \`<span class="stat-value">\${patterns.responseRequired.urgent || 0}</span>\`;
+            html += '</div>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">Same Day</span>';
+            html += \`<span class="stat-value">\${patterns.responseRequired.sameDay || 0}</span>\`;
+            html += '</div>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">This Week</span>';
+            html += \`<span class="stat-value">\${patterns.responseRequired.thisWeek || 0}</span>\`;
+            html += '</div>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">No Response</span>';
+            html += \`<span class="stat-value">\${patterns.responseRequired.noResponse || 0}</span>\`;
+            html += '</div>';
+            html += '</div>';
+          }
+          
+          html += '</div>';
+        }
+        
+        html += '</div>';
         container.innerHTML = html;
       }
 
@@ -1007,46 +1132,42 @@ export class DashboardViewProvider {
           return;
         }
         
-        let html = '';
+        let html = '<div style="display:grid; gap:8px;">';
         Object.keys(categoryBreakdown).forEach((category, catIndex) => {
           const items = categoryBreakdown[category];
           
           if (Array.isArray(items) && items.length > 0) {
-            html += '<div class="action-category">';
-            html += \`<div class="action-category-header" data-category="cat\${catIndex}">\`;
-            html += '<span class="action-category-icon">📋</span>';
-            html += \`<span class="action-category-title">\${escapeHtml(category)} (\${items.length})</span>\`;
-            html += '<span class="action-category-toggle">▼</span>';
-            html += '</div>';
-            html += \`<div id="action-cat\${catIndex}" class="action-category-list" style="display:none;">\`;
-            
-            items.forEach((item, idx) => {
-              html += \`<div class="action-email-item" data-email-id="\${escapeHtml(item.emailId)}" style="cursor:pointer;">\`;
-              html += '<div class="action-email-subject">';
-              html += \`<span style="color:var(--accent); font-weight:600;">\${idx + 1}.</span> \`;
-              html += escapeHtml(item.title);
-              if (item.priority) {
-                html += \` <span class="badge \${item.priority}">\${item.priority}</span>\`;
-              }
-              html += '</div>';
-              if (item.sender || item.timestamp) {
-                html += '<div class="action-email-meta">';
-                if (item.sender) html += \`<span>👤 \${escapeHtml(item.sender)}</span>\`;
-                if (item.timestamp) html += \`<span>🕐 \${escapeHtml(item.timestamp)}</span>\`;
-                html += '</div>';
-              }
-              html += '</div>';
-            });
-            
-            html += '</div></div>';
+            const emailIds = items.map(item => item.emailId).filter(id => id);
+            html += \`<button class="category-breakdown-btn" data-category="\${escapeHtml(category)}" data-email-ids='\${JSON.stringify(emailIds)}'>\`;
+            html += '<span style="font-size:20px;">📋</span>';
+            html += \`<div style="flex:1; text-align:left;">\`;
+            html += \`<div style="font-weight:600; font-size:13px; color:var(--text);">\${escapeHtml(category)}</div>\`;
+            html += \`<div style="font-size:11px; color:var(--muted);">\${items.length} email\${items.length !== 1 ? 's' : ''}</div>\`;
+            html += \`</div>\`;
+            html += \`<span style="font-size:16px; color:var(--muted);">→</span>\`;
+            html += \`</button>\`;
           }
         });
+        html += '</div>';
         
         container.innerHTML = html;
         attachCategoryHandlers();
       }
 
       function attachCategoryHandlers() {
+        document.querySelectorAll('.category-breakdown-btn').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const category = this.getAttribute('data-category');
+            const emailIds = JSON.parse(this.getAttribute('data-email-ids') || '[]');
+            vscode.postMessage({ 
+              command: 'filterByCategory', 
+              category: category,
+              emailIds: emailIds
+            });
+          });
+        });
+        
+        // Keep old handlers for backward compatibility
         document.querySelectorAll('#categoryBreakdownContent .action-category-header').forEach(header => {
           header.addEventListener('click', function() {
             const catAttr = this.getAttribute('data-category');
@@ -1178,43 +1299,6 @@ export class DashboardViewProvider {
         container.innerHTML = html;
       }
 
-      function renderNotableSenders() {
-        const container = document.getElementById('notableSendersContent');
-        if (!container) return;
-        
-        const notableSenders = insights.notableSenders || [];
-        
-        if (notableSenders.length === 0) {
-          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No notable senders identified.</p>';
-          return;
-        }
-        
-        let html = '';
-        notableSenders.forEach(sender => {
-          html += '<div class="sender-card">';
-          html += '<div class="sender-header">';
-          html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
-          html += \`<div class="sender-count">\${sender.emailCount || 0}</div>\`;
-          html += '</div>';
-          html += '<div class="sender-meta">';
-          if (sender.priority) {
-            html += \`<span class="badge \${sender.priority}">\${sender.priority}</span>\`;
-          }
-          if (sender.relationship) {
-            html += \`<span class="badge">\${sender.relationship}</span>\`;
-          }
-          html += '</div>';
-          if (sender.trend) {
-            html += \`<div style="font-size:12px; color:var(--muted); margin-top:4px;">Trend: \${escapeHtml(sender.trend)}</div>\`;
-          }
-          if (sender.context) {
-            html += \`<div class="sender-insight">\${escapeHtml(sender.context)}</div>\`;
-          }
-          html += '</div>';
-        });
-        
-        container.innerHTML = html;
-      }
     })();
   </script>
 </body>
