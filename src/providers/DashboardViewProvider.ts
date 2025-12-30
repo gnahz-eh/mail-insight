@@ -171,6 +171,17 @@ export class DashboardViewProvider {
     .thread-title { font-weight:600; color:var(--text); }
     .thread-status { font-size:12px; padding:4px 8px; background:#0d1117; border-radius:6px; color:var(--muted); }
     .insight-item { padding:10px 12px; background:#1a2332; border-radius:8px; margin-bottom:8px; font-size:13px; line-height:1.6; border-left:2px solid var(--accent); }
+    .mini-bar-chart { position:relative; height:24px; background:#0d1117; border-radius:4px; overflow:hidden; }
+    .mini-bar-fill { height:100%; float:left; transition:width 0.3s; }
+    .mini-bar-fill.critical { background:var(--critical); }
+    .mini-bar-fill.high { background:var(--high); }
+    .mini-bar-fill.medium { background:var(--medium); }
+    .mini-bar-fill.low { background:var(--low); }
+    .mini-bar-fill.minimal { background:var(--minimal); }
+    .mini-bar-value { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-weight:700; font-size:14px; color:var(--text); }
+    .priority-progress-bar { width:100%; height:8px; background:#0d1117; border-radius:4px; overflow:hidden; margin:6px 0; }
+    .priority-progress-fill { height:100%; background:linear-gradient(90deg, var(--low), var(--medium), var(--high), var(--critical)); transition:width 0.3s; }
+    .metric-label[title] { cursor:help; border-bottom:1px dotted var(--muted); }
   </style>
 </head>
 <body>
@@ -201,19 +212,15 @@ export class DashboardViewProvider {
       <div class="grid">
         <!-- Charts Row -->
         <div class="charts" style="grid-column: span 12;">
-          <div class="chart-card" style="grid-column: span 3;">
-            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Priority Distribution</h3>
-            <canvas id="chartPriority"></canvas>
-          </div>
-          <div class="chart-card" style="grid-column: span 3;">
+          <div class="chart-card" style="grid-column: span 4;">
             <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Action Timeline</h3>
             <canvas id="chartActions"></canvas>
           </div>
-          <div class="chart-card" style="grid-column: span 3;">
+          <div class="chart-card" style="grid-column: span 4;">
             <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Communication Source</h3>
             <canvas id="chartCommunication"></canvas>
           </div>
-          <div class="chart-card" style="grid-column: span 3;">
+          <div class="chart-card" style="grid-column: span 4;">
             <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Workload Estimate</h3>
             <canvas id="chartWorkload"></canvas>
           </div>
@@ -334,14 +341,6 @@ export class DashboardViewProvider {
         const container = document.getElementById('heroMetrics');
         if (!container) return;
 
-        // Debug logging
-        console.log('renderHeroMetrics - checking insights:', {
-          hasSummaryObject: !!insights.summary,
-          totalEmailsTopLevel: insights.totalEmails,
-          totalEmailsInSummary: insights.summary?.totalEmails,
-          allKeys: Object.keys(insights).slice(0, 20)
-        });
-
         // Extract values - check both top level and summary object
         const totalEmails = insights.totalEmails || insights.summary?.totalEmails || 0;
         const criticalCount = insights.criticalCount || insights.summary?.criticalCount || 0;
@@ -354,11 +353,6 @@ export class DashboardViewProvider {
         const avgPriorityScore = insights.avgPriorityScore || insights.summary?.avgPriorityScore;
         const timeWindowHours = insights.timeWindowHours || insights.summary?.timeWindowHours;
 
-        console.log('renderHeroMetrics - extracted values:', {
-          totalEmails, criticalCount, highPriority, mediumPriority, 
-          lowPriority, minimalCount, automatedCount, avgPriorityScore, timeWindowHours
-        });
-
         const timeWindow = timeWindowHours ? 
           (timeWindowHours < 1 ? (timeWindowHours * 60).toFixed(0) + ' min' :
            timeWindowHours < 24 ? timeWindowHours.toFixed(1) + ' hrs' :
@@ -367,38 +361,59 @@ export class DashboardViewProvider {
         const automationPercent = totalEmails ? 
           ((automatedCount || 0) / totalEmails * 100).toFixed(0) : 0;
 
+        const maxPriority = Math.max(criticalCount, highPriority, mediumPriority, lowPriority, minimalCount, 1);
+
         container.innerHTML = \`
           <div class="metric-card">
             <div class="metric-value">\${totalEmails}</div>
             <div class="metric-label">Total Emails</div>
           </div>
           <div class="metric-card critical">
-            <div class="metric-value">\${criticalCount}</div>
-            <div class="metric-label">Critical</div>
+            <div class="metric-label" style="margin-bottom:8px;">Critical</div>
+            <div class="mini-bar-chart">
+              <div class="mini-bar-fill critical" style="width: \${(criticalCount / maxPriority * 100).toFixed(0)}%;"></div>
+              <span class="mini-bar-value">\${criticalCount}</span>
+            </div>
           </div>
           <div class="metric-card high">
-            <div class="metric-value">\${highPriority}</div>
-            <div class="metric-label">High</div>
+            <div class="metric-label" style="margin-bottom:8px;">High</div>
+            <div class="mini-bar-chart">
+              <div class="mini-bar-fill high" style="width: \${(highPriority / maxPriority * 100).toFixed(0)}%;"></div>
+              <span class="mini-bar-value">\${highPriority}</span>
+            </div>
           </div>
           <div class="metric-card medium">
-            <div class="metric-value">\${mediumPriority}</div>
-            <div class="metric-label">Medium</div>
+            <div class="metric-label" style="margin-bottom:8px;">Medium</div>
+            <div class="mini-bar-chart">
+              <div class="mini-bar-fill medium" style="width: \${(mediumPriority / maxPriority * 100).toFixed(0)}%;"></div>
+              <span class="mini-bar-value">\${mediumPriority}</span>
+            </div>
           </div>
           <div class="metric-card low">
-            <div class="metric-value">\${lowPriority}</div>
-            <div class="metric-label">Low</div>
+            <div class="metric-label" style="margin-bottom:8px;">Low</div>
+            <div class="mini-bar-chart">
+              <div class="mini-bar-fill low" style="width: \${(lowPriority / maxPriority * 100).toFixed(0)}%;"></div>
+              <span class="mini-bar-value">\${lowPriority}</span>
+            </div>
           </div>
           <div class="metric-card minimal">
-            <div class="metric-value">\${minimalCount}</div>
-            <div class="metric-label">Minimal</div>
+            <div class="metric-label" style="margin-bottom:8px;">Minimal</div>
+            <div class="mini-bar-chart">
+              <div class="mini-bar-fill minimal" style="width: \${(minimalCount / maxPriority * 100).toFixed(0)}%;"></div>
+              <span class="mini-bar-value">\${minimalCount}</span>
+            </div>
           </div>
           <div class="metric-card accent">
-            <div class="metric-value">\${avgPriorityScore ? avgPriorityScore.toFixed(1) : 'N/A'}</div>
-            <div class="metric-label">Avg Score</div>
+            <div class="metric-label" style="margin-bottom:8px;">Avg Priority Score</div>
+            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Range: 1.0 (Min) - 5.0 (Max)</div>
+            <div class="priority-progress-bar">
+              <div class="priority-progress-fill" style="width: \${avgPriorityScore ? ((avgPriorityScore - 1) / 4 * 100).toFixed(0) : 0}%;"></div>
+            </div>
+            <div class="metric-value" style="font-size:20px;">\${avgPriorityScore ? avgPriorityScore.toFixed(1) : 'N/A'}</div>
           </div>
           <div class="metric-card success">
             <div class="metric-value">\${automationPercent}%</div>
-            <div class="metric-label">Automated</div>
+            <div class="metric-label" title="System-generated emails vs human-sent emails">Automated</div>
           </div>
           <div class="metric-card">
             <div class="metric-value">\${timeWindow}</div>
@@ -531,7 +546,9 @@ export class DashboardViewProvider {
           return;
         }
         
-        const cx = w/2, cy = h/2, r = Math.min(w,h)/2 - 10, inner = r*0.6;
+        // Adjusted to prevent overlap with legend
+        const legendWidth = 100;
+        const cx = (w - legendWidth)/2, cy = h/2, r = Math.min((w - legendWidth), h)/2 - 15, inner = r*0.6;
         let start = -Math.PI/2;
         
         series.forEach((val, i) => {
@@ -551,15 +568,28 @@ export class DashboardViewProvider {
         ctx.arc(cx,cy,inner,0,2*Math.PI);
         ctx.fill();
         
-        // Legend
-        const lh = 14;
+        // Legend positioned on right side to avoid overlap
+        const lh = 16;
+        const legendX = w - legendWidth + 10;
+        let visibleCount = 0;
         labels.forEach((lab,i)=>{
           if (series[i] === 0) return;
+          const y = 15 + visibleCount*(lh+6);
           ctx.fillStyle = colors[i];
-          ctx.fillRect(8, 8 + i*(lh+4), 10, 10);
+          ctx.fillRect(legendX, y, 10, 10);
           ctx.fillStyle = '#cfe1ff';
           ctx.font = '11px Segoe UI';
-          ctx.fillText(lab + ': ' + series[i], 22, 16 + i*(lh+4));
+          // Truncate long labels to prevent overflow
+          const maxLabelWidth = legendWidth - 25;
+          let displayLabel = lab;
+          if (ctx.measureText(displayLabel + ': ' + series[i]).width > maxLabelWidth) {
+            while (ctx.measureText(displayLabel + '...: ' + series[i]).width > maxLabelWidth && displayLabel.length > 3) {
+              displayLabel = displayLabel.substring(0, displayLabel.length - 1);
+            }
+            displayLabel += '...';
+          }
+          ctx.fillText(displayLabel + ': ' + series[i], legendX + 14, y + 9);
+          visibleCount++;
         });
       }
 
@@ -625,22 +655,8 @@ export class DashboardViewProvider {
       function renderCharts() {
         if (!insights) return;
         const summary = insights.summary || insights;
-        
-        // Priority Distribution Donut
-        const criticalCount = summary.criticalCount || insights.criticalCount || 0;
-        const highPriority = summary.highPriority || insights.highPriority || 0;
-        const mediumPriority = summary.mediumPriority || insights.mediumPriority || 0;
-        const lowPriority = summary.lowPriority || insights.lowPriority || 0;
-        const minimalCount = summary.minimalCount || insights.minimalCount || 0;
         const totalEmails = summary.totalEmails || insights.totalEmails || 0;
         
-        drawDonut(
-          document.getElementById('chartPriority'),
-          [criticalCount, highPriority, mediumPriority, lowPriority, minimalCount],
-          ['#ff3860', '#ffb020', '#b992ff', '#73d487', '#4a5568'],
-          ['Critical', 'High', 'Med', 'Low', 'Min']
-        );
-
         // Action Timeline Bars
         const ap = insights.actionPlan || {};
         const immediateCount = (ap.immediate || []).length;
@@ -827,25 +843,25 @@ export class DashboardViewProvider {
         }
         
         if (workload.focusAreas && workload.focusAreas.length > 0) {
-          html += '<div style="margin-top:16px;">';
-          html += '<h3>Focus Areas</h3>';
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<h3 style="margin:0 0 10px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Focus Areas</h3>';
           workload.focusAreas.forEach(area => {
-            html += \`<div class="insight-item" style="margin-bottom:6px;">\${escapeHtml(area)}</div>\`;
+            html += \`<div style="padding:8px; background:#0d1117; border-radius:6px; margin-bottom:6px; font-size:12px; color:var(--text);">\${escapeHtml(area)}</div>\`;
           });
           html += '</div>';
         }
         
         if (workload.peakActivity) {
-          html += '<div style="margin-top:16px;">';
-          html += '<h3>Peak Activity</h3>';
-          html += \`<p style="color:var(--muted); font-size:13px; margin:0;">\${escapeHtml(workload.peakActivity)}</p>\`;
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<h3 style="margin:0 0 8px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Peak Activity</h3>';
+          html += \`<p style="color:var(--text); font-size:12px; margin:0; line-height:1.5;">\${escapeHtml(workload.peakActivity)}</p>\`;
           html += '</div>';
         }
         
         if (workload.workloadTrend) {
-          html += '<div style="margin-top:16px;">';
-          html += '<h3>Trend</h3>';
-          html += \`<p style="color:var(--text); font-size:13px; margin:0;">\${escapeHtml(workload.workloadTrend)}</p>\`;
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<h3 style="margin:0 0 8px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Workload Trend</h3>';
+          html += \`<p style="color:var(--text); font-size:12px; margin:0; line-height:1.5;">\${escapeHtml(workload.workloadTrend)}</p>\`;
           html += '</div>';
         }
         
@@ -868,7 +884,7 @@ export class DashboardViewProvider {
         let html = '';
         
         if (hasTopSenders) {
-          html += '<h3>Top Senders</h3>';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Top Senders</h3>';
           patterns.topSenders.forEach(sender => {
             html += '<div class="sender-card">';
             html += '<div class="sender-header">';
@@ -889,7 +905,7 @@ export class DashboardViewProvider {
         
         if (patterns.communicationVolume) {
           html += '<div style="margin-top:16px;">';
-          html += '<h3>Communication Volume</h3>';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Communication Volume</h3>';
           html += '<div class="stat-row">';
           html += '<span class="stat-label">Automated</span>';
           html += \`<span class="stat-value">\${patterns.communicationVolume.automated || 0}</span>\`;
@@ -903,7 +919,7 @@ export class DashboardViewProvider {
         
         if (patterns.responseRequired) {
           html += '<div style="margin-top:16px;">';
-          html += '<h3>Response Timeline</h3>';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Response Timeline</h3>';
           html += '<div class="stat-row">';
           html += '<span class="stat-label">Urgent</span>';
           html += \`<span class="stat-value">\${patterns.responseRequired.urgent || 0}</span>\`;
@@ -955,7 +971,7 @@ export class DashboardViewProvider {
         
         if (threadAnalysis.requiresFollowup && threadAnalysis.requiresFollowup.length > 0) {
           html += '<div style="margin-top:16px;">';
-          html += '<h3>Requires Follow-up</h3>';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Requires Follow-up</h3>';
           threadAnalysis.requiresFollowup.forEach(thread => {
             html += '<div class="thread-item">';
             html += '<div class="thread-header">';

@@ -592,12 +592,14 @@ export class PromptTemplates {
         sections.push('');
 
         sections.push('### 3. Category Breakdown');
-        sections.push('- Group emails by their assigned category from analysis');
+        sections.push('- **CRITICAL COUNT MATCHING**: Group emails by their assigned category from analysis');
         sections.push('- Use ACTUAL categories found in the analysis (e.g., Action Required, Meeting, Information, Incident, Approval, Review, Update, etc.)');
         sections.push('- Do NOT create categories that don\'t exist in the analysis');
+        sections.push('- **EVERY EMAIL must appear in exactly ONE category** - total count across all categories MUST equal totalEmails');
         sections.push('- For each email: extract 7-word max headline that captures the essence');
         sections.push('- Include priority, sender, and timestamp for context');
         sections.push('- Sort by priority within each category');
+        sections.push('- **VERIFICATION**: After creating categoryBreakdown, count all emails across all categories and confirm it matches totalEmails');
         sections.push('');
 
         sections.push('### 4. Communication Patterns');
@@ -605,7 +607,11 @@ export class PromptTemplates {
         sections.push('  - Calculate actionable ratio: actionable emails / total emails from sender');
         sections.push('  - Note sender type: automated system, human colleague, executive, external');
         sections.push('  - Provide 1-sentence insight on why this sender matters');
-        sections.push('- **Volume Analysis**: Break down by automated vs. human, internal vs. external');
+        sections.push('- **Volume Analysis**: CRITICAL - Break down by automated vs. human, internal vs. external');
+        sections.push('  - **MUST MATCH ANALYSIS**: Count automated emails by checking senderRelationship="automated" in analysis');
+        sections.push('  - **MUST MATCH ANALYSIS**: Count human emails by checking senderRelationship!="automated" in analysis');
+        sections.push('  - Verify: automated + human MUST equal totalEmails');
+        sections.push('  - If you cannot determine from senderRelationship, check sender names for system indicators (e.g., "noreply@", "notifications@", "CI", "Build")');
         sections.push('- **Response Patterns**: How many emails need urgent vs. eventual vs. no response');
         sections.push('');
 
@@ -621,13 +627,15 @@ export class PromptTemplates {
         sections.push('');
 
         sections.push('### 6. Key Insights');
-        sections.push('Provide 4-6 specific, actionable insights based on ACTUAL patterns in the analysis. Use these templates as inspiration, but customize based on what you actually found:');
-        sections.push('- **Priority insight**: "🎯 [X] high-priority emails need attention: [specific details from actual emails]"');
-        sections.push('- **Volume insight**: "📊 [X]% of emails are from [actual sender/system name], mostly [actionable/informational]"');
-        sections.push('- **Risk insight**: "⚠️ [Specific risk from actual email]: [actual subject] requires [action] by [actual deadline]"');
-        sections.push('- **Opportunity insight**: "💡 [X] automated emails from [actual system] could be filtered/delegated to save [Y] minutes daily"');
-        sections.push('- **Pattern insight**: "🔍 [Actual thread name] has [X] emails - consider consolidating or creating rule"');
-        sections.push('- **Timing insight**: "⏰ [X] emails arrived [actual time period] - suggests [actual pattern/implication]"');
+        sections.push('Provide 4-6 specific, actionable insights based on ACTUAL patterns in the analysis.');
+        sections.push('**CONCISENESS REQUIREMENT**: Each insight must be **maximum 15 words**. Be direct and specific.');
+        sections.push('Use these templates as inspiration, but customize based on what you actually found:');
+        sections.push('- **Priority insight**: "🎯 [X] high-priority emails: [specific action/subject]" (15 words max)');
+        sections.push('- **Volume insight**: "📊 [X]% from [sender], mostly [type]" (15 words max)');
+        sections.push('- **Risk insight**: "⚠️ [Subject] requires [action] by [deadline]" (15 words max)');
+        sections.push('- **Opportunity insight**: "💡 Filter [X] [system] emails, save [Y] min daily" (15 words max)');
+        sections.push('- **Pattern insight**: "🔍 [Thread] has [X] emails, consider consolidating" (15 words max)');
+        sections.push('- **Timing insight**: "⏰ [X] emails [time period], suggests [pattern]" (15 words max)');
         sections.push('- Adapt or skip insights that don\'t apply to the actual data');
         sections.push('');
 
@@ -639,8 +647,8 @@ export class PromptTemplates {
         sections.push('- **Workflow**: Recommend schedule changes, focus time, or process improvements');
         sections.push('');
         sections.push('Each recommendation needs:');
-        sections.push('- Clear action-oriented title');
-        sections.push('- Detailed explanation of benefit');
+        sections.push('- Clear action-oriented title (max 8 words)');
+        sections.push('- **Concise description** (max 25 words) - be direct and specific');
         sections.push('- Impact assessment (high/medium/low)');
         sections.push('- Effort required (low/medium/high)');
         sections.push('');

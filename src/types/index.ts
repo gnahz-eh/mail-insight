@@ -197,6 +197,8 @@ export interface EmailInsights {
         communicationVolume?: {
             automated: number;
             human: number;
+            executiveLevel?: number;
+            externalStakeholders?: number;
         };
         responseRequired?: {
             urgent?: number;
@@ -252,6 +254,7 @@ export interface EmailInsights {
         emailCount: number;
         priority: string;
         relationship?: string;
+        actionRequired?: boolean;
         trend?: string;
         context?: string;
     }>;
