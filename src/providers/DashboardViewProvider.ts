@@ -198,13 +198,14 @@ export class DashboardViewProvider {
 
   <main>
     <section id="dashboard" class="section active">
-      <!-- Overview Section -->
-      <div id="heroMetrics" class="hero-metrics"></div>
-      
+      <!-- Telemetry Overview -->
       <div class="card" style="margin-bottom:24px; background:linear-gradient(135deg, #1a2332, #0f1621); border-color:#2a3850;">
         <h3>📈 Telemetry Overview</h3>
         <p id="keyStatistics" style="margin:0; color:var(--text); line-height:1.6;"></p>
       </div>
+
+      <!-- Hero Metrics -->
+      <div id="heroMetrics" class="hero-metrics"></div>
 
       <!-- Overview Charts -->
       <div class="grid" style="margin-bottom:24px;">
