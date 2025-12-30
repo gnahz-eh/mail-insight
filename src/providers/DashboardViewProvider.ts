@@ -198,89 +198,86 @@ export class DashboardViewProvider {
 
   <main>
     <section id="dashboard" class="section active">
-      <!-- Hero Metrics -->
+      <!-- Overview Section -->
       <div id="heroMetrics" class="hero-metrics"></div>
       
-      <!-- Key Statistics Banner -->
-      <div class="card" style="margin-bottom:16px; background:linear-gradient(135deg, #1a2332, #0f1621); border-color:#2a3850;">
+      <div class="card" style="margin-bottom:24px; background:linear-gradient(135deg, #1a2332, #0f1621); border-color:#2a3850;">
         <h3>📈 Telemetry Overview</h3>
         <p id="keyStatistics" style="margin:0; color:var(--text); line-height:1.6;"></p>
       </div>
 
-      <div class="grid">
-        <!-- Charts Row -->
-        <div class="charts" style="grid-column: span 12;">
-          <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Action Timeline</h3>
-            <canvas id="chartActions"></canvas>
-          </div>
-          <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Communication Source</h3>
-            <canvas id="chartCommunication"></canvas>
-          </div>
-          <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Workload Estimate</h3>
-            <canvas id="chartWorkload"></canvas>
-          </div>
+      <!-- Overview Charts -->
+      <div class="grid" style="margin-bottom:24px;">
+        <div class="card" style="grid-column: span 4;">
+          <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">⏱️ Action Timeline</h3>
+          <div id="actionTimelineChart"></div>
         </div>
 
-        <!-- Action Plan -->
-        <div class="card" style="grid-column: span 6;">
+        <div class="card" style="grid-column: span 4;">
+          <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">⏳ Workload Distribution</h3>
+          <div id="workloadChart"></div>
+        </div>
+
+        <div class="card" style="grid-column: span 4;">
+          <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">📡 Communication Source</h3>
+          <div id="communicationChart"></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- Action Plan Section -->
+        <div class="card" style="grid-column: span 12;">
           <h2>⚡ Action Plan</h2>
           <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Tasks organized by urgency with time estimates</p>
           <div id="actionPlanContent"></div>
         </div>
 
-        <!-- Workload Analysis -->
+        <!-- Workload & Productivity Section -->
         <div class="card" style="grid-column: span 6;">
           <h2>💼 Workload Analysis</h2>
           <div id="workloadAnalysisContent"></div>
         </div>
 
-        <!-- Communication Patterns -->
+        <div class="card" style="grid-column: span 6;">
+          <h2>📊 Productivity Metrics</h2>
+          <div id="productivityMetricsContent"></div>
+        </div>
+
+        <!-- Communication Intelligence Section -->
         <div class="card" style="grid-column: span 6;">
           <h2>📡 Communication Patterns</h2>
           <div id="communicationPatternsContent"></div>
         </div>
 
-        <!-- Thread Analysis -->
+        <div class="card" style="grid-column: span 6;">
+          <h2>👥 Notable Senders</h2>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Key correspondents and communication patterns</p>
+          <div id="notableSendersContent"></div>
+        </div>
+
+        <!-- Thread & Category Analysis Section -->
         <div class="card" style="grid-column: span 6;">
           <h2>🧵 Active Threads</h2>
           <div id="threadAnalysisContent"></div>
         </div>
 
-        <!-- Category Breakdown -->
-        <div class="card" style="grid-column: span 12;">
+        <div class="card" style="grid-column: span 6;">
           <h2>📂 Category Breakdown</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Emails organized by type - click to expand</p>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Emails organized by type</p>
           <div id="categoryBreakdownContent"></div>
         </div>
 
-        <!-- Key Insights -->
-        <div class="card" style="grid-column: span 12;">
+        <!-- Insights & Recommendations Section -->
+        <div class="card" style="grid-column: span 6;">
           <h2>🔍 Key Insights</h2>
           <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Data-driven observations from email analysis</p>
           <div id="keyInsightsContent"></div>
         </div>
 
-        <!-- Recommendations -->
-        <div class="card" style="grid-column: span 12;">
+        <div class="card" style="grid-column: span 6;">
           <h2>💡 Recommendations</h2>
           <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Actionable suggestions to improve workflow</p>
           <div id="recommendationsContent"></div>
-        </div>
-
-        <!-- Productivity Metrics -->
-        <div class="card" style="grid-column: span 12;">
-          <h2>📊 Productivity Metrics</h2>
-          <div id="productivityMetricsContent"></div>
-        </div>
-
-        <!-- Notable Senders -->
-        <div class="card" style="grid-column: span 12;">
-          <h2>👥 Notable Senders</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Key correspondents and communication patterns</p>
-          <div id="notableSendersContent"></div>
         </div>
       </div>
     </section>
@@ -661,41 +658,98 @@ export class DashboardViewProvider {
         const summary = insights.summary || insights;
         const totalEmails = summary.totalEmails || insights.totalEmails || 0;
         
-        // Action Timeline Bars
+        // Action Timeline - Horizontal Bars
         const ap = insights.actionPlan || {};
         const immediateCount = (ap.immediate || []).length;
         const shortTermCount = (ap.shortTerm || []).length;
         const longTermCount = (ap.longTerm || []).length;
+        const noActionCount = (ap.noAction || []).length;
         
-        drawBars(
-          document.getElementById('chartActions'),
-          [
-            { label: 'Now', value: immediateCount },
-            { label: 'Week', value: shortTermCount },
-            { label: 'Later', value: longTermCount }
-          ],
-          ['#ff5a5f', '#ffb020', '#4e9cff']
-        );
+        const timelineContainer = document.getElementById('actionTimelineChart');
+        if (timelineContainer) {
+          const maxCount = Math.max(immediateCount, shortTermCount, longTermCount, noActionCount, 1);
+          timelineContainer.innerHTML = \`
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:#ff5a5f; font-weight:600; min-width:70px;">IMMEDIATE</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#ff5a5f; width:\${(immediateCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${immediateCount}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:#ffb020; font-weight:600; min-width:70px;">SHORT TERM</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#ffb020; width:\${(shortTermCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${shortTermCount}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:#4e9cff; font-weight:600; min-width:70px;">LONG TERM</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#4e9cff; width:\${(longTermCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${longTermCount}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:#8fa0b6; font-weight:600; min-width:70px;">NO ACTION</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#5a6a7f; width:\${(noActionCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${noActionCount}</span>
+                </div>
+              </div>
+            </div>
+          \`;
+        }
 
-        // Communication Source Donut
+        // Workload Distribution
+        const workload = insights.workloadAnalysis || {};
+        const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = Math.round(totalMinutes % 60);
+        const timeText = hours > 0 ? hours + 'h ' + mins + 'm' : mins + 'm';
+        
+        const workloadContainer = document.getElementById('workloadChart');
+        if (workloadContainer) {
+          workloadContainer.innerHTML = \`
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px 0;">
+              <div style="font-size:42px; font-weight:700; color:#4e9cff; margin-bottom:8px;">\${timeText}</div>
+              <div style="font-size:13px; color:var(--muted);">Estimated Processing Time</div>
+            </div>
+          \`;
+        }
+
+        // Communication Source Distribution
         const commVol = insights.communicationPatterns?.communicationVolume || {};
         const automated = commVol.automated || summary.automatedCount || insights.automatedCount || 0;
         const human = commVol.human || summary.humanCount || insights.humanCount || 0;
+        const total = automated + human;
         
-        drawDonut(
-          document.getElementById('chartCommunication'),
-          [automated, human],
-          ['#7c4dff', '#4e9cff'],
-          ['Automated', 'Human']
-        );
-
-        // Workload Time Estimate
-        const workload = insights.workloadAnalysis || {};
-        const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
-        drawWorkloadTime(
-          document.getElementById('chartWorkload'),
-          totalMinutes
-        );
+        const commContainer = document.getElementById('communicationChart');
+        if (commContainer && total > 0) {
+          const automatedPercent = (automated / total * 100).toFixed(0);
+          const humanPercent = (human / total * 100).toFixed(0);
+          commContainer.innerHTML = \`
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:#7c4dff; font-weight:600; min-width:70px;">AUTOMATED</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#7c4dff; width:\${automatedPercent}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${automated} (\${automatedPercent}%)</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:#4e9cff; font-weight:600; min-width:70px;">HUMAN</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#4e9cff; width:\${humanPercent}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${human} (\${humanPercent}%)</span>
+                </div>
+              </div>
+            </div>
+          \`;
+        } else if (commContainer) {
+          commContainer.innerHTML = '<p style="color:var(--muted); font-style:italic; text-align:center; padding:20px 0;">No data available</p>';
+        }
       }
 
       function renderActionPlan() {
