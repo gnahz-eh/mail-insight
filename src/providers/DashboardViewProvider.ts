@@ -255,34 +255,24 @@ export class DashboardViewProvider {
 
       <!-- Overview Charts -->
       <div class="grid" style="margin-bottom:24px;">
-        <div class="card" style="grid-column: span 4;">
-          <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">⏱️ Action Timeline</h3>
-          <div id="actionTimelineChart"></div>
-        </div>
-
-        <div class="card" style="grid-column: span 4;">
+        <div class="card" style="grid-column: span 6;">
           <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">⏳ Workload Distribution</h3>
           <div id="workloadChart"></div>
         </div>
 
-        <div class="card" style="grid-column: span 4;">
+        <div class="card" style="grid-column: span 6;">
           <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">📡 Communication Source</h3>
           <div id="communicationChart"></div>
         </div>
-      </div>
 
-      <!-- Action Plan & Category Breakdown -->
-      <div class="grid" style="margin-bottom:24px;">
-        <!-- Action Plan Section -->
-        <div class="card" style="grid-column: span 6; padding: 16px;">
-          <h3 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 600;">⚡ Action Plan</h3>
-          <p style="color:var(--muted); font-size:12px; margin:0 0 12px;">Tasks organized by urgency</p>
+        <!-- Action Plan & Category Breakdown - Compact Side by Side -->
+        <div class="card" style="grid-column: span 3; padding: 10px;">
+          <h3 style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">⚡ Action Plan</h3>
           <div id="actionPlanContent"></div>
         </div>
 
-        <div class="card" style="grid-column: span 6; padding: 16px;">
-          <h3 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 600;">📂 Category Breakdown</h3>
-          <p style="color:var(--muted); font-size:12px; margin:0 0 12px;">Emails by type</p>
+        <div class="card" style="grid-column: span 3; padding: 10px;">
+          <h3 style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">📂 Category Breakdown</h3>
           <div id="categoryBreakdownContent"></div>
         </div>
       </div>
@@ -714,49 +704,6 @@ export class DashboardViewProvider {
         const totalEmails = summary.totalEmails || insights.totalEmails || 0;
         
         // Action Timeline - Horizontal Bars
-        const ap = insights.actionPlan || {};
-        const immediateCount = (ap.immediate || []).length;
-        const shortTermCount = (ap.shortTerm || []).length;
-        const longTermCount = (ap.longTerm || []).length;
-        const noActionCount = (ap.noAction || []).length;
-        
-        const timelineContainer = document.getElementById('actionTimelineChart');
-        if (timelineContainer) {
-          const maxCount = Math.max(immediateCount, shortTermCount, longTermCount, noActionCount, 1);
-          timelineContainer.innerHTML = \`
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:var(--danger); font-weight:600; min-width:70px;">IMMEDIATE</span>
-                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:var(--danger); width:\${(immediateCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
-                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${immediateCount}</span>
-                </div>
-              </div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:var(--warning); font-weight:600; min-width:70px;">SHORT TERM</span>
-                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:var(--warning); width:\${(shortTermCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
-                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${shortTermCount}</span>
-                </div>
-              </div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:var(--accent); font-weight:600; min-width:70px;">LONG TERM</span>
-                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:var(--accent); width:\${(longTermCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
-                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${longTermCount}</span>
-                </div>
-              </div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:var(--muted); font-weight:600; min-width:70px;">NO ACTION</span>
-                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:var(--vscode-input-background); width:\${(noActionCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
-                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${noActionCount}</span>
-                </div>
-              </div>
-            </div>
-          \`;
-        }
-
         // Workload Distribution
         const workload = insights.workloadAnalysis || {};
         const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
