@@ -64,6 +64,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 case 'testConnection':
                     await this.testConnection(data.accessToken);
                     break;
+                case 'clearFilterRequest':
+                    // User clicked clear filter button in sidebar - clear the filter
+                    this.clearFilter();
+                    break;
             }
         });
 
@@ -374,6 +378,36 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     public showError(error: string) {
         if (this._view) {
             this._view.webview.postMessage({ command: 'showError', error });
+        }
+    }
+
+    public filterByActionPlan(category: string, emailIds: string[]) {
+        if (this._view) {
+            this._view.webview.postMessage({ 
+                command: 'filterEmails', 
+                filterType: 'actionPlan',
+                category: category,
+                emailIds: emailIds 
+            });
+        }
+    }
+
+    public filterByCategory(category: string, emailIds: string[]) {
+        if (this._view) {
+            this._view.webview.postMessage({ 
+                command: 'filterEmails', 
+                filterType: 'category',
+                category: category,
+                emailIds: emailIds 
+            });
+        }
+    }
+
+    public clearFilter() {
+        if (this._view) {
+            this._view.webview.postMessage({ 
+                command: 'clearFilter'
+            });
         }
     }
 
@@ -1085,6 +1119,14 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 let hasShownAnalyzedList = false;  // Track if analyzed list has been displayed
                 let hasShownAnyEmailList = false;  // Track if any email list has been displayed
                 let isRestoringFromState = false;  // Track if we're restoring from saved state
+                
+                // Filter state
+                let currentFilterEmailIds = null;  // Array of email IDs to show when filtered
+                let currentFilterType = null;  // 'actionPlan' or 'category'
+                let currentFilterCategory = null;  // Name of the filter category
+                let allEmailsCache = null;  // Cache of all emails for restoring after filter clear
+                let allEmailsHasAnalysis = false;  // Cache the hasAnalysis state
+                let allEmailsSubjectGroups = [];  // Cache the subjectGroups
 
                 window.addEventListener('message', event => {
                     const message = event.data;
@@ -1122,6 +1164,16 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             break;
                         case 'settingsSaved':
                             // Settings saved, will auto-navigate to welcome
+                            break;
+                        case 'filterEmails':
+                            filterEmailList(message.filterType, message.category, message.emailIds);
+                            break;
+                        case 'clearFilter':
+                            clearEmailFilter();
+                            break;
+                        case 'requestClearFilter':
+                            // User clicked clear filter button - send message to provider to trigger clearFilter
+                            vscode.postMessage({ command: 'clearFilterRequest' });
                             break;
                     }
                 });
@@ -2009,6 +2061,110 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     if (content && chevron) {
                         content.classList.toggle('collapsed');
                         chevron.classList.toggle('collapsed');
+                    }
+                }
+                
+                function filterEmailList(filterType, category, emailIds) {
+                    console.log('Filtering emails:', { filterType, category, emailIdsCount: emailIds.length });
+                    
+                    // Store filter state
+                    currentFilterEmailIds = emailIds;
+                    currentFilterType = filterType;
+                    currentFilterCategory = category;
+                    
+                    // Get the email list container
+                    const emailListDiv = document.querySelector('.email-list');
+                    if (!emailListDiv) {
+                        console.warn('No email list found to filter');
+                        return;
+                    }
+                    
+                    // Hide emails not in the filter
+                    const allEmailItems = emailListDiv.querySelectorAll('.email-item');
+                    let visibleCount = 0;
+                    
+                    allEmailItems.forEach(item => {
+                        const emailId = item.getAttribute('data-email-id');
+                        if (emailIds.includes(emailId)) {
+                            item.style.display = '';
+                            visibleCount++;
+                        } else {
+                            item.style.display = 'none';
+                        }
+                    });
+                    
+                    // Handle empty groups - hide groups with no visible emails
+                    const allGroups = emailListDiv.querySelectorAll('.priority-group, .standalone-email');
+                    allGroups.forEach(group => {
+                        const visibleEmails = group.querySelectorAll('.email-item:not([style*="display: none"])');
+                        if (visibleEmails.length === 0) {
+                            group.style.display = 'none';
+                        } else {
+                            group.style.display = '';
+                        }
+                    });
+                    
+                    // Show filter indicator
+                    showFilterIndicator(filterType, category, visibleCount);
+                }
+                
+                function clearEmailFilter() {
+                    console.log('Clearing email filter');
+                    
+                    // Clear filter state
+                    currentFilterEmailIds = null;
+                    currentFilterType = null;
+                    currentFilterCategory = null;
+                    
+                    // Get the email list container
+                    const emailListDiv = document.querySelector('.email-list');
+                    if (!emailListDiv) {
+                        console.warn('No email list found');
+                        return;
+                    }
+                    
+                    // Show all emails
+                    const allEmailItems = emailListDiv.querySelectorAll('.email-item');
+                    allEmailItems.forEach(item => {
+                        item.style.display = '';
+                    });
+                    
+                    // Show all groups
+                    const allGroups = emailListDiv.querySelectorAll('.priority-group, .standalone-email');
+                    allGroups.forEach(group => {
+                        group.style.display = '';
+                    });
+                    
+                    // Hide filter indicator
+                    hideFilterIndicator();
+                }
+                
+                function showFilterIndicator(filterType, category, count) {
+                    // Remove existing indicator if any
+                    hideFilterIndicator();
+                    
+                    // Create new indicator
+                    const emailListDiv = document.querySelector('.email-list');
+                    if (!emailListDiv) return;
+                    
+                    const indicator = document.createElement('div');
+                    indicator.id = 'filterIndicator';
+                    indicator.style.cssText = 'padding: 12px; background-color: var(--vscode-inputValidation-infoBorder); color: var(--vscode-input-foreground); border-radius: 4px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;';
+                    
+                    const filterTypeLabel = filterType === 'actionPlan' ? 'Action Plan' : 'Category';
+                    indicator.innerHTML = \`
+                        <span>📌 Filtered by \${filterTypeLabel}: <strong>\${escapeHtml(category)}</strong> (\${count} email\${count !== 1 ? 's' : ''})</span>
+                        <button onclick="vscode.postMessage({ command: 'requestClearFilter' })" style="background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; padding: 4px 12px; border-radius: 3px; cursor: pointer; font-size: 12px;">Clear Filter</button>
+                    \`;
+                    
+                    // Insert at the top of the email list
+                    emailListDiv.insertBefore(indicator, emailListDiv.firstChild);
+                }
+                
+                function hideFilterIndicator() {
+                    const indicator = document.getElementById('filterIndicator');
+                    if (indicator) {
+                        indicator.remove();
                     }
                 }
                 

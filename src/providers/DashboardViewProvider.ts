@@ -1,10 +1,16 @@
 import * as vscode from 'vscode';
 import { Email, EmailInsights, EmailAnalysisResult } from '../types';
+import { SidebarViewProvider } from './sidebarViewProvider';
 
 export class DashboardViewProvider {
     private panel: vscode.WebviewPanel | undefined;
+    private sidebarProvider: SidebarViewProvider | undefined;
 
     constructor(private readonly extensionUri: vscode.Uri) {}
+
+    public setSidebarProvider(provider: SidebarViewProvider) {
+        this.sidebarProvider = provider;
+    }
 
     public show(insights: EmailInsights, emails: Email[]) {
         if (this.panel) {
@@ -55,6 +61,21 @@ export class DashboardViewProvider {
                 switch (message.command) {
                     case 'openEmail':
                         vscode.window.showInformationMessage(`Open email: ${message.emailId}`);
+                        break;
+                    case 'filterByActionPlan':
+                        if (this.sidebarProvider) {
+                            this.sidebarProvider.filterByActionPlan(message.category, message.emailIds);
+                        }
+                        break;
+                    case 'filterByCategory':
+                        if (this.sidebarProvider) {
+                            this.sidebarProvider.filterByCategory(message.category, message.emailIds);
+                        }
+                        break;
+                    case 'clearFilter':
+                        if (this.sidebarProvider) {
+                            this.sidebarProvider.clearFilter();
+                        }
                         break;
                 }
             },
@@ -157,6 +178,10 @@ export class DashboardViewProvider {
     .badge.medium { background:var(--medium); color:var(--vscode-editor-background); }
     .badge.low { background:var(--low); color:var(--vscode-editor-background); }
     .badge.minimal { background:var(--minimal); color:var(--text); }
+    .action-category-btn { display:flex; align-items:center; gap:16px; width:100%; padding:16px; background:var(--vscode-input-background); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.2s; }
+    .action-category-btn:hover { background:var(--hover); border-color:var(--accent); transform:translateX(4px); }
+    .category-breakdown-btn { display:flex; align-items:center; gap:12px; width:100%; padding:12px; background:var(--vscode-input-background); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.2s; margin-bottom:8px; }
+    .category-breakdown-btn:hover { background:var(--hover); border-color:var(--accent); }
     .badge.impact-high { background:var(--danger); color:white; }
     .badge.impact-medium { background:var(--warning); color:var(--vscode-editor-background); }
     .badge.impact-low { background:var(--vscode-input-background); color:var(--text); }
@@ -266,15 +291,10 @@ export class DashboardViewProvider {
         </div>
 
         <!-- Communication Intelligence Section -->
-        <div class="card" style="grid-column: span 6;">
-          <h2>📡 Communication Patterns</h2>
-          <div id="communicationPatternsContent"></div>
-        </div>
-
-        <div class="card" style="grid-column: span 6;">
-          <h2>👥 Notable Senders</h2>
+        <div class="card" style="grid-column: span 12;">
+          <h2>📡 Communication Intelligence</h2>
           <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Key correspondents and communication patterns</p>
-          <div id="notableSendersContent"></div>
+          <div id="communicationIntelligenceContent"></div>
         </div>
 
         <!-- Thread & Category Analysis Section -->
@@ -331,6 +351,17 @@ export class DashboardViewProvider {
         }, 250);
       });
 
+      // Add click handler to clear filters when clicking outside action buttons
+      document.addEventListener('click', (event) => {
+        const target = event.target;
+        // Check if click is on action/category button or within one
+        const isFilterButton = target.closest('.action-category-btn') || target.closest('.category-breakdown-btn');
+        if (!isFilterButton) {
+          // Click was outside filter buttons, clear the filter
+          vscode.postMessage({ command: 'clearFilter' });
+        }
+      });
+
       function renderDashboard() {
         if (!insights) return;
         renderHeroMetrics();
@@ -338,13 +369,12 @@ export class DashboardViewProvider {
         renderCharts();
         renderActionPlan();
         renderWorkloadAnalysis();
-        renderCommunicationPatterns();
+        renderCommunicationIntelligence();
         renderThreadAnalysis();
         renderCategoryBreakdown();
         renderKeyInsights();
         renderRecommendations();
         renderProductivityMetrics();
-        renderNotableSenders();
       }
 
       function escapeHtml(text) {
@@ -784,23 +814,40 @@ export class DashboardViewProvider {
           return;
         }
         
-        let html = '';
+        let html = '<div style="display:grid; gap:12px;">';
         
         if (ap.immediate && ap.immediate.length > 0) {
-          html += renderActionCategory('immediate', '🔴', 'Immediate', ap.immediate, true);
+          html += renderActionCategoryButton('immediate', '🔴', 'Immediate', ap.immediate);
         }
         if (ap.shortTerm && ap.shortTerm.length > 0) {
-          html += renderActionCategory('shortTerm', '🟡', 'Short Term', ap.shortTerm, false);
+          html += renderActionCategoryButton('shortTerm', '🟡', 'Short Term', ap.shortTerm);
         }
         if (ap.longTerm && ap.longTerm.length > 0) {
-          html += renderActionCategory('longTerm', '🔵', 'Long Term', ap.longTerm, false);
+          html += renderActionCategoryButton('longTerm', '🔵', 'Long Term', ap.longTerm);
         }
         if (ap.noAction && ap.noAction.length > 0) {
-          html += renderActionCategory('noAction', '📋', 'No Action Required', ap.noAction, false);
+          html += renderActionCategoryButton('noAction', '📋', 'No Action Required', ap.noAction);
         }
         
+        html += '</div>';
         container.innerHTML = html;
         attachActionPlanHandlers();
+      }
+
+      function renderActionCategoryButton(id, icon, title, items) {
+        const emailIds = items.map(item => {
+          return typeof item === 'object' && item !== null ? item.emailId : '';
+        }).filter(id => id);
+        
+        let html = \`<button class="action-category-btn" data-category="\${id}" data-email-ids='\${JSON.stringify(emailIds)}'>\`;
+        html += \`<span style="font-size:24px;">\${icon}</span>\`;
+        html += \`<div style="flex:1; text-align:left;">\`;
+        html += \`<div style="font-weight:600; font-size:14px; color:var(--text); margin-bottom:2px;">\${title}</div>\`;
+        html += \`<div style="font-size:12px; color:var(--muted);">\${items.length} email\${items.length !== 1 ? 's' : ''}</div>\`;
+        html += \`</div>\`;
+        html += \`<span style="font-size:18px; color:var(--muted);">→</span>\`;
+        html += \`</button>\`;
+        return html;
       }
 
       function renderActionCategory(id, icon, title, items, expanded) {
@@ -848,6 +895,20 @@ export class DashboardViewProvider {
       }
 
       function attachActionPlanHandlers() {
+        // New button-based interaction
+        document.querySelectorAll('.action-category-btn').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const category = this.getAttribute('data-category');
+            const emailIds = JSON.parse(this.getAttribute('data-email-ids') || '[]');
+            vscode.postMessage({ 
+              command: 'filterByActionPlan', 
+              category: category,
+              emailIds: emailIds
+            });
+          });
+        });
+        
+        // Keep old handlers for backward compatibility (if old style exists)
         document.querySelectorAll('.action-category-header').forEach(header => {
           header.addEventListener('click', function() {
             const category = this.getAttribute('data-category');
@@ -953,77 +1014,115 @@ export class DashboardViewProvider {
         container.innerHTML = html;
       }
 
-      function renderCommunicationPatterns() {
-        const container = document.getElementById('communicationPatternsContent');
+      function renderCommunicationIntelligence() {
+        const container = document.getElementById('communicationIntelligenceContent');
         if (!container) return;
         
         const patterns = insights.communicationPatterns || {};
+        const notableSenders = insights.notableSenders || [];
         const hasTopSenders = patterns.topSenders && patterns.topSenders.length > 0;
+        const hasNotableSenders = notableSenders.length > 0;
         const hasResponseRequired = patterns.responseRequired && Object.keys(patterns.responseRequired).length > 0;
         
-        if (!hasTopSenders && !hasResponseRequired) {
+        if (!hasTopSenders && !hasNotableSenders && !hasResponseRequired) {
           container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing communication patterns...</p>';
           return;
         }
         
-        let html = '';
+        let html = '<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">';
         
-        if (hasTopSenders) {
-          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Top Senders</h3>';
-          patterns.topSenders.forEach(sender => {
-            html += '<div class="sender-card">';
-            html += '<div class="sender-header">';
-            html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
-            html += \`<div class="sender-count">\${sender.emailCount}</div>\`;
-            html += '</div>';
-            html += '<div class="sender-meta">';
-            html += \`<span class="badge \${sender.avgPriority}">\${sender.avgPriority}</span>\`;
-            html += \`<span class="badge">\${sender.type}</span>\`;
-            html += \`<span style="font-size:11px; color:var(--muted);">Action: \${(sender.actionableRatio * 100).toFixed(0)}%</span>\`;
-            html += '</div>';
-            if (sender.insight) {
-              html += \`<div class="sender-insight">\${escapeHtml(sender.insight)}</div>\`;
-            }
-            html += '</div>';
-          });
-        }
-        
-        if (patterns.communicationVolume) {
-          html += '<div style="margin-top:16px;">';
-          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Communication Volume</h3>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">Automated</span>';
-          html += \`<span class="stat-value">\${patterns.communicationVolume.automated || 0}</span>\`;
-          html += '</div>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">Human</span>';
-          html += \`<span class="stat-value">\${patterns.communicationVolume.human || 0}</span>\`;
-          html += '</div>';
-          html += '</div>';
-        }
-        
-        if (patterns.responseRequired) {
-          html += '<div style="margin-top:16px;">';
-          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Response Timeline</h3>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">Urgent</span>';
-          html += \`<span class="stat-value">\${patterns.responseRequired.urgent || 0}</span>\`;
-          html += '</div>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">Same Day</span>';
-          html += \`<span class="stat-value">\${patterns.responseRequired.sameDay || 0}</span>\`;
-          html += '</div>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">This Week</span>';
-          html += \`<span class="stat-value">\${patterns.responseRequired.thisWeek || 0}</span>\`;
-          html += '</div>';
-          html += '<div class="stat-row">';
-          html += '<span class="stat-label">No Response</span>';
-          html += \`<span class="stat-value">\${patterns.responseRequired.noResponse || 0}</span>\`;
-          html += '</div>';
+        // Notable Senders Section
+        if (hasNotableSenders || hasTopSenders) {
+          html += '<div>';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Key Correspondents</h3>';
+          
+          // Combine notable senders and top senders (prioritize notableSenders if both exist)
+          if (hasNotableSenders) {
+            notableSenders.forEach(sender => {
+              html += '<div class="sender-card">';
+              html += '<div class="sender-header">';
+              html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
+              html += \`<div class="sender-count">\${sender.emailCount || 0}</div>\`;
+              html += '</div>';
+              html += '<div class="sender-meta">';
+              if (sender.priority) {
+                html += \`<span class="badge \${sender.priority}">\${sender.priority}</span>\`;
+              }
+              if (sender.relationship) {
+                html += \`<span class="badge">\${sender.relationship}</span>\`;
+              }
+              html += '</div>';
+              if (sender.trend) {
+                html += \`<div style="font-size:12px; color:var(--muted); margin-top:4px;">Trend: \${escapeHtml(sender.trend)}</div>\`;
+              }
+              if (sender.context) {
+                html += \`<div class="sender-insight">\${escapeHtml(sender.context)}</div>\`;
+              }
+              html += '</div>';
+            });
+          } else if (hasTopSenders) {
+            patterns.topSenders.forEach(sender => {
+              html += '<div class="sender-card">';
+              html += '<div class="sender-header">';
+              html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
+              html += \`<div class="sender-count">\${sender.emailCount}</div>\`;
+              html += '</div>';
+              html += '<div class="sender-meta">';
+              html += \`<span class="badge \${sender.avgPriority}">\${sender.avgPriority}</span>\`;
+              html += \`<span class="badge">\${sender.type}</span>\`;
+              html += \`<span style="font-size:11px; color:var(--muted);">Action: \${(sender.actionableRatio * 100).toFixed(0)}%</span>\`;
+              html += '</div>';
+              if (sender.insight) {
+                html += \`<div class="sender-insight">\${escapeHtml(sender.insight)}</div>\`;
+              }
+              html += '</div>';
+            });
+          }
           html += '</div>';
         }
         
+        // Communication Volume & Response Timeline Section
+        if (patterns.communicationVolume || hasResponseRequired) {
+          html += '<div>';
+          
+          if (patterns.communicationVolume) {
+            html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Communication Volume</h3>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">Automated</span>';
+            html += \`<span class="stat-value">\${patterns.communicationVolume.automated || 0}</span>\`;
+            html += '</div>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">Human</span>';
+            html += \`<span class="stat-value">\${patterns.communicationVolume.human || 0}</span>\`;
+            html += '</div>';
+          }
+          
+          if (hasResponseRequired) {
+            html += '<div style="margin-top:16px;">';
+            html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Response Timeline</h3>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">Urgent</span>';
+            html += \`<span class="stat-value">\${patterns.responseRequired.urgent || 0}</span>\`;
+            html += '</div>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">Same Day</span>';
+            html += \`<span class="stat-value">\${patterns.responseRequired.sameDay || 0}</span>\`;
+            html += '</div>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">This Week</span>';
+            html += \`<span class="stat-value">\${patterns.responseRequired.thisWeek || 0}</span>\`;
+            html += '</div>';
+            html += '<div class="stat-row">';
+            html += '<span class="stat-label">No Response</span>';
+            html += \`<span class="stat-value">\${patterns.responseRequired.noResponse || 0}</span>\`;
+            html += '</div>';
+            html += '</div>';
+          }
+          
+          html += '</div>';
+        }
+        
+        html += '</div>';
         container.innerHTML = html;
       }
 
@@ -1083,46 +1182,42 @@ export class DashboardViewProvider {
           return;
         }
         
-        let html = '';
+        let html = '<div style="display:grid; gap:8px;">';
         Object.keys(categoryBreakdown).forEach((category, catIndex) => {
           const items = categoryBreakdown[category];
           
           if (Array.isArray(items) && items.length > 0) {
-            html += '<div class="action-category">';
-            html += \`<div class="action-category-header" data-category="cat\${catIndex}">\`;
-            html += '<span class="action-category-icon">📋</span>';
-            html += \`<span class="action-category-title">\${escapeHtml(category)} (\${items.length})</span>\`;
-            html += '<span class="action-category-toggle">▼</span>';
-            html += '</div>';
-            html += \`<div id="action-cat\${catIndex}" class="action-category-list" style="display:none;">\`;
-            
-            items.forEach((item, idx) => {
-              html += \`<div class="action-email-item" data-email-id="\${escapeHtml(item.emailId)}" style="cursor:pointer;">\`;
-              html += '<div class="action-email-subject">';
-              html += \`<span style="color:var(--accent); font-weight:600;">\${idx + 1}.</span> \`;
-              html += escapeHtml(item.title);
-              if (item.priority) {
-                html += \` <span class="badge \${item.priority}">\${item.priority}</span>\`;
-              }
-              html += '</div>';
-              if (item.sender || item.timestamp) {
-                html += '<div class="action-email-meta">';
-                if (item.sender) html += \`<span>👤 \${escapeHtml(item.sender)}</span>\`;
-                if (item.timestamp) html += \`<span>🕐 \${escapeHtml(item.timestamp)}</span>\`;
-                html += '</div>';
-              }
-              html += '</div>';
-            });
-            
-            html += '</div></div>';
+            const emailIds = items.map(item => item.emailId).filter(id => id);
+            html += \`<button class="category-breakdown-btn" data-category="\${escapeHtml(category)}" data-email-ids='\${JSON.stringify(emailIds)}'>\`;
+            html += '<span style="font-size:20px;">📋</span>';
+            html += \`<div style="flex:1; text-align:left;">\`;
+            html += \`<div style="font-weight:600; font-size:13px; color:var(--text);">\${escapeHtml(category)}</div>\`;
+            html += \`<div style="font-size:11px; color:var(--muted);">\${items.length} email\${items.length !== 1 ? 's' : ''}</div>\`;
+            html += \`</div>\`;
+            html += \`<span style="font-size:16px; color:var(--muted);">→</span>\`;
+            html += \`</button>\`;
           }
         });
+        html += '</div>';
         
         container.innerHTML = html;
         attachCategoryHandlers();
       }
 
       function attachCategoryHandlers() {
+        document.querySelectorAll('.category-breakdown-btn').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const category = this.getAttribute('data-category');
+            const emailIds = JSON.parse(this.getAttribute('data-email-ids') || '[]');
+            vscode.postMessage({ 
+              command: 'filterByCategory', 
+              category: category,
+              emailIds: emailIds
+            });
+          });
+        });
+        
+        // Keep old handlers for backward compatibility
         document.querySelectorAll('#categoryBreakdownContent .action-category-header').forEach(header => {
           header.addEventListener('click', function() {
             const catAttr = this.getAttribute('data-category');
@@ -1254,43 +1349,6 @@ export class DashboardViewProvider {
         container.innerHTML = html;
       }
 
-      function renderNotableSenders() {
-        const container = document.getElementById('notableSendersContent');
-        if (!container) return;
-        
-        const notableSenders = insights.notableSenders || [];
-        
-        if (notableSenders.length === 0) {
-          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No notable senders identified.</p>';
-          return;
-        }
-        
-        let html = '';
-        notableSenders.forEach(sender => {
-          html += '<div class="sender-card">';
-          html += '<div class="sender-header">';
-          html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
-          html += \`<div class="sender-count">\${sender.emailCount || 0}</div>\`;
-          html += '</div>';
-          html += '<div class="sender-meta">';
-          if (sender.priority) {
-            html += \`<span class="badge \${sender.priority}">\${sender.priority}</span>\`;
-          }
-          if (sender.relationship) {
-            html += \`<span class="badge">\${sender.relationship}</span>\`;
-          }
-          html += '</div>';
-          if (sender.trend) {
-            html += \`<div style="font-size:12px; color:var(--muted); margin-top:4px;">Trend: \${escapeHtml(sender.trend)}</div>\`;
-          }
-          if (sender.context) {
-            html += \`<div class="sender-insight">\${escapeHtml(sender.context)}</div>\`;
-          }
-          html += '</div>';
-        });
-        
-        container.innerHTML = html;
-      }
     })();
   </script>
 </body>
