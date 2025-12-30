@@ -88,25 +88,46 @@ export class DashboardViewProvider {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Email Insights Dashboard</title>
   <style>
-    :root { --bg:#0f1218; --card:#171c24; --muted:#8fa0b6; --text:#e9eef7; --accent:#4e9cff; --accent-2:#7c4dff; --success:#3ecf8e; --warning:#ffb020; --danger:#ff5a5f; --chip:#223047; --critical:#ff0000; --high:#ff6600; --medium:#ffd700; --low:#7cb342; --minimal:#64b5f6; }
+    :root {
+      /* VS Code theme colors */
+      --bg: var(--vscode-editor-background);
+      --card: var(--vscode-sideBar-background);
+      --muted: var(--vscode-descriptionForeground);
+      --text: var(--vscode-editor-foreground);
+      --accent: var(--vscode-textLink-foreground);
+      --accent-2: var(--vscode-button-background);
+      --success: #3ecf8e;
+      --warning: #ffb020;
+      --danger: #ff5a5f;
+      --chip: var(--vscode-input-background);
+      /* Priority colors - keep consistent for data visualization */
+      --critical: #ff0000;
+      --high: #ff6600;
+      --medium: #ffd700;
+      --low: #7cb342;
+      --minimal: #64b5f6;
+      /* Derived colors with fallbacks */
+      --border: var(--vscode-panel-border);
+      --hover: var(--vscode-list-hoverBackground);
+    }
     * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: linear-gradient(180deg, #0b0e14, var(--bg)); color: var(--text); }
-    header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid #1f2530; position:sticky; top:0; background: rgba(15,18,24,0.9); backdrop-filter: blur(6px); z-index:10; }
+    body { margin:0; font-family: var(--vscode-font-family), system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); font-size: var(--vscode-font-size); }
+    header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--border); position:sticky; top:0; background: var(--vscode-editor-background); backdrop-filter: blur(6px); z-index:10; }
     .brand { display:flex; align-items:center; gap:12px; }
     .logo { width:36px; height:36px; border-radius:10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display:flex; align-items:center; justify-content:center; font-weight:700; color:white; box-shadow:0 6px 20px rgba(78,156,255,.3); }
-    .title { font-size:18px; font-weight:700; }
+    .title { font-size:18px; font-weight:700; color: var(--text); }
     .subtitle { font-size:12px; color:var(--muted); }
     nav.tabs { display:flex; gap:6px; }
-    .tab-btn { background:transparent; color:var(--muted); border:1px solid #2a3240; padding:8px 12px; border-radius:10px; cursor:pointer; }
-    .tab-btn.active { color:var(--text); border-color:var(--accent); background:#152033; }
+    .tab-btn { background:transparent; color:var(--muted); border:1px solid var(--border); padding:8px 12px; border-radius:10px; cursor:pointer; }
+    .tab-btn.active { color:var(--text); border-color:var(--accent); background:var(--vscode-list-activeSelectionBackground); }
     main { padding:20px; max-width:1400px; margin:0 auto; }
     .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
-    .card { background:var(--card); border:1px solid #212938; border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
-    .card h2 { margin:0 0 12px; font-size:18px; font-weight:600; text-transform:uppercase; letter-spacing:0.8px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:0 4px 12px rgba(0,0,0,.1); }
+    .card h2 { margin:0 0 12px; font-size:18px; font-weight:600; text-transform:uppercase; letter-spacing:0.8px; color: var(--text); }
     .card h3 { margin:0 0 8px; font-size:14px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
     .hero-metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:16px; }
-    .metric-card { background:#1a2332; border:1px solid #2a3850; border-radius:10px; padding:12px; text-align:center; }
-    .metric-value { font-size:28px; font-weight:700; margin-bottom:4px; }
+    .metric-card { background:var(--vscode-input-background); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+    .metric-value { font-size:28px; font-weight:700; margin-bottom:4px; color: var(--text); }
     .metric-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
     .metric-card.critical .metric-value { color:var(--critical); }
     .metric-card.high .metric-value { color:var(--high); }
@@ -116,62 +137,62 @@ export class DashboardViewProvider {
     .metric-card.accent .metric-value { color:var(--accent); }
     .metric-card.success .metric-value { color:var(--success); }
     .charts { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
-    .chart-card { background:#121722; border:1px solid #1e2634; border-radius:12px; padding:12px; }
+    .chart-card { background:var(--vscode-input-background); border:1px solid var(--border); border-radius:12px; padding:12px; }
     canvas { width:100%; height:200px; }
     .section { display:none; }
     .section.active { display:block; }
-    .btn { background:#2a3850; color:var(--text); border:1px solid #3a4860; padding:6px 12px; border-radius:8px; cursor:pointer; font-size:13px; }
-    .btn:hover { background:#3a4860; }
-    .btn.primary { background:var(--accent); color:white; border-color:var(--accent); }
+    .btn { background:var(--vscode-button-secondaryBackground); color:var(--vscode-button-secondaryForeground); border:1px solid var(--border); padding:6px 12px; border-radius:8px; cursor:pointer; font-size:13px; }
+    .btn:hover { background:var(--vscode-button-secondaryHoverBackground); }
+    .btn.primary { background:var(--accent); color:var(--vscode-button-foreground); border-color:var(--accent); }
     .btn.small { padding:4px 8px; font-size:11px; }
-    .stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #1e2634; }
+    .stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); }
     .stat-row:last-child { border-bottom:none; }
     .stat-label { color:var(--muted); font-size:13px; }
     .stat-value { font-weight:600; color:var(--text); }
-    .progress-bar { width:100%; height:6px; background:#1a2332; border-radius:3px; overflow:hidden; margin-top:4px; }
+    .progress-bar { width:100%; height:6px; background:var(--vscode-input-background); border-radius:3px; overflow:hidden; margin-top:4px; }
     .progress-fill { height:100%; background:var(--accent); transition:width 0.3s; }
     .badge { display:inline-block; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; }
     .badge.critical { background:var(--critical); color:white; }
-    .badge.high { background:var(--high); color:#000; }
-    .badge.medium { background:var(--medium); color:#000; }
-    .badge.low { background:var(--low); color:#000; }
+    .badge.high { background:var(--high); color:var(--vscode-editor-background); }
+    .badge.medium { background:var(--medium); color:var(--vscode-editor-background); }
+    .badge.low { background:var(--low); color:var(--vscode-editor-background); }
     .badge.minimal { background:var(--minimal); color:var(--text); }
-    .badge.impact-high { background:#ff3860; color:white; }
-    .badge.impact-medium { background:#ffb020; color:#000; }
-    .badge.impact-low { background:#4a5568; color:var(--text); }
-    .badge.effort-low { background:#3ecf8e; color:#000; }
-    .badge.effort-medium { background:#ffb020; color:#000; }
-    .badge.effort-high { background:#ff5a5f; color:white; }
-    .suggestion-item { padding:12px; border-left:3px solid var(--accent); background:#121824; border-radius:8px; margin-bottom:12px; }
-    .suggestion-item.insight { border-left-color:#7c4dff; }
-    .suggestion-item.action { border-left-color:#4e9cff; }
-    .suggestion-item.recommendation { border-left-color:#3ecf8e; }
+    .badge.impact-high { background:var(--danger); color:white; }
+    .badge.impact-medium { background:var(--warning); color:var(--vscode-editor-background); }
+    .badge.impact-low { background:var(--vscode-input-background); color:var(--text); }
+    .badge.effort-low { background:var(--success); color:var(--vscode-editor-background); }
+    .badge.effort-medium { background:var(--warning); color:var(--vscode-editor-background); }
+    .badge.effort-high { background:var(--danger); color:white; }
+    .suggestion-item { padding:12px; border-left:3px solid var(--accent); background:var(--vscode-input-background); border-radius:8px; margin-bottom:12px; }
+    .suggestion-item.insight { border-left-color:var(--accent-2); }
+    .suggestion-item.action { border-left-color:var(--accent); }
+    .suggestion-item.recommendation { border-left-color:var(--success); }
     .suggestion-item .rule-title { font-weight:600; margin-bottom:6px; color:var(--accent); display:flex; align-items:center; gap:8px; }
     .suggestion-item .rule-desc { color:var(--muted); font-size:13px; line-height:1.5; }
     .suggestion-item .rule-impact { margin-top:6px; font-size:12px; color:var(--success); }
     .action-category { margin-bottom:12px; }
-    .action-category-header { display:flex; align-items:center; gap:10px; padding:12px; background:#1a2332; border-radius:8px; cursor:pointer; transition:background 0.2s; }
-    .action-category-header:hover { background:#1e2838; }
+    .action-category-header { display:flex; align-items:center; gap:10px; padding:12px; background:var(--vscode-input-background); border-radius:8px; cursor:pointer; transition:background 0.2s; }
+    .action-category-header:hover { background:var(--hover); }
     .action-category-icon { font-size:18px; }
     .action-category-title { flex:1; font-weight:600; color:var(--text); }
     .action-category-toggle { color:var(--muted); font-size:12px; }
     .action-category-list { margin-top:8px; padding-left:12px; }
-    .action-email-item { padding:10px; background:#0d1117; border-left:3px solid var(--accent); border-radius:6px; margin-bottom:8px; }
+    .action-email-item { padding:10px; background:var(--vscode-editor-background); border-left:3px solid var(--accent); border-radius:6px; margin-bottom:8px; }
     .action-email-subject { font-weight:500; color:var(--text); margin-bottom:4px; }
     .action-email-meta { font-size:11px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap; margin-top:4px; }
     .action-email-sender { font-size:12px; color:var(--muted); }
-    .sender-card { background:#1a2332; border-radius:8px; padding:12px; margin-bottom:10px; }
+    .sender-card { background:var(--vscode-input-background); border-radius:8px; padding:12px; margin-bottom:10px; }
     .sender-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
     .sender-name { font-weight:600; color:var(--text); font-size:14px; }
     .sender-count { color:var(--accent); font-weight:700; }
     .sender-meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
     .sender-insight { font-size:12px; color:var(--muted); line-height:1.4; }
-    .thread-item { background:#1a2332; border-radius:8px; padding:12px; margin-bottom:10px; border-left:3px solid var(--accent); }
+    .thread-item { background:var(--vscode-input-background); border-radius:8px; padding:12px; margin-bottom:10px; border-left:3px solid var(--accent); }
     .thread-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
     .thread-title { font-weight:600; color:var(--text); }
-    .thread-status { font-size:12px; padding:4px 8px; background:#0d1117; border-radius:6px; color:var(--muted); }
-    .insight-item { padding:10px 12px; background:#1a2332; border-radius:8px; margin-bottom:8px; font-size:13px; line-height:1.6; border-left:2px solid var(--accent); }
-    .mini-bar-chart { position:relative; height:24px; background:#0d1117; border-radius:4px; overflow:hidden; }
+    .thread-status { font-size:12px; padding:4px 8px; background:var(--vscode-editor-background); border-radius:6px; color:var(--muted); }
+    .insight-item { padding:10px 12px; background:var(--vscode-input-background); border-radius:8px; margin-bottom:8px; font-size:13px; line-height:1.6; border-left:2px solid var(--accent); }
+    .mini-bar-chart { position:relative; height:24px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; }
     .mini-bar-fill { height:100%; float:left; transition:width 0.3s; }
     .mini-bar-fill.critical { background:var(--critical); }
     .mini-bar-fill.high { background:var(--high); }
@@ -179,7 +200,7 @@ export class DashboardViewProvider {
     .mini-bar-fill.low { background:var(--low); }
     .mini-bar-fill.minimal { background:var(--minimal); }
     .mini-bar-value { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-weight:700; font-size:14px; color:var(--text); }
-    .priority-progress-bar { width:100%; height:8px; background:#0d1117; border-radius:4px; overflow:hidden; margin:6px 0; }
+    .priority-progress-bar { width:100%; height:8px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; margin:6px 0; }
     .priority-progress-fill { height:100%; background:linear-gradient(90deg, var(--low), var(--medium), var(--high), var(--critical)); transition:width 0.3s; }
     .metric-label[title] { cursor:help; border-bottom:1px dotted var(--muted); }
   </style>
@@ -199,7 +220,7 @@ export class DashboardViewProvider {
   <main>
     <section id="dashboard" class="section active">
       <!-- Telemetry Overview -->
-      <div class="card" style="margin-bottom:24px; background:linear-gradient(135deg, #1a2332, #0f1621); border-color:#2a3850;">
+      <div class="card" style="margin-bottom:24px; background:var(--vscode-sideBar-background); border:1px solid var(--border);">
         <h3>📈 Telemetry Overview</h3>
         <p id="keyStatistics" style="margin:0; color:var(--text); line-height:1.6;"></p>
       </div>
@@ -369,36 +390,36 @@ export class DashboardViewProvider {
             <div style="display:flex; flex-direction:column; gap:6px;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--critical); font-weight:600; min-width:60px;">CRITICAL</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#ff0000; width:\${(criticalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--critical); width:\${(criticalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${criticalCount}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--high); font-weight:600; min-width:60px;">HIGH</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#ff6600; width:\${(highPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--high); width:\${(highPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${highPriority}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--medium); font-weight:600; min-width:60px;">MEDIUM</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#ffd700; width:\${(mediumPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--medium); width:\${(mediumPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${mediumPriority}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--low); font-weight:600; min-width:60px;">LOW</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#7cb342; width:\${(lowPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--low); width:\${(lowPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${lowPriority}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; color:var(--minimal); font-weight:600; min-width:60px;">MINIMAL</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#64b5f6; width:\${(minimalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--minimal); width:\${(minimalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${minimalCount}</span>
                 </div>
               </div>
@@ -672,30 +693,30 @@ export class DashboardViewProvider {
           timelineContainer.innerHTML = \`
             <div style="display:flex; flex-direction:column; gap:8px;">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:#ff5a5f; font-weight:600; min-width:70px;">IMMEDIATE</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#ff5a5f; width:\${(immediateCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <span style="font-size:11px; color:var(--danger); font-weight:600; min-width:70px;">IMMEDIATE</span>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--danger); width:\${(immediateCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${immediateCount}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:#ffb020; font-weight:600; min-width:70px;">SHORT TERM</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#ffb020; width:\${(shortTermCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <span style="font-size:11px; color:var(--warning); font-weight:600; min-width:70px;">SHORT TERM</span>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--warning); width:\${(shortTermCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${shortTermCount}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:#4e9cff; font-weight:600; min-width:70px;">LONG TERM</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#4e9cff; width:\${(longTermCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <span style="font-size:11px; color:var(--accent); font-weight:600; min-width:70px;">LONG TERM</span>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--accent); width:\${(longTermCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${longTermCount}</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:#8fa0b6; font-weight:600; min-width:70px;">NO ACTION</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#5a6a7f; width:\${(noActionCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                <span style="font-size:11px; color:var(--muted); font-weight:600; min-width:70px;">NO ACTION</span>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--vscode-input-background); width:\${(noActionCount / maxCount * 100).toFixed(0)}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${noActionCount}</span>
                 </div>
               </div>
@@ -714,7 +735,7 @@ export class DashboardViewProvider {
         if (workloadContainer) {
           workloadContainer.innerHTML = \`
             <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px 0;">
-              <div style="font-size:42px; font-weight:700; color:#4e9cff; margin-bottom:8px;">\${timeText}</div>
+              <div style="font-size:42px; font-weight:700; color:var(--accent); margin-bottom:8px;">\${timeText}</div>
               <div style="font-size:13px; color:var(--muted);">Estimated Processing Time</div>
             </div>
           \`;
@@ -733,16 +754,16 @@ export class DashboardViewProvider {
           commContainer.innerHTML = \`
             <div style="display:flex; flex-direction:column; gap:12px;">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:#7c4dff; font-weight:600; min-width:70px;">AUTOMATED</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#7c4dff; width:\${automatedPercent}%; transition:width 0.3s;"></div>
+                <span style="font-size:11px; color:var(--accent-2); font-weight:600; min-width:70px;">AUTOMATED</span>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--accent-2); width:\${automatedPercent}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${automated} (\${automatedPercent}%)</span>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:#4e9cff; font-weight:600; min-width:70px;">HUMAN</span>
-                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
-                  <div style="height:100%; background:#4e9cff; width:\${humanPercent}%; transition:width 0.3s;"></div>
+                <span style="font-size:11px; color:var(--accent); font-weight:600; min-width:70px;">HUMAN</span>
+                <div style="flex:1; height:20px; background:var(--vscode-editor-background); border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:var(--accent); width:\${humanPercent}%; transition:width 0.3s;"></div>
                   <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${human} (\${humanPercent}%)</span>
                 </div>
               </div>
@@ -907,16 +928,16 @@ export class DashboardViewProvider {
         }
         
         if (workload.focusAreas && workload.focusAreas.length > 0) {
-          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">';
           html += '<h3 style="margin:0 0 10px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Focus Areas</h3>';
           workload.focusAreas.forEach(area => {
-            html += \`<div style="padding:8px; background:#0d1117; border-radius:6px; margin-bottom:6px; font-size:12px; color:var(--text);">\${escapeHtml(area)}</div>\`;
+            html += \`<div style="padding:8px; background:var(--vscode-editor-background); border-radius:6px; margin-bottom:6px; font-size:12px; color:var(--text);">\${escapeHtml(area)}</div>\`;
           });
           html += '</div>';
         }
         
         if (workload.peakActivity) {
-          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">';
           html += '<h3 style="margin:0 0 8px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Peak Activity</h3>';
           html += \`<p style="color:var(--text); font-size:12px; margin:0; line-height:1.5;">\${escapeHtml(workload.peakActivity)}</p>\`;
           html += '</div>';
