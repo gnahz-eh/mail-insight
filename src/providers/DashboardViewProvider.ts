@@ -88,7 +88,7 @@ export class DashboardViewProvider {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Email Insights Dashboard</title>
   <style>
-    :root { --bg:#0f1218; --card:#171c24; --muted:#8fa0b6; --text:#e9eef7; --accent:#4e9cff; --accent-2:#7c4dff; --success:#3ecf8e; --warning:#ffb020; --danger:#ff5a5f; --chip:#223047; --critical:#ff3860; --high:#ffb020; --medium:#b992ff; --low:#73d487; --minimal:#4a5568; }
+    :root { --bg:#0f1218; --card:#171c24; --muted:#8fa0b6; --text:#e9eef7; --accent:#4e9cff; --accent-2:#7c4dff; --success:#3ecf8e; --warning:#ffb020; --danger:#ff5a5f; --chip:#223047; --critical:#ff0000; --high:#ff6600; --medium:#ffd700; --low:#7cb342; --minimal:#64b5f6; }
     * { box-sizing: border-box; }
     body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: linear-gradient(180deg, #0b0e14, var(--bg)); color: var(--text); }
     header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid #1f2530; position:sticky; top:0; background: rgba(15,18,24,0.9); backdrop-filter: blur(6px); z-index:10; }
@@ -102,7 +102,7 @@ export class DashboardViewProvider {
     main { padding:20px; max-width:1400px; margin:0 auto; }
     .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
     .card { background:var(--card); border:1px solid #212938; border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
-    .card h2 { margin:0 0 12px; font-size:18px; font-weight:600; }
+    .card h2 { margin:0 0 12px; font-size:18px; font-weight:600; text-transform:uppercase; letter-spacing:0.8px; }
     .card h3 { margin:0 0 8px; font-size:14px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
     .hero-metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:16px; }
     .metric-card { background:#1a2332; border:1px solid #2a3850; border-radius:10px; padding:12px; text-align:center; }
@@ -193,9 +193,7 @@ export class DashboardViewProvider {
         <div class="subtitle" id="headerSubtitle">Analysis Dashboard</div>
       </div>
     </div>
-    <nav class="tabs">
-      <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
-    </nav>
+
   </header>
 
   <main>
@@ -368,39 +366,44 @@ export class DashboardViewProvider {
             <div class="metric-value">\${totalEmails}</div>
             <div class="metric-label">Total Emails</div>
           </div>
-          <div class="metric-card critical">
-            <div class="metric-label" style="margin-bottom:8px;">Critical</div>
-            <div class="mini-bar-chart">
-              <div class="mini-bar-fill critical" style="width: \${(criticalCount / maxPriority * 100).toFixed(0)}%;"></div>
-              <span class="mini-bar-value">\${criticalCount}</span>
-            </div>
-          </div>
-          <div class="metric-card high">
-            <div class="metric-label" style="margin-bottom:8px;">High</div>
-            <div class="mini-bar-chart">
-              <div class="mini-bar-fill high" style="width: \${(highPriority / maxPriority * 100).toFixed(0)}%;"></div>
-              <span class="mini-bar-value">\${highPriority}</span>
-            </div>
-          </div>
-          <div class="metric-card medium">
-            <div class="metric-label" style="margin-bottom:8px;">Medium</div>
-            <div class="mini-bar-chart">
-              <div class="mini-bar-fill medium" style="width: \${(mediumPriority / maxPriority * 100).toFixed(0)}%;"></div>
-              <span class="mini-bar-value">\${mediumPriority}</span>
-            </div>
-          </div>
-          <div class="metric-card low">
-            <div class="metric-label" style="margin-bottom:8px;">Low</div>
-            <div class="mini-bar-chart">
-              <div class="mini-bar-fill low" style="width: \${(lowPriority / maxPriority * 100).toFixed(0)}%;"></div>
-              <span class="mini-bar-value">\${lowPriority}</span>
-            </div>
-          </div>
-          <div class="metric-card minimal">
-            <div class="metric-label" style="margin-bottom:8px;">Minimal</div>
-            <div class="mini-bar-chart">
-              <div class="mini-bar-fill minimal" style="width: \${(minimalCount / maxPriority * 100).toFixed(0)}%;"></div>
-              <span class="mini-bar-value">\${minimalCount}</span>
+          <div class="metric-card" style="grid-column: span 2;">
+            <div class="metric-label" style="margin-bottom:12px; text-align:center;">Priority Distribution</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--critical); font-weight:600; min-width:60px;">CRITICAL</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#ff0000; width:\${(criticalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${criticalCount}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--high); font-weight:600; min-width:60px;">HIGH</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#ff6600; width:\${(highPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${highPriority}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--medium); font-weight:600; min-width:60px;">MEDIUM</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#ffd700; width:\${(mediumPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${mediumPriority}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--low); font-weight:600; min-width:60px;">LOW</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#7cb342; width:\${(lowPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${lowPriority}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--minimal); font-weight:600; min-width:60px;">MINIMAL</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#64b5f6; width:\${(minimalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${minimalCount}</span>
+                </div>
+              </div>
             </div>
           </div>
           <div class="metric-card accent">
@@ -413,7 +416,8 @@ export class DashboardViewProvider {
           </div>
           <div class="metric-card success">
             <div class="metric-value">\${automationPercent}%</div>
-            <div class="metric-label" title="System-generated emails vs human-sent emails">Automated</div>
+            <div class="metric-label">Automated</div>
+            <div style="font-size:10px; color:var(--muted); margin-top:2px;">System vs Human</div>
           </div>
           <div class="metric-card">
             <div class="metric-value">\${timeWindow}</div>
@@ -699,7 +703,7 @@ export class DashboardViewProvider {
         if (!container) return;
         
         const ap = insights.actionPlan;
-        if (!ap || (!ap.immediate?.length && !ap.shortTerm?.length && !ap.longTerm?.length)) {
+        if (!ap || (!ap.immediate?.length && !ap.shortTerm?.length && !ap.longTerm?.length && !ap.noAction?.length)) {
           container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No action items identified.</p>';
           return;
         }
@@ -714,6 +718,9 @@ export class DashboardViewProvider {
         }
         if (ap.longTerm && ap.longTerm.length > 0) {
           html += renderActionCategory('longTerm', '🔵', 'Long Term', ap.longTerm, false);
+        }
+        if (ap.noAction && ap.noAction.length > 0) {
+          html += renderActionCategory('noAction', '📋', 'No Action Required', ap.noAction, false);
         }
         
         container.innerHTML = html;
@@ -737,6 +744,7 @@ export class DashboardViewProvider {
           const estimatedMinutes = isObject ? item.estimatedMinutes : null;
           const deadline = isObject ? item.deadline : '';
           const sender = isObject ? item.sender : '';
+          const reason = isObject ? item.reason : '';
           
           html += \`<div class="action-email-item" \${emailId ? \`data-email-id="\${escapeHtml(emailId)}" style="cursor:pointer;"\` : ''}>\`;
           html += \`<div class="action-email-subject">\`;
@@ -747,11 +755,12 @@ export class DashboardViewProvider {
           }
           html += '</div>';
           
-          if (estimatedMinutes || deadline || sender) {
+          if (estimatedMinutes || deadline || sender || reason) {
             html += '<div class="action-email-meta">';
             if (estimatedMinutes) html += \`<span>⏱️ \${estimatedMinutes} min</span>\`;
             if (deadline) html += \`<span>📅 \${deadline}</span>\`;
             if (sender) html += \`<span>👤 \${escapeHtml(sender)}</span>\`;
+            if (reason) html += \`<span>ℹ️ \${escapeHtml(reason)}</span>\`;
             html += '</div>';
           }
           

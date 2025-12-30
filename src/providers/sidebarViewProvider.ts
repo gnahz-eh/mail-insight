@@ -533,22 +533,24 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     color: var(--vscode-textLink-foreground);
                 }
                 .priority-critical {
-                    color: #cc0000;
+                    color: #ff0000;
                     font-weight: bold;
                 }
                 .priority-high {
-                    color: #f85149;
+                    color: #ff6600;
                     font-weight: bold;
                 }
                 .priority-medium {
-                    color: #d29922;
+                    color: #ffd700;
                     font-weight: bold;
                 }
                 .priority-low {
-                    color: #8b949e;
+                    color: #7cb342;
+                    font-weight: bold;
                 }
                 .priority-minimal {
-                    color: #6e7681;
+                    color: #64b5f6;
+                    font-weight: bold;
                 }
             </style>
         </head>

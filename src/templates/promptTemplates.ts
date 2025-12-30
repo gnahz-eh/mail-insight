@@ -425,7 +425,7 @@ export class PromptTemplates {
         sections.push('    "humanCount": <number: count of human-sent emails>,');
         sections.push('    "avgPriorityScore": <number: average priority score 1.0-5.0>,');
         sections.push('    "timeWindowHours": <number: time span of emails in hours>,');
-        sections.push('    "keyStatistics": "<string: brief 2-3 sentence overview highlighting the most important patterns>"');
+        sections.push('    "keyStatistics": "<string: 2-3 sentences with SPECIFIC data from analysis - must include actual counts, percentages, or trends. Example: \"12 high-priority emails (60% from manager), 5 require same-day response, 8 automated notifications. Peak activity at 9-11 AM with 15 emails. 3 active threads need follow-up.\" AVOID generic statements like \"emails analyzed\" without specifics>"');
         sections.push('  },');
         sections.push('  ');
         sections.push('  "actionPlan": {');
@@ -460,6 +460,16 @@ export class PromptTemplates {
         sections.push('        "deadline": "<string: next month|when needed|no specific deadline>",');
         sections.push('        "sender": "<string: actual sender name from email>",');
         sections.push('        "category": "<string: category assigned in analysis>"');
+        sections.push('      }');
+        sections.push('    ],');
+        sections.push('    "noAction": [');
+        sections.push('      {');
+        sections.push('        "title": "<string: informational email summary, 7-10 words max>",');
+        sections.push('        "emailId": "<string: exact email ID from analysis results>",');
+        sections.push('        "priority": "<string: low|minimal>",');
+        sections.push('        "sender": "<string: actual sender name from email>",');
+        sections.push('        "category": "<string: category assigned in analysis>",');
+        sections.push('        "reason": "<string: why no action needed, e.g., FYI|informational|automated notification>"');
         sections.push('      }');
         sections.push('    ]');
         sections.push('  },');
@@ -589,6 +599,11 @@ export class PromptTemplates {
         sections.push('- **Long Term**: Priority 1-3 (low/medium), review when convenient');
         sections.push('  - Include informational items, future references');
         sections.push('  - Mark items that can be archived or delegated');
+        sections.push('- **No Action**: Priority 1-2 (low/minimal), no action required');
+        sections.push('  - Include FYI emails, informational updates, automated notifications');
+        sections.push('  - Emails that are purely for awareness without any follow-up needed');
+        sections.push('  - Specify reason why no action is needed (FYI, informational, automated)');
+        sections.push('- **CRITICAL**: immediate + shortTerm + longTerm + noAction MUST equal totalEmails');
         sections.push('');
 
         sections.push('### 3. Category Breakdown');

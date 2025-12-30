@@ -175,6 +175,14 @@ export interface EmailInsights {
             sender?: string;
             category?: string;
         }>;
+        noAction?: Array<{
+            title: string;
+            emailId?: string;
+            priority?: string;
+            sender?: string;
+            category?: string;
+            reason?: string;
+        }>;
     };
     
     categoryBreakdown?: Record<string, Array<{
