@@ -88,34 +88,65 @@ export class DashboardViewProvider {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Email Insights Dashboard</title>
   <style>
-    :root { --bg:#0f1218; --card:#171c24; --muted:#8fa0b6; --text:#e9eef7; --accent:#4e9cff; --accent-2:#7c4dff; --success:#3ecf8e; --warning:#ffb020; --danger:#ff5a5f; --chip:#223047; }
+    :root { --bg:#0f1218; --card:#171c24; --muted:#8fa0b6; --text:#e9eef7; --accent:#4e9cff; --accent-2:#7c4dff; --success:#3ecf8e; --warning:#ffb020; --danger:#ff5a5f; --chip:#223047; --critical:#ff0000; --high:#ff6600; --medium:#ffd700; --low:#7cb342; --minimal:#64b5f6; }
     * { box-sizing: border-box; }
     body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: linear-gradient(180deg, #0b0e14, var(--bg)); color: var(--text); }
     header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid #1f2530; position:sticky; top:0; background: rgba(15,18,24,0.9); backdrop-filter: blur(6px); z-index:10; }
     .brand { display:flex; align-items:center; gap:12px; }
     .logo { width:36px; height:36px; border-radius:10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display:flex; align-items:center; justify-content:center; font-weight:700; color:white; box-shadow:0 6px 20px rgba(78,156,255,.3); }
     .title { font-size:18px; font-weight:700; }
+    .subtitle { font-size:12px; color:var(--muted); }
     nav.tabs { display:flex; gap:6px; }
     .tab-btn { background:transparent; color:var(--muted); border:1px solid #2a3240; padding:8px 12px; border-radius:10px; cursor:pointer; }
     .tab-btn.active { color:var(--text); border-color:var(--accent); background:#152033; }
-    main { padding:20px; max-width:1200px; margin:0 auto; }
+    main { padding:20px; max-width:1400px; margin:0 auto; }
     .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
     .card { background:var(--card); border:1px solid #212938; border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
-    .card h2 { margin:0 0 12px; font-size:18px; }
+    .card h2 { margin:0 0 12px; font-size:18px; font-weight:600; text-transform:uppercase; letter-spacing:0.8px; }
+    .card h3 { margin:0 0 8px; font-size:14px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+    .hero-metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:16px; }
+    .metric-card { background:#1a2332; border:1px solid #2a3850; border-radius:10px; padding:12px; text-align:center; }
+    .metric-value { font-size:28px; font-weight:700; margin-bottom:4px; }
+    .metric-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+    .metric-card.critical .metric-value { color:var(--critical); }
+    .metric-card.high .metric-value { color:var(--high); }
+    .metric-card.medium .metric-value { color:var(--medium); }
+    .metric-card.low .metric-value { color:var(--low); }
+    .metric-card.minimal .metric-value { color:var(--minimal); }
+    .metric-card.accent .metric-value { color:var(--accent); }
+    .metric-card.success .metric-value { color:var(--success); }
     .charts { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
     .chart-card { background:#121722; border:1px solid #1e2634; border-radius:12px; padding:12px; }
-    canvas { width:100%; height:220px; }
+    canvas { width:100%; height:200px; }
     .section { display:none; }
     .section.active { display:block; }
     .btn { background:#2a3850; color:var(--text); border:1px solid #3a4860; padding:6px 12px; border-radius:8px; cursor:pointer; font-size:13px; }
     .btn:hover { background:#3a4860; }
     .btn.primary { background:var(--accent); color:white; border-color:var(--accent); }
     .btn.small { padding:4px 8px; font-size:11px; }
+    .stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #1e2634; }
+    .stat-row:last-child { border-bottom:none; }
+    .stat-label { color:var(--muted); font-size:13px; }
+    .stat-value { font-weight:600; color:var(--text); }
+    .progress-bar { width:100%; height:6px; background:#1a2332; border-radius:3px; overflow:hidden; margin-top:4px; }
+    .progress-fill { height:100%; background:var(--accent); transition:width 0.3s; }
+    .badge { display:inline-block; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; }
+    .badge.critical { background:var(--critical); color:white; }
+    .badge.high { background:var(--high); color:#000; }
+    .badge.medium { background:var(--medium); color:#000; }
+    .badge.low { background:var(--low); color:#000; }
+    .badge.minimal { background:var(--minimal); color:var(--text); }
+    .badge.impact-high { background:#ff3860; color:white; }
+    .badge.impact-medium { background:#ffb020; color:#000; }
+    .badge.impact-low { background:#4a5568; color:var(--text); }
+    .badge.effort-low { background:#3ecf8e; color:#000; }
+    .badge.effort-medium { background:#ffb020; color:#000; }
+    .badge.effort-high { background:#ff5a5f; color:white; }
     .suggestion-item { padding:12px; border-left:3px solid var(--accent); background:#121824; border-radius:8px; margin-bottom:12px; }
     .suggestion-item.insight { border-left-color:#7c4dff; }
     .suggestion-item.action { border-left-color:#4e9cff; }
+    .suggestion-item.recommendation { border-left-color:#3ecf8e; }
     .suggestion-item .rule-title { font-weight:600; margin-bottom:6px; color:var(--accent); display:flex; align-items:center; gap:8px; }
-    .suggestion-item .rule-title .badge { font-size:10px; padding:2px 6px; border-radius:4px; background:#2a3850; color:#8fa0b6; text-transform:uppercase; }
     .suggestion-item .rule-desc { color:var(--muted); font-size:13px; line-height:1.5; }
     .suggestion-item .rule-impact { margin-top:6px; font-size:12px; color:var(--success); }
     .action-category { margin-bottom:12px; }
@@ -127,61 +158,129 @@ export class DashboardViewProvider {
     .action-category-list { margin-top:8px; padding-left:12px; }
     .action-email-item { padding:10px; background:#0d1117; border-left:3px solid var(--accent); border-radius:6px; margin-bottom:8px; }
     .action-email-subject { font-weight:500; color:var(--text); margin-bottom:4px; }
+    .action-email-meta { font-size:11px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap; margin-top:4px; }
     .action-email-sender { font-size:12px; color:var(--muted); }
+    .sender-card { background:#1a2332; border-radius:8px; padding:12px; margin-bottom:10px; }
+    .sender-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+    .sender-name { font-weight:600; color:var(--text); font-size:14px; }
+    .sender-count { color:var(--accent); font-weight:700; }
+    .sender-meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+    .sender-insight { font-size:12px; color:var(--muted); line-height:1.4; }
+    .thread-item { background:#1a2332; border-radius:8px; padding:12px; margin-bottom:10px; border-left:3px solid var(--accent); }
+    .thread-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .thread-title { font-weight:600; color:var(--text); }
+    .thread-status { font-size:12px; padding:4px 8px; background:#0d1117; border-radius:6px; color:var(--muted); }
+    .insight-item { padding:10px 12px; background:#1a2332; border-radius:8px; margin-bottom:8px; font-size:13px; line-height:1.6; border-left:2px solid var(--accent); }
+    .mini-bar-chart { position:relative; height:24px; background:#0d1117; border-radius:4px; overflow:hidden; }
+    .mini-bar-fill { height:100%; float:left; transition:width 0.3s; }
+    .mini-bar-fill.critical { background:var(--critical); }
+    .mini-bar-fill.high { background:var(--high); }
+    .mini-bar-fill.medium { background:var(--medium); }
+    .mini-bar-fill.low { background:var(--low); }
+    .mini-bar-fill.minimal { background:var(--minimal); }
+    .mini-bar-value { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-weight:700; font-size:14px; color:var(--text); }
+    .priority-progress-bar { width:100%; height:8px; background:#0d1117; border-radius:4px; overflow:hidden; margin:6px 0; }
+    .priority-progress-fill { height:100%; background:linear-gradient(90deg, var(--low), var(--medium), var(--high), var(--critical)); transition:width 0.3s; }
+    .metric-label[title] { cursor:help; border-bottom:1px dotted var(--muted); }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="logo">EI</div>
+      <div class="logo">📊</div>
       <div>
-        <div class="title">Email Insights Dashboard</div>
-        <div style="color:var(--muted); font-size:12px;">Analysis Summary</div>
+        <div class="title">Email Intelligence Telemetry</div>
+        <div class="subtitle" id="headerSubtitle">Analysis Dashboard</div>
       </div>
     </div>
-    <nav class="tabs">
-      <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
-    </nav>
+
   </header>
 
   <main>
     <section id="dashboard" class="section active">
+      <!-- Hero Metrics -->
+      <div id="heroMetrics" class="hero-metrics"></div>
+      
+      <!-- Key Statistics Banner -->
+      <div class="card" style="margin-bottom:16px; background:linear-gradient(135deg, #1a2332, #0f1621); border-color:#2a3850;">
+        <h3>📈 Telemetry Overview</h3>
+        <p id="keyStatistics" style="margin:0; color:var(--text); line-height:1.6;"></p>
+      </div>
+
       <div class="grid">
         <!-- Charts Row -->
         <div class="charts" style="grid-column: span 12;">
           <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px;">Severity Distribution</h3>
-            <canvas id="chartImportance"></canvas>
-          </div>
-          <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px;">Actions Needed</h3>
+            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Action Timeline</h3>
             <canvas id="chartActions"></canvas>
           </div>
           <div class="chart-card" style="grid-column: span 4;">
-            <h3 style="margin:0 0 8px;">Processing Time Estimate</h3>
-            <canvas id="chartProcessing"></canvas>
+            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Communication Source</h3>
+            <canvas id="chartCommunication"></canvas>
+          </div>
+          <div class="chart-card" style="grid-column: span 4;">
+            <h3 style="margin:0 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase;">Workload Estimate</h3>
+            <canvas id="chartWorkload"></canvas>
           </div>
         </div>
 
-        <!-- Action Emails List -->
-        <div class="card" style="grid-column: span 12;">
+        <!-- Action Plan -->
+        <div class="card" style="grid-column: span 6;">
           <h2>⚡ Action Plan</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Action items grouped by urgency - click to expand each category</p>
-          <div id="actionEmailsList"></div>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Tasks organized by urgency with time estimates</p>
+          <div id="actionPlanContent"></div>
+        </div>
+
+        <!-- Workload Analysis -->
+        <div class="card" style="grid-column: span 6;">
+          <h2>💼 Workload Analysis</h2>
+          <div id="workloadAnalysisContent"></div>
+        </div>
+
+        <!-- Communication Patterns -->
+        <div class="card" style="grid-column: span 6;">
+          <h2>📡 Communication Patterns</h2>
+          <div id="communicationPatternsContent"></div>
+        </div>
+
+        <!-- Thread Analysis -->
+        <div class="card" style="grid-column: span 6;">
+          <h2>🧵 Active Threads</h2>
+          <div id="threadAnalysisContent"></div>
         </div>
 
         <!-- Category Breakdown -->
         <div class="card" style="grid-column: span 12;">
           <h2>📂 Category Breakdown</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Emails organized by category - click to view details</p>
-          <div id="categoryBreakdownList"></div>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Emails organized by type - click to expand</p>
+          <div id="categoryBreakdownContent"></div>
         </div>
 
-        <!-- AI Insights & Suggestions -->
+        <!-- Key Insights -->
         <div class="card" style="grid-column: span 12;">
-          <h2>🤖 Key Insights</h2>
-          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Based on analysis of email content, patterns, and communication dynamics</p>
-          <div id="insightsList"></div>
+          <h2>🔍 Key Insights</h2>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Data-driven observations from email analysis</p>
+          <div id="keyInsightsContent"></div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="card" style="grid-column: span 12;">
+          <h2>💡 Recommendations</h2>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Actionable suggestions to improve workflow</p>
+          <div id="recommendationsContent"></div>
+        </div>
+
+        <!-- Productivity Metrics -->
+        <div class="card" style="grid-column: span 12;">
+          <h2>📊 Productivity Metrics</h2>
+          <div id="productivityMetricsContent"></div>
+        </div>
+
+        <!-- Notable Senders -->
+        <div class="card" style="grid-column: span 12;">
+          <h2>👥 Notable Senders</h2>
+          <p style="color:var(--muted); font-size:13px; margin:0 0 16px;">Key correspondents and communication patterns</p>
+          <div id="notableSendersContent"></div>
         </div>
       </div>
     </section>
@@ -190,7 +289,6 @@ export class DashboardViewProvider {
   <script>
     (function() {
       const vscode = acquireVsCodeApi();
-      
       let insights;
       
       // Listen for data from extension
@@ -198,11 +296,152 @@ export class DashboardViewProvider {
         const message = event.data;
         if (message.command === 'loadData') {
           insights = message.insights;
-          
-          renderCharts();
-          renderInsights();
+          console.log('Received insights:', insights);
+          renderDashboard();
         }
       });
+
+      // Add resize handler for charts
+      let resizeTimeout;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+          if (insights) {
+            renderCharts();
+          }
+        }, 250);
+      });
+
+      function renderDashboard() {
+        if (!insights) return;
+        renderHeroMetrics();
+        renderKeyStatistics();
+        renderCharts();
+        renderActionPlan();
+        renderWorkloadAnalysis();
+        renderCommunicationPatterns();
+        renderThreadAnalysis();
+        renderCategoryBreakdown();
+        renderKeyInsights();
+        renderRecommendations();
+        renderProductivityMetrics();
+        renderNotableSenders();
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function renderHeroMetrics() {
+        const container = document.getElementById('heroMetrics');
+        if (!container) return;
+
+        // Extract values - check both top level and summary object
+        const totalEmails = insights.totalEmails || insights.summary?.totalEmails || 0;
+        const criticalCount = insights.criticalCount || insights.summary?.criticalCount || 0;
+        const highPriority = insights.highPriority || insights.summary?.highPriority || 0;
+        const mediumPriority = insights.mediumPriority || insights.summary?.mediumPriority || 0;
+        const lowPriority = insights.lowPriority || insights.summary?.lowPriority || 0;
+        const minimalCount = insights.minimalCount || insights.summary?.minimalCount || 0;
+        const actionableCount = insights.actionableCount || insights.summary?.actionableCount || 0;
+        const automatedCount = insights.automatedCount || insights.summary?.automatedCount || 0;
+        const avgPriorityScore = insights.avgPriorityScore || insights.summary?.avgPriorityScore;
+        const timeWindowHours = insights.timeWindowHours || insights.summary?.timeWindowHours;
+
+        const timeWindow = timeWindowHours ? 
+          (timeWindowHours < 1 ? (timeWindowHours * 60).toFixed(0) + ' min' :
+           timeWindowHours < 24 ? timeWindowHours.toFixed(1) + ' hrs' :
+           (timeWindowHours / 24).toFixed(1) + ' days') : 'N/A';
+
+        const automationPercent = totalEmails ? 
+          ((automatedCount || 0) / totalEmails * 100).toFixed(0) : 0;
+
+        const maxPriority = Math.max(criticalCount, highPriority, mediumPriority, lowPriority, minimalCount, 1);
+
+        container.innerHTML = \`
+          <div class="metric-card">
+            <div class="metric-value">\${totalEmails}</div>
+            <div class="metric-label">Total Emails</div>
+          </div>
+          <div class="metric-card" style="grid-column: span 2;">
+            <div class="metric-label" style="margin-bottom:12px; text-align:center;">Priority Distribution</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--critical); font-weight:600; min-width:60px;">CRITICAL</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#ff0000; width:\${(criticalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${criticalCount}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--high); font-weight:600; min-width:60px;">HIGH</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#ff6600; width:\${(highPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${highPriority}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--medium); font-weight:600; min-width:60px;">MEDIUM</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#ffd700; width:\${(mediumPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${mediumPriority}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--low); font-weight:600; min-width:60px;">LOW</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#7cb342; width:\${(lowPriority / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${lowPriority}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--minimal); font-weight:600; min-width:60px;">MINIMAL</span>
+                <div style="flex:1; height:20px; background:#0d1117; border-radius:4px; overflow:hidden; position:relative;">
+                  <div style="height:100%; background:#64b5f6; width:\${(minimalCount / maxPriority * 100).toFixed(0)}%; transition:width 0.3s;"></div>
+                  <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--text);">\${minimalCount}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="metric-card accent">
+            <div class="metric-label" style="margin-bottom:8px;">Avg Priority Score</div>
+            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Range: 1.0 (Min) - 5.0 (Max)</div>
+            <div class="priority-progress-bar">
+              <div class="priority-progress-fill" style="width: \${avgPriorityScore ? ((avgPriorityScore - 1) / 4 * 100).toFixed(0) : 0}%;"></div>
+            </div>
+            <div class="metric-value" style="font-size:20px;">\${avgPriorityScore ? avgPriorityScore.toFixed(1) : 'N/A'}</div>
+          </div>
+          <div class="metric-card success">
+            <div class="metric-value">\${automationPercent}%</div>
+            <div class="metric-label">Automated</div>
+            <div style="font-size:10px; color:var(--muted); margin-top:2px;">System vs Human</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">\${timeWindow}</div>
+            <div class="metric-label">Time Window</div>
+          </div>
+        \`;
+
+        // Update subtitle with date/time
+        const subtitle = document.getElementById('headerSubtitle');
+        if (subtitle) {
+          const now = new Date();
+          const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+          subtitle.textContent = \`\${totalEmails} emails analyzed | \${actionableCount} actionable | \${dateStr} \${timeStr}\`;
+        }
+      }
+
+      function renderKeyStatistics() {
+        const container = document.getElementById('keyStatistics');
+        if (!container) return;
+        const summary = insights.summary || insights;
+        const keyStats = summary.keyStatistics || insights.keyStatistics;
+        container.textContent = keyStats || 'Analyzing email patterns...';
+      }
       
       function drawDonut(canvas, series, colors, labels) {
         const ctx = canvas.getContext('2d');
@@ -237,10 +476,21 @@ export class DashboardViewProvider {
       }
 
       function drawBars(canvas, entries, colors) {
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
         const w = canvas.width = canvas.clientWidth;
         const h = canvas.height = canvas.clientHeight;
         ctx.clearRect(0,0,w,h);
+        
+        const total = entries.reduce((sum, e) => sum + e.value, 0);
+        if (total === 0) {
+          ctx.fillStyle = '#8fa0b6';
+          ctx.font = '13px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText('No action items', w/2, h/2);
+          return;
+        }
+        
         const pad = 40;
         const n = entries.length || 1;
         const barW = Math.min(60, (w - pad*2) / n * 0.7);
@@ -284,213 +534,269 @@ export class DashboardViewProvider {
         ctx.fillText(label, cx - labelWidth/2, cy + 30);
       }
 
+      function drawDonut(canvas, series, colors, labels) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width = canvas.clientWidth;
+        const h = canvas.height = canvas.clientHeight;
+        ctx.clearRect(0,0,w,h);
+        
+        const total = series.reduce((a,b)=>a+b,0);
+        if (total === 0) {
+          ctx.fillStyle = '#8fa0b6';
+          ctx.font = '13px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText('No data available', w/2, h/2);
+          return;
+        }
+        
+        // Adjusted to prevent overlap with legend
+        const legendWidth = 100;
+        const cx = (w - legendWidth)/2, cy = h/2, r = Math.min((w - legendWidth), h)/2 - 15, inner = r*0.6;
+        let start = -Math.PI/2;
+        
+        series.forEach((val, i) => {
+          if (val === 0) return;
+          const ang = (val/total)*2*Math.PI;
+          ctx.beginPath();
+          ctx.moveTo(cx,cy);
+          ctx.fillStyle = colors[i];
+          ctx.arc(cx,cy,r,start,start+ang);
+          ctx.lineTo(cx,cy);
+          ctx.fill();
+          start += ang;
+        });
+        
+        ctx.beginPath();
+        ctx.fillStyle = '#0f1218';
+        ctx.arc(cx,cy,inner,0,2*Math.PI);
+        ctx.fill();
+        
+        // Legend positioned on right side to avoid overlap
+        const lh = 16;
+        const legendX = w - legendWidth + 10;
+        let visibleCount = 0;
+        labels.forEach((lab,i)=>{
+          if (series[i] === 0) return;
+          const y = 15 + visibleCount*(lh+6);
+          ctx.fillStyle = colors[i];
+          ctx.fillRect(legendX, y, 10, 10);
+          ctx.fillStyle = '#cfe1ff';
+          ctx.font = '11px Segoe UI';
+          // Truncate long labels to prevent overflow
+          const maxLabelWidth = legendWidth - 25;
+          let displayLabel = lab;
+          if (ctx.measureText(displayLabel + ': ' + series[i]).width > maxLabelWidth) {
+            while (ctx.measureText(displayLabel + '...: ' + series[i]).width > maxLabelWidth && displayLabel.length > 3) {
+              displayLabel = displayLabel.substring(0, displayLabel.length - 1);
+            }
+            displayLabel += '...';
+          }
+          ctx.fillText(displayLabel + ': ' + series[i], legendX + 14, y + 9);
+          visibleCount++;
+        });
+      }
+
+      function drawBars(canvas, entries, colors) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width = canvas.clientWidth;
+        const h = canvas.height = canvas.clientHeight;
+        ctx.clearRect(0,0,w,h);
+        
+        const total = entries.reduce((sum, e) => sum + e.value, 0);
+        if (total === 0) {
+          ctx.fillStyle = '#8fa0b6';
+          ctx.font = '13px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText('No action items', w/2, h/2);
+          return;
+        }
+        
+        const pad = 30;
+        const n = entries.length || 1;
+        const barW = Math.min(50, (w - pad*2) / n * 0.6);
+        const max = Math.max(1, Math.max(...entries.map(e=>e.value), 0));
+        
+        ctx.font = '11px Segoe UI';
+        entries.forEach((e, i) => {
+          const x = pad + i * ((w - pad*2)/n) + (((w - pad*2)/n) - barW)/2;
+          const hVal = (e.value/max)*(h - pad*2 - 20);
+          ctx.fillStyle = Array.isArray(colors) ? colors[i] : colors;
+          ctx.fillRect(x, h - pad - hVal, barW, hVal);
+          ctx.fillStyle = '#cfe1ff';
+          ctx.fillText(e.label, x + barW/2 - ctx.measureText(e.label).width/2, h - pad + 14);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px Segoe UI';
+          ctx.fillText(e.value, x + barW/2 - ctx.measureText(e.value.toString()).width/2, h - pad - hVal - 6);
+        });
+      }
+
+      function drawWorkloadTime(canvas, totalMinutes) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width = canvas.clientWidth;
+        const h = canvas.height = canvas.clientHeight;
+        ctx.clearRect(0,0,w,h);
+        
+        const cx = w/2, cy = h/2;
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = Math.round(totalMinutes % 60);
+        
+        ctx.fillStyle = '#4e9cff';
+        ctx.font = 'bold 36px Segoe UI';
+        const timeText = hours > 0 ? hours + 'h ' + mins + 'm' : mins + 'm';
+        const textWidth = ctx.measureText(timeText).width;
+        ctx.fillText(timeText, cx - textWidth/2, cy + 10);
+        
+        ctx.fillStyle = '#8fa0b6';
+        ctx.font = '12px Segoe UI';
+        const label = 'Est. processing time';
+        const labelWidth = ctx.measureText(label).width;
+        ctx.fillText(label, cx - labelWidth/2, cy + 28);
+      }
+
       function renderCharts() {
         if (!insights) return;
+        const summary = insights.summary || insights;
+        const totalEmails = summary.totalEmails || insights.totalEmails || 0;
         
-        drawDonut(
-          document.getElementById('chartImportance'),
-          [insights.highPriority || 0, insights.mediumPriority || 0, insights.lowPriority || 0],
-          ['#ffb020', '#b992ff', '#73d487'],
-          ['High', 'Medium', 'Low']
-        );
-
-        // Get action counts from actionPlan if available
-        const immediateCount = insights.actionPlan && insights.actionPlan.immediate ? insights.actionPlan.immediate.length : (insights.highPriority || 0);
-        const shortTermCount = insights.actionPlan && insights.actionPlan.shortTerm ? insights.actionPlan.shortTerm.length : (insights.mediumPriority || 0);
-        const longTermCount = insights.actionPlan && insights.actionPlan.longTerm ? insights.actionPlan.longTerm.length : (insights.lowPriority || 0);
+        // Action Timeline Bars
+        const ap = insights.actionPlan || {};
+        const immediateCount = (ap.immediate || []).length;
+        const shortTermCount = (ap.shortTerm || []).length;
+        const longTermCount = (ap.longTerm || []).length;
         
         drawBars(
           document.getElementById('chartActions'),
           [
-            { label: 'Immediate', value: immediateCount },
-            { label: 'Short Term', value: shortTermCount },
-            { label: 'Long Term', value: longTermCount }
+            { label: 'Now', value: immediateCount },
+            { label: 'Week', value: shortTermCount },
+            { label: 'Later', value: longTermCount }
           ],
           ['#ff5a5f', '#ffb020', '#4e9cff']
         );
 
-        const totalMinutes = (insights.totalEmails || 0) * 3;
-        drawProcessingTime(document.getElementById('chartProcessing'), totalMinutes);
+        // Communication Source Donut
+        const commVol = insights.communicationPatterns?.communicationVolume || {};
+        const automated = commVol.automated || summary.automatedCount || insights.automatedCount || 0;
+        const human = commVol.human || summary.humanCount || insights.humanCount || 0;
         
-        // Render action emails list and category breakdown
-        renderActionEmailsList();
-        renderCategoryBreakdown();
+        drawDonut(
+          document.getElementById('chartCommunication'),
+          [automated, human],
+          ['#7c4dff', '#4e9cff'],
+          ['Automated', 'Human']
+        );
+
+        // Workload Time Estimate
+        const workload = insights.workloadAnalysis || {};
+        const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
+        drawWorkloadTime(
+          document.getElementById('chartWorkload'),
+          totalMinutes
+        );
       }
 
-      function renderInsights() {
-        const container = document.getElementById('insightsList');
-        if (!insights || !insights.insights || insights.insights === '') {
-          container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:20px;">✅ Your inbox looks well-managed! No specific insights at this time.</div>';
+      function renderActionPlan() {
+        const container = document.getElementById('actionPlanContent');
+        if (!container) return;
+        
+        const ap = insights.actionPlan;
+        if (!ap || (!ap.immediate?.length && !ap.shortTerm?.length && !ap.longTerm?.length && !ap.noAction?.length)) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No action items identified.</p>';
           return;
         }
-
-        let insightsHtml = insights.insights
-          .replace(/^# (.*?)$/gm, '<h1 style="font-size:20px; margin:16px 0 8px; color:var(--accent);">$1</h1>')
-          .replace(/^## (.*?)$/gm, '<h2 style="font-size:16px; margin:12px 0 6px; color:var(--text); font-weight:600;">$1</h2>')
-          .replace(/^### (.*?)$/gm, '<h3 style="font-size:14px; margin:8px 0 4px; color:var(--muted);">$1</h3>')
-          .replace(/\\*\\*(.*?)\\*\\*/g, '<strong style="color:var(--accent);">$1</strong>')
-          .replace(/^[-•]\\s*(.*?)$/gm, '<li style="margin:4px 0;">$1</li>')
-          .replace(/^---$/gm, '<hr style="border:none; border-top:1px solid #2a3850; margin:16px 0;">')
-          .replace(/\\n\\n/g, '<br><br>')
-          .replace(/\\n/g, '<br>');
-        
-        insightsHtml = insightsHtml.replace(/(<li[^>]*>.*?<\\/li>(?:<br>)*)+/g, function(match) {
-          const items = match.replace(/<br>/g, '');
-          return '<ul style="margin:8px 0; padding-left:24px; list-style:disc;">' + items + '</ul>';
-        });
-
-        container.innerHTML = '<div class="suggestion-item insight"><div class="rule-desc" style="line-height:1.6;">' + insightsHtml + '</div></div>';
-      }
-      
-      function renderActionEmailsList() {
-        const container = document.getElementById('actionEmailsList');
-        if (!container || !insights) return;
         
         let html = '';
         
-        // Helper to escape HTML
-        function escapeHtml(text) {
-          const div = document.createElement('div');
-          div.textContent = text;
-          return div.innerHTML;
+        if (ap.immediate && ap.immediate.length > 0) {
+          html += renderActionCategory('immediate', '🔴', 'Immediate', ap.immediate, true);
         }
-        
-        // If we have actionPlan from LLM, show those action items
-        if (insights.actionPlan) {
-          const ap = insights.actionPlan;
-          
-          // Immediate category
-          if (ap.immediate && ap.immediate.length > 0) {
-            html += '<div class="action-category">';
-            html += '<div class="action-category-header" data-category="immediate">';
-            html += '<span class="action-category-icon">🔴</span>';
-            html += '<span class="action-category-title">Immediate (' + ap.immediate.length + ')</span>';
-            html += '<span class="action-category-toggle">▼</span>';
-            html += '</div>';
-            html += '<div id="action-immediate" class="action-category-list">';
-            ap.immediate.forEach(function(item, idx) {
-              // Check if item has email details or is just a string
-              const isObject = typeof item === 'object' && item !== null;
-              const emailId = isObject ? item.emailId : '';
-              const title = isObject ? item.title : item;
-              
-              html += '<div class="action-email-item"' + 
-                (emailId ? ' data-email-id="' + escapeHtml(emailId) + '" style="cursor:pointer; transition: background-color 0.2s;"' : ' style="cursor:default;"') + 
-                '>';
-              html += '<div class="action-email-subject">';
-              html += '<span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ';
-              html += escapeHtml(title);
-              html += '</div>';
-              if (emailId) {
-                html += '<div class="action-email-sender" style="font-size:11px; color:var(--muted); margin-top:2px;">Click to view email</div>';
-              }
-              html += '</div>';
-            });
-            html += '</div>';
-            html += '</div>';
-          }
-          
-          // Short Term category
-          if (ap.shortTerm && ap.shortTerm.length > 0) {
-            html += '<div class="action-category">';
-            html += '<div class="action-category-header" data-category="shortTerm">';
-            html += '<span class="action-category-icon">🟡</span>';
-            html += '<span class="action-category-title">Short Term (' + ap.shortTerm.length + ')</span>';
-            html += '<span class="action-category-toggle">▼</span>';
-            html += '</div>';
-            html += '<div id="action-shortTerm" class="action-category-list" style="display:none;">';
-            ap.shortTerm.forEach(function(item, idx) {
-              // Check if item has email details or is just a string
-              const isObject = typeof item === 'object' && item !== null;
-              const emailId = isObject ? item.emailId : '';
-              const title = isObject ? item.title : item;
-              
-              html += '<div class="action-email-item"' + 
-                (emailId ? ' data-email-id="' + escapeHtml(emailId) + '" style="cursor:pointer; transition: background-color 0.2s;"' : ' style="cursor:default;"') + 
-                '>';
-              html += '<div class="action-email-subject">';
-              html += '<span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ';
-              html += escapeHtml(title);
-              html += '</div>';
-              if (emailId) {
-                html += '<div class="action-email-sender" style="font-size:11px; color:var(--muted); margin-top:2px;">Click to view email</div>';
-              }
-              html += '</div>';
-            });
-            html += '</div>';
-            html += '</div>';
-          }
-          
-          // Long Term category
-          if (ap.longTerm && ap.longTerm.length > 0) {
-            html += '<div class="action-category">';
-            html += '<div class="action-category-header" data-category="longTerm">';
-            html += '<span class="action-category-icon">🔵</span>';
-            html += '<span class="action-category-title">Long Term (' + ap.longTerm.length + ')</span>';
-            html += '<span class="action-category-toggle">▼</span>';
-            html += '</div>';
-            html += '<div id="action-longTerm" class="action-category-list" style="display:none;">';
-            ap.longTerm.forEach(function(item, idx) {
-              // Check if item has email details or is just a string
-              const isObject = typeof item === 'object' && item !== null;
-              const emailId = isObject ? item.emailId : '';
-              const title = isObject ? item.title : item;
-              
-              html += '<div class="action-email-item"' + 
-                (emailId ? ' data-email-id="' + escapeHtml(emailId) + '" style="cursor:pointer; transition: background-color 0.2s;"' : ' style="cursor:default;"') + 
-                '>';
-              html += '<div class="action-email-subject">';
-              html += '<span style="color:var(--accent); font-weight:600;">' + (idx + 1) + '.</span> ';
-              html += escapeHtml(title);
-              html += '</div>';
-              if (emailId) {
-                html += '<div class="action-email-sender" style="font-size:11px; color:var(--muted); margin-top:2px;">Click to view email</div>';
-              }
-              html += '</div>';
-            });
-            html += '</div>';
-            html += '</div>';
-          }
-          
-          if (html === '') {
-            html = '<p style="color:var(--muted); font-style:italic;">No action items identified.</p>';
-          }
-        } else {
-          html = '<p style="color:var(--muted); font-style:italic;">Action plan not available.</p>';
+        if (ap.shortTerm && ap.shortTerm.length > 0) {
+          html += renderActionCategory('shortTerm', '🟡', 'Short Term', ap.shortTerm, false);
+        }
+        if (ap.longTerm && ap.longTerm.length > 0) {
+          html += renderActionCategory('longTerm', '🔵', 'Long Term', ap.longTerm, false);
+        }
+        if (ap.noAction && ap.noAction.length > 0) {
+          html += renderActionCategory('noAction', '📋', 'No Action Required', ap.noAction, false);
         }
         
         container.innerHTML = html;
+        attachActionPlanHandlers();
+      }
+
+      function renderActionCategory(id, icon, title, items, expanded) {
+        let html = '<div class="action-category">';
+        html += \`<div class="action-category-header" data-category="\${id}">\`;
+        html += \`<span class="action-category-icon">\${icon}</span>\`;
+        html += \`<span class="action-category-title">\${title} (\${items.length})</span>\`;
+        html += \`<span class="action-category-toggle">\${expanded ? '▲' : '▼'}</span>\`;
+        html += '</div>';
+        html += \`<div id="action-\${id}" class="action-category-list" style="display:\${expanded ? 'block' : 'none'};\ ">\`;
         
-        // Add click handlers for category headers
-        document.querySelectorAll('#actionEmailsList .action-category-header').forEach(function(header) {
+        items.forEach((item, idx) => {
+          const isObject = typeof item === 'object' && item !== null;
+          const emailId = isObject ? item.emailId : '';
+          const itemTitle = isObject ? item.title : item;
+          const priority = isObject ? item.priority : '';
+          const estimatedMinutes = isObject ? item.estimatedMinutes : null;
+          const deadline = isObject ? item.deadline : '';
+          const sender = isObject ? item.sender : '';
+          const reason = isObject ? item.reason : '';
+          
+          html += \`<div class="action-email-item" \${emailId ? \`data-email-id="\${escapeHtml(emailId)}" style="cursor:pointer;"\` : ''}>\`;
+          html += \`<div class="action-email-subject">\`;
+          html += \`<span style="color:var(--accent); font-weight:600;">\${idx + 1}.</span> \`;
+          html += escapeHtml(itemTitle);
+          if (priority) {
+            html += \` <span class="badge \${priority}">\${priority}</span>\`;
+          }
+          html += '</div>';
+          
+          if (estimatedMinutes || deadline || sender || reason) {
+            html += '<div class="action-email-meta">';
+            if (estimatedMinutes) html += \`<span>⏱️ \${estimatedMinutes} min</span>\`;
+            if (deadline) html += \`<span>📅 \${deadline}</span>\`;
+            if (sender) html += \`<span>👤 \${escapeHtml(sender)}</span>\`;
+            if (reason) html += \`<span>ℹ️ \${escapeHtml(reason)}</span>\`;
+            html += '</div>';
+          }
+          
+          html += '</div>';
+        });
+        
+        html += '</div></div>';
+        return html;
+      }
+
+      function attachActionPlanHandlers() {
+        document.querySelectorAll('.action-category-header').forEach(header => {
           header.addEventListener('click', function() {
             const category = this.getAttribute('data-category');
             const list = document.getElementById('action-' + category);
             const toggle = this.querySelector('.action-category-toggle');
-            
-            if (list.style.display === 'none') {
-              list.style.display = 'block';
-              toggle.textContent = '▲';
-            } else {
-              list.style.display = 'none';
-              toggle.textContent = '▼';
+            if (list) {
+              if (list.style.display === 'none') {
+                list.style.display = 'block';
+                toggle.textContent = '▲';
+              } else {
+                list.style.display = 'none';
+                toggle.textContent = '▼';
+              }
             }
           });
         });
         
-        // Add click handlers for email items
-        document.querySelectorAll('#actionEmailsList .action-email-item').forEach(function(item) {
+        document.querySelectorAll('.action-email-item[data-email-id]').forEach(item => {
           item.addEventListener('click', function() {
             const emailId = this.getAttribute('data-email-id');
             if (emailId) {
-              vscode.postMessage({
-                command: 'openEmail',
-                emailId: emailId
-              });
+              vscode.postMessage({ command: 'openEmail', emailId: emailId });
             }
           });
-
-          // Hover effect
+          
           item.addEventListener('mouseenter', function() {
             this.style.backgroundColor = 'var(--vscode-list-hoverBackground)';
           });
@@ -500,73 +806,253 @@ export class DashboardViewProvider {
         });
       }
 
-      function renderCategoryBreakdown() {
-        const container = document.getElementById('categoryBreakdownList');
-        if (!container || !insights || !insights.categoryBreakdown) {
-          if (container) {
-            container.innerHTML = '<p style="color:var(--vscode-descriptionForeground); font-style:italic;">No category breakdown available.</p>';
-          }
+      function renderWorkloadAnalysis() {
+        const container = document.getElementById('workloadAnalysisContent');
+        if (!container) return;
+        
+        const workload = insights.workloadAnalysis || {};
+        const summary = insights.summary || insights;
+        const totalEmails = summary.totalEmails || insights.totalEmails || 0;
+        
+        // Calculate default values if not provided
+        const totalMinutes = workload.totalEstimatedMinutes || (totalEmails * 3);
+        
+        if (totalMinutes === 0 && !workload.complexity && (!workload.focusAreas || workload.focusAreas.length === 0)) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing workload...</p>';
           return;
         }
-
+        
         let html = '';
-        const categoryBreakdown = insights.categoryBreakdown;
-
-        // Helper to escape HTML
-        function escapeHtml(text) {
-          const div = document.createElement('div');
-          div.textContent = text;
-          return div.innerHTML;
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Total Time</span>';
+        html += \`<span class="stat-value">\${workload.totalEstimatedMinutes || 0} min</span>\`;
+        html += '</div>';
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Urgent Tasks</span>';
+        html += \`<span class="stat-value">\${workload.urgentTasksMinutes || 0} min</span>\`;
+        html += '</div>';
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Routine Tasks</span>';
+        html += \`<span class="stat-value">\${workload.routineTasksMinutes || 0} min</span>\`;
+        html += '</div>';
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Reading Time</span>';
+        html += \`<span class="stat-value">\${workload.readingTimeMinutes || 0} min</span>\`;
+        html += '</div>';
+        
+        if (workload.complexity) {
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">Complexity</span>';
+          html += \`<span class="stat-value"><span class="badge">\${workload.complexity}</span></span>\`;
+          html += '</div>';
         }
+        
+        if (workload.focusAreas && workload.focusAreas.length > 0) {
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<h3 style="margin:0 0 10px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Focus Areas</h3>';
+          workload.focusAreas.forEach(area => {
+            html += \`<div style="padding:8px; background:#0d1117; border-radius:6px; margin-bottom:6px; font-size:12px; color:var(--text);">\${escapeHtml(area)}</div>\`;
+          });
+          html += '</div>';
+        }
+        
+        if (workload.peakActivity) {
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<h3 style="margin:0 0 8px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Peak Activity</h3>';
+          html += \`<p style="color:var(--text); font-size:12px; margin:0; line-height:1.5;">\${escapeHtml(workload.peakActivity)}</p>\`;
+          html += '</div>';
+        }
+        
+        if (workload.workloadTrend) {
+          html += '<div style="margin-top:16px; padding-top:12px; border-top:1px solid #1e2634;">';
+          html += '<h3 style="margin:0 0 8px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Workload Trend</h3>';
+          html += \`<p style="color:var(--text); font-size:12px; margin:0; line-height:1.5;">\${escapeHtml(workload.workloadTrend)}</p>\`;
+          html += '</div>';
+        }
+        
+        container.innerHTML = html;
+      }
 
-        Object.keys(categoryBreakdown).forEach(function(category, catIndex) {
+      function renderCommunicationPatterns() {
+        const container = document.getElementById('communicationPatternsContent');
+        if (!container) return;
+        
+        const patterns = insights.communicationPatterns || {};
+        const hasTopSenders = patterns.topSenders && patterns.topSenders.length > 0;
+        const hasResponseRequired = patterns.responseRequired && Object.keys(patterns.responseRequired).length > 0;
+        
+        if (!hasTopSenders && !hasResponseRequired) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing communication patterns...</p>';
+          return;
+        }
+        
+        let html = '';
+        
+        if (hasTopSenders) {
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Top Senders</h3>';
+          patterns.topSenders.forEach(sender => {
+            html += '<div class="sender-card">';
+            html += '<div class="sender-header">';
+            html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
+            html += \`<div class="sender-count">\${sender.emailCount}</div>\`;
+            html += '</div>';
+            html += '<div class="sender-meta">';
+            html += \`<span class="badge \${sender.avgPriority}">\${sender.avgPriority}</span>\`;
+            html += \`<span class="badge">\${sender.type}</span>\`;
+            html += \`<span style="font-size:11px; color:var(--muted);">Action: \${(sender.actionableRatio * 100).toFixed(0)}%</span>\`;
+            html += '</div>';
+            if (sender.insight) {
+              html += \`<div class="sender-insight">\${escapeHtml(sender.insight)}</div>\`;
+            }
+            html += '</div>';
+          });
+        }
+        
+        if (patterns.communicationVolume) {
+          html += '<div style="margin-top:16px;">';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Communication Volume</h3>';
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">Automated</span>';
+          html += \`<span class="stat-value">\${patterns.communicationVolume.automated || 0}</span>\`;
+          html += '</div>';
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">Human</span>';
+          html += \`<span class="stat-value">\${patterns.communicationVolume.human || 0}</span>\`;
+          html += '</div>';
+          html += '</div>';
+        }
+        
+        if (patterns.responseRequired) {
+          html += '<div style="margin-top:16px;">';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Response Timeline</h3>';
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">Urgent</span>';
+          html += \`<span class="stat-value">\${patterns.responseRequired.urgent || 0}</span>\`;
+          html += '</div>';
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">Same Day</span>';
+          html += \`<span class="stat-value">\${patterns.responseRequired.sameDay || 0}</span>\`;
+          html += '</div>';
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">This Week</span>';
+          html += \`<span class="stat-value">\${patterns.responseRequired.thisWeek || 0}</span>\`;
+          html += '</div>';
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">No Response</span>';
+          html += \`<span class="stat-value">\${patterns.responseRequired.noResponse || 0}</span>\`;
+          html += '</div>';
+          html += '</div>';
+        }
+        
+        container.innerHTML = html;
+      }
+
+      function renderThreadAnalysis() {
+        const container = document.getElementById('threadAnalysisContent');
+        if (!container) return;
+        
+        const threadAnalysis = insights.threadAnalysis || {};
+        const hasData = threadAnalysis.activeThreads || threadAnalysis.mostActiveThread || 
+                       (threadAnalysis.requiresFollowup && threadAnalysis.requiresFollowup.length > 0);
+        
+        if (!hasData) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing email threads...</p>';
+          return;
+        }
+        
+        let html = '';
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Active Threads</span>';
+        html += \`<span class="stat-value">\${threadAnalysis.activeThreads || 0}</span>\`;
+        html += '</div>';
+        
+        if (threadAnalysis.mostActiveThread) {
+          html += '<div class="stat-row">';
+          html += '<span class="stat-label">Most Active</span>';
+          html += \`<span class="stat-value" style="font-size:12px;">\${escapeHtml(threadAnalysis.mostActiveThread)}</span>\`;
+          html += '</div>';
+        }
+        
+        if (threadAnalysis.requiresFollowup && threadAnalysis.requiresFollowup.length > 0) {
+          html += '<div style="margin-top:16px;">';
+          html += '<h3 style="margin:0 0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Requires Follow-up</h3>';
+          threadAnalysis.requiresFollowup.forEach(thread => {
+            html += '<div class="thread-item">';
+            html += '<div class="thread-header">';
+            html += \`<div class="thread-title">\${escapeHtml(thread.thread)}</div>\`;
+            html += \`<div class="thread-status">\${thread.emailCount} emails</div>\`;
+            html += '</div>';
+            html += \`<div style="font-size:12px; color:var(--muted); margin-bottom:4px;">\${escapeHtml(thread.status)}</div>\`;
+            html += \`<div style="font-size:11px; color:var(--muted);">Last: \${escapeHtml(thread.lastUpdate)}</div>\`;
+            html += '</div>';
+          });
+          html += '</div>';
+        }
+        
+        container.innerHTML = html;
+      }
+
+      function renderCategoryBreakdown() {
+        const container = document.getElementById('categoryBreakdownContent');
+        if (!container) return;
+        
+        const categoryBreakdown = insights.categoryBreakdown;
+        if (!categoryBreakdown) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No category breakdown available.</p>';
+          return;
+        }
+        
+        let html = '';
+        Object.keys(categoryBreakdown).forEach((category, catIndex) => {
           const items = categoryBreakdown[category];
           
-          // Handle new array format with email details
-          if (Array.isArray(items)) {
+          if (Array.isArray(items) && items.length > 0) {
             html += '<div class="action-category">';
-            html += '<div class="action-category-header" data-category="cat' + catIndex + '">';
+            html += \`<div class="action-category-header" data-category="cat\${catIndex}">\`;
             html += '<span class="action-category-icon">📋</span>';
-            html += '<span class="action-category-title">' + escapeHtml(category) + ' (' + items.length + ')</span>';
+            html += \`<span class="action-category-title">\${escapeHtml(category)} (\${items.length})</span>\`;
             html += '<span class="action-category-toggle">▼</span>';
             html += '</div>';
-            html += '<div id="action-cat' + catIndex + '" class="action-category-list" style="display:none;">';
+            html += \`<div id="action-cat\${catIndex}" class="action-category-list" style="display:none;">\`;
             
-            items.forEach(function(item, idx) {
-              html += '<div class="action-email-item" data-email-id="' + escapeHtml(item.emailId) + '" style="cursor:pointer; transition: background-color 0.2s;">';
+            items.forEach((item, idx) => {
+              html += \`<div class="action-email-item" data-email-id="\${escapeHtml(item.emailId)}" style="cursor:pointer;">\`;
               html += '<div class="action-email-subject">';
-              html += '<span style="color:var(--vscode-charts-blue); font-weight:600;">' + (idx + 1) + '.</span> ';
+              html += \`<span style="color:var(--accent); font-weight:600;">\${idx + 1}.</span> \`;
               html += escapeHtml(item.title);
+              if (item.priority) {
+                html += \` <span class="badge \${item.priority}">\${item.priority}</span>\`;
+              }
               html += '</div>';
-              html += '<div class="action-email-sender" style="font-size:11px; color:var(--vscode-descriptionForeground); margin-top:2px;">Click to view email</div>';
+              if (item.sender || item.timestamp) {
+                html += '<div class="action-email-meta">';
+                if (item.sender) html += \`<span>👤 \${escapeHtml(item.sender)}</span>\`;
+                if (item.timestamp) html += \`<span>🕐 \${escapeHtml(item.timestamp)}</span>\`;
+                html += '</div>';
+              }
               html += '</div>';
             });
             
-            html += '</div>';
-            html += '</div>';
-          }
-          // Handle old count format (for backwards compatibility)
-          else if (typeof items === 'number') {
-            html += '<div class="action-category">';
-            html += '<div class="action-category-header">';
-            html += '<span class="action-category-icon">📋</span>';
-            html += '<span class="action-category-title">' + escapeHtml(category) + ' (' + items + ')</span>';
-            html += '</div>';
-            html += '</div>';
+            html += '</div></div>';
           }
         });
-
+        
         container.innerHTML = html;
+        attachCategoryHandlers();
+      }
 
-        // Add click handlers for category headers
-        document.querySelectorAll('#categoryBreakdownList .action-category-header').forEach(function(header) {
-          const catAttr = header.getAttribute('data-category');
-          if (!catAttr) return; // Skip if no category attribute (count-only format)
-          
+      function attachCategoryHandlers() {
+        document.querySelectorAll('#categoryBreakdownContent .action-category-header').forEach(header => {
           header.addEventListener('click', function() {
+            const catAttr = this.getAttribute('data-category');
+            if (!catAttr) return;
             const list = document.getElementById('action-' + catAttr);
             const toggle = this.querySelector('.action-category-toggle');
-            
             if (list && toggle) {
               if (list.style.display === 'none') {
                 list.style.display = 'block';
@@ -578,20 +1064,15 @@ export class DashboardViewProvider {
             }
           });
         });
-
-        // Add click handlers for email items
-        document.querySelectorAll('#categoryBreakdownList .action-email-item').forEach(function(item) {
+        
+        document.querySelectorAll('#categoryBreakdownContent .action-email-item').forEach(item => {
           item.addEventListener('click', function() {
             const emailId = this.getAttribute('data-email-id');
             if (emailId) {
-              vscode.postMessage({
-                command: 'openEmail',
-                emailId: emailId
-              });
+              vscode.postMessage({ command: 'openEmail', emailId: emailId });
             }
           });
-
-          // Hover effect
+          
           item.addEventListener('mouseenter', function() {
             this.style.backgroundColor = 'var(--vscode-list-hoverBackground)';
           });
@@ -599,6 +1080,140 @@ export class DashboardViewProvider {
             this.style.backgroundColor = '';
           });
         });
+      }
+
+      function renderKeyInsights() {
+        const container = document.getElementById('keyInsightsContent');
+        if (!container) return;
+        
+        const keyInsights = insights.keyInsights || [];
+        if (keyInsights.length === 0) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Generating insights...</p>';
+          return;
+        }
+        
+        let html = '';
+        keyInsights.forEach(insight => {
+          html += \`<div class="insight-item">\${escapeHtml(insight)}</div>\`;
+        });
+        
+        container.innerHTML = html;
+      }
+
+      function renderRecommendations() {
+        const container = document.getElementById('recommendationsContent');
+        if (!container) return;
+        
+        const recommendations = insights.recommendations || [];
+        if (recommendations.length === 0) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Analyzing patterns for recommendations...</p>';
+          return;
+        }
+        
+        let html = '';
+        recommendations.forEach(rec => {
+          html += '<div class="suggestion-item recommendation">';
+          html += '<div class="rule-title">';
+          html += \`<span>\${escapeHtml(rec.title)}</span>\`;
+          html += \`<span class="badge impact-\${rec.impact}">Impact: \${rec.impact}</span>\`;
+          html += \`<span class="badge effort-\${rec.effort}">Effort: \${rec.effort}</span>\`;
+          html += '</div>';
+          html += \`<div class="rule-desc">\${escapeHtml(rec.description)}</div>\`;
+          if (rec.type) {
+            html += \`<div style="margin-top:6px;"><span class="badge">\${rec.type}</span></div>\`;
+          }
+          html += '</div>';
+        });
+        
+        container.innerHTML = html;
+      }
+
+      function renderProductivityMetrics() {
+        const container = document.getElementById('productivityMetricsContent');
+        if (!container) return;
+        
+        const metrics = insights.productivityMetrics || {};
+        
+        if (!metrics.signalToNoiseRatio && !metrics.actionableDensity && !metrics.prioritizationQuality) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">Calculating productivity metrics...</p>';
+          return;
+        }
+        
+        let html = '';
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Signal-to-Noise Ratio</span>';
+        html += \`<span class="stat-value">\${metrics.signalToNoiseRatio ? (metrics.signalToNoiseRatio * 100).toFixed(1) + '%' : 'N/A'}</span>\`;
+        html += '</div>';
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Actionable Density</span>';
+        html += \`<span class="stat-value">\${escapeHtml(metrics.actionableDensity || 'N/A')}</span>\`;
+        html += '</div>';
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Prioritization Quality</span>';
+        html += \`<span class="stat-value" style="font-size:12px;">\${escapeHtml(metrics.prioritizationQuality || 'N/A')}</span>\`;
+        html += '</div>';
+        
+        html += '<div class="stat-row">';
+        html += '<span class="stat-label">Interruption Score</span>';
+        html += \`<span class="stat-value">\${escapeHtml(metrics.interruptionScore || 'N/A')}</span>\`;
+        html += '</div>';
+        
+        if (metrics.automationOpportunity) {
+          html += '<div style="margin-top:16px;">';
+          html += '<h3>Automation Opportunity</h3>';
+          html += \`<p style="color:var(--muted); font-size:13px; margin:0;">\${escapeHtml(metrics.automationOpportunity)}</p>\`;
+          html += '</div>';
+        }
+        
+        if (metrics.focusRecommendation) {
+          html += '<div style="margin-top:16px;">';
+          html += '<h3>Focus Recommendation</h3>';
+          html += \`<p style="color:var(--success); font-size:13px; margin:0; font-weight:600;">\${escapeHtml(metrics.focusRecommendation)}</p>\`;
+          html += '</div>';
+        }
+        
+        container.innerHTML = html;
+      }
+
+      function renderNotableSenders() {
+        const container = document.getElementById('notableSendersContent');
+        if (!container) return;
+        
+        const notableSenders = insights.notableSenders || [];
+        
+        if (notableSenders.length === 0) {
+          container.innerHTML = '<p style="color:var(--muted); font-style:italic;">No notable senders identified.</p>';
+          return;
+        }
+        
+        let html = '';
+        notableSenders.forEach(sender => {
+          html += '<div class="sender-card">';
+          html += '<div class="sender-header">';
+          html += \`<div class="sender-name">\${escapeHtml(sender.name)}</div>\`;
+          html += \`<div class="sender-count">\${sender.emailCount || 0}</div>\`;
+          html += '</div>';
+          html += '<div class="sender-meta">';
+          if (sender.priority) {
+            html += \`<span class="badge \${sender.priority}">\${sender.priority}</span>\`;
+          }
+          if (sender.relationship) {
+            html += \`<span class="badge">\${sender.relationship}</span>\`;
+          }
+          html += '</div>';
+          if (sender.trend) {
+            html += \`<div style="font-size:12px; color:var(--muted); margin-top:4px;">Trend: \${escapeHtml(sender.trend)}</div>\`;
+          }
+          if (sender.context) {
+            html += \`<div class="sender-insight">\${escapeHtml(sender.context)}</div>\`;
+          }
+          html += '</div>';
+        });
+        
+        container.innerHTML = html;
       }
     })();
   </script>
