@@ -996,7 +996,11 @@ export class DashboardViewProvider {
               html += '</div>';
               html += '<div class="sender-meta">';
               if (sender.priority) {
-                html += \`<span class="badge \${sender.priority}">\${sender.priority}</span>\`;
+                // Handle multiple priorities (e.g., "high/medium") by splitting and rendering each badge
+                const priorities = sender.priority.toLowerCase().split('/').map(p => p.trim());
+                priorities.forEach(priority => {
+                  html += \`<span class="badge \${priority}">\${priority}</span>\`;
+                });
               }
               if (sender.relationship) {
                 html += \`<span class="badge">\${sender.relationship}</span>\`;

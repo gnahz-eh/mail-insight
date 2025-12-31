@@ -428,6 +428,24 @@ export class PromptTemplates {
         sections.push('4. **Surface Hidden Insights**: Find patterns, anomalies, and trends the user might miss');
         sections.push('5. **Provide Actionable Intelligence**: Give clear next steps organized by time sensitivity');
         sections.push('');
+        sections.push('## ⚠️ CRITICAL RULE: Internal IDs Are System-Only');
+        sections.push('');
+        sections.push('**MOST IMPORTANT - READ THIS CAREFULLY:**');
+        sections.push('- Internal IDs (1, 2, 3...) are ONLY for the `internalId` field in JSON objects');
+        sections.push('- Internal IDs must NEVER appear in ANY user-facing text fields:');
+        sections.push('  - ❌ Action Plan titles: "Review email 3" - WRONG');
+        sections.push('  - ✅ Action Plan titles: "Review budget proposal from John" - CORRECT');
+        sections.push('  - ❌ Key Insights: "Email 5 needs urgent response" - WRONG');
+        sections.push('  - ✅ Key Insights: "Budget deadline email needs urgent response" - CORRECT');
+        sections.push('  - ❌ Category titles: "Incident #2 from IT" - WRONG');
+        sections.push('  - ✅ Category titles: "Server outage report from IT" - CORRECT');
+        sections.push('- In ALL text fields (title, description, insight, context, etc.), reference emails by:');
+        sections.push('  - Email subject: "Project Alpha update"');
+        sections.push('  - Sender name: "Email from Sarah Chen"');
+        sections.push('  - Content description: "Budget approval request"');
+        sections.push('  - Topic/category: "Meeting invitation for Q1 planning"');
+        sections.push('- Internal IDs are invisible to users - they only see your descriptive text');
+        sections.push('');
 
         sections.push('## Required JSON Structure (Adapt to Actual Data)');
         sections.push('');
@@ -514,7 +532,7 @@ export class PromptTemplates {
         sections.push('      {');
         sections.push('        "name": "<string: actual sender name or system name>",');
         sections.push('        "emailCount": <number: how many emails from this sender>,');
-        sections.push('        "avgPriority": "<string: high|medium|low - average priority of their emails>",');
+        sections.push('        "avgPriority": "<string: SINGLE VALUE ONLY - choose ONE: high|medium|low - DO NOT use composite values like high-medium or medium-high>",');
         sections.push('        "type": "<string: automated|human|executive - sender type>",');
         sections.push('        "actionableRatio": <number: ratio 0.0-1.0 of actionable emails from this sender>,');
         sections.push('        "insight": "<string: one-sentence explanation of why this sender matters>"');
@@ -590,7 +608,7 @@ export class PromptTemplates {
         sections.push('    {');
         sections.push('      "name": "<string: actual sender name>",');
         sections.push('      "emailCount": <number: how many emails from this sender in this batch>,');
-        sections.push('      "priority": "<string: high|medium|low - typical priority of their emails>",');
+        sections.push('      "priority": "<string: SINGLE VALUE ONLY - choose ONE: high|medium|low - DO NOT use composite values like high-medium or medium-high>",');
         sections.push('      "relationship": "<string: manager|peer|client|automated|external - sender relationship>",');
         sections.push('      "actionRequired": <boolean: true if action typically needed, false otherwise>,');
         sections.push('      "trend": "<string: increasing|stable|decreasing - email frequency trend>",');
@@ -645,6 +663,8 @@ export class PromptTemplates {
 
         sections.push('### 4. Communication Patterns');
         sections.push('- **Top Senders**: Identify who sends most emails and their average priority');
+        sections.push('  - **CRITICAL**: avgPriority must be a SINGLE value (high, medium, or low) - DO NOT use composite values like "medium-high" or "high-medium"');
+        sections.push('  - If sender has mixed priorities, choose the MOST COMMON priority level');
         sections.push('  - Calculate actionable ratio: actionable emails / total emails from sender');
         sections.push('  - Note sender type: automated system, human colleague, executive, external');
         sections.push('  - Provide 1-sentence insight on why this sender matters');
@@ -670,6 +690,7 @@ export class PromptTemplates {
         sections.push('### 6. Key Insights');
         sections.push('Provide 4-6 specific, actionable insights based on ACTUAL patterns in the analysis.');
         sections.push('**CONCISENESS REQUIREMENT**: Each insight must be **maximum 15 words**. Be direct and specific.');
+        sections.push('**CRITICAL - NO INTERNAL IDs**: NEVER include internal IDs (1, 2, 3...) in insights. Use email subjects, sender names, or descriptive text instead.');
         sections.push('Use these templates as inspiration, but customize based on what you actually found:');
         sections.push('- **Priority insight**: "🎯 [X] high-priority emails: [specific action/subject]" (15 words max)');
         sections.push('- **Volume insight**: "📊 [X]% from [sender], mostly [type]" (15 words max)');
@@ -687,6 +708,7 @@ export class PromptTemplates {
         sections.push('- **Communication**: Identify communication gaps or improvement opportunities');
         sections.push('- **Workflow**: Recommend schedule changes, focus time, or process improvements');
         sections.push('');
+        sections.push('**CRITICAL - NO INTERNAL IDs**: NEVER include internal IDs (1, 2, 3...) in recommendations. Use email subjects, sender names, or descriptive text instead.');
         sections.push('Each recommendation needs:');
         sections.push('- Clear action-oriented title (max 8 words)');
         sections.push('- **Concise description** (max 25 words) - be direct and specific');
@@ -715,6 +737,8 @@ export class PromptTemplates {
         sections.push('Highlight 3-5 most important senders based on:');
         sections.push('- Email frequency in this batch');
         sections.push('- Average priority of their emails');
+        sections.push('- **CRITICAL**: priority must be a SINGLE value (high, medium, or low) - DO NOT use composite values like "medium-high" or "high-medium"');
+        sections.push('- If sender has mixed priorities, choose the MOST COMMON priority level');
         sections.push('- Whether action is required');
         sections.push('- Sender relationship (manager, peer, client, system)');
         sections.push('- Trend (are they sending more/less lately)');
@@ -723,18 +747,19 @@ export class PromptTemplates {
 
         sections.push('## Output Requirements');
         sections.push('');
-        sections.push('1. **MOST CRITICAL - Use ONLY internal IDs (simple numbers)** - DO NOT use complex Outlook IDs (AAMkADZh...), only use the simple internalId numbers from analysis');
-        sections.push('2. **Return ONLY the JSON object** - no markdown code blocks, no explanatory text');
-        sections.push('3. **All strings must be properly JSON-escaped**');
-        sections.push('4. **Be specific and data-driven** - use actual numbers, names, and details from the analysis');
-        sections.push('5. **Adapt to actual data** - if the analysis has different categories, priorities, or patterns than the examples, use what\'s actually there');
-        sections.push('6. **Prioritize actionability** - every insight should suggest what to do');
-        sections.push('7. **Use clear, professional language** - avoid jargon unless necessary');
-        sections.push('8. **Be concise but complete** - each field should provide value');
-        sections.push('9. **Calculate accurately** - verify all counts and percentages match the analysis results');
-        sections.push('10. **Maintain consistency** - ensure data across sections aligns with the actual analysis');
-        sections.push('11. **Focus on user impact** - frame insights around how this affects their work');
-        sections.push('12. **Use actual names** - no placeholders like "Sender Name" - extract real sender names from analysis');
+        sections.push('1. **🚫 NEVER SHOW INTERNAL IDs TO USERS** - Internal IDs (1, 2, 3...) must ONLY appear in `internalId` JSON fields, NEVER in title/description/insight/context or any text the user reads');
+        sections.push('2. **🔢 Use ONLY internal IDs (simple numbers)** - DO NOT use complex Outlook IDs (AAMkADZh...), only use the simple internalId numbers from analysis');
+        sections.push('3. **Return ONLY the JSON object** - no markdown code blocks, no explanatory text');
+        sections.push('4. **All strings must be properly JSON-escaped**');
+        sections.push('5. **Be specific and data-driven** - use actual numbers, names, and details from the analysis');
+        sections.push('6. **Adapt to actual data** - if the analysis has different categories, priorities, or patterns than the examples, use what\'s actually there');
+        sections.push('7. **Prioritize actionability** - every insight should suggest what to do');
+        sections.push('8. **Use clear, professional language** - avoid jargon unless necessary');
+        sections.push('9. **Be concise but complete** - each field should provide value');
+        sections.push('10. **Calculate accurately** - verify all counts and percentages match the analysis results');
+        sections.push('11. **Maintain consistency** - ensure data across sections aligns with the actual analysis');
+        sections.push('12. **Focus on user impact** - frame insights around how this affects their work');
+        sections.push('13. **Use actual names** - no placeholders like "Sender Name" - extract real sender names from analysis');
         sections.push('');
 
         sections.push('## Internal ID Validation - MANDATORY VERIFICATION');
@@ -761,6 +786,7 @@ export class PromptTemplates {
         sections.push('## Quality Checks');
         sections.push('');
         sections.push('Before returning, verify:');
+        sections.push('- [ ] **🚫 NO INTERNAL IDs IN TEXT**: No title, description, insight, context, or any user-visible text contains "email 1", "email 2", "ID 3", or any reference to internal IDs');
         sections.push('- [ ] **🔢 INTERNAL IDs**: Every internalId in your response exists in the analysis results as a simple number');
         sections.push('- [ ] **🔢 NO COMPLEX IDs**: You did NOT use AAMkADZh... strings anywhere in your response');
         sections.push('- [ ] **🔢 CORRECT RANGE**: All internal IDs are within the valid range (1 to total email count)');
