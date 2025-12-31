@@ -1132,11 +1132,14 @@ export class DashboardViewProvider {
           return;
         }
         
+        // Note: Emails can appear in multiple categories since each email can have multiple category labels
+        // Example: An incident email might appear in both "Incident" and "Action Required" categories
         let html = '<div style="display:grid; gap:8px;">';
         Object.keys(categoryBreakdown).forEach((category, catIndex) => {
           const items = categoryBreakdown[category];
           
           if (Array.isArray(items) && items.length > 0) {
+            // Collect all emailIds for this category for filtering
             const emailIds = items.map(item => item.emailId).filter(id => id);
             html += \`<button class="category-breakdown-btn" data-category="\${escapeHtml(category)}" data-email-ids='\${JSON.stringify(emailIds)}'>\`;
             html += '<span style="font-size:20px;">📋</span>';

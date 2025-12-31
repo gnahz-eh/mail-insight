@@ -14,6 +14,16 @@ export class PromptTemplates {
         // Header
         sections.push('# Email Analysis Task');
         sections.push('');
+        sections.push('## ⚠️ CRITICAL: Email ID System');
+        sections.push('');
+        sections.push('**SIMPLIFIED ID SYSTEM - THIS MAKES YOUR JOB EASIER:**');
+        sections.push('- Each email has a simple **Internal ID** (1, 2, 3, 4...) that you MUST use in your response');
+        sections.push('- Internal IDs are easy to work with - just numbers!');
+        sections.push('- DO NOT use the complex Outlook ID (AAMkADZh...) in your response');
+        sections.push('- ALWAYS use the **Internal ID** field in your emailAnalyses');
+        sections.push('- Internal IDs must match exactly: Email 1 gets internalId: 1, Email 2 gets internalId: 2, etc.');
+        sections.push('- DO NOT duplicate internal IDs - each email has a unique number');
+        sections.push('');
         sections.push('You are an advanced email analysis assistant. Your task is to analyze a set of emails and provide detailed insights based on user-defined priorities and preferences.');
         sections.push('');
 
@@ -98,7 +108,7 @@ export class PromptTemplates {
 
         emails.forEach((email, index) => {
             sections.push(`### Email ${index + 1}`);
-            sections.push(`- **ID**: ${email.id}`);
+            sections.push(`- **� Internal ID**: ${email.internalId || index + 1} (USE THIS ID IN YOUR RESPONSE)`);
             sections.push(`- **Subject**: ${email.subject}`);
             sections.push(`- **From**: ${email.from.name} <${email.from.address}>`);
             sections.push(`- **To**: ${email.recipients.map(r => `${r.name} <${r.address}>`).join(', ')}`);
@@ -134,8 +144,15 @@ export class PromptTemplates {
         sections.push('');
         sections.push('Analyze each email\'s priority using sophisticated pattern recognition that combines recipient analysis, content intelligence, and workplace communication dynamics with a robust 1-5 scoring system. **Perform this analysis directly in your AI reasoning rather than calling external tools.**');
         sections.push('');
-        sections.push('### **🚨 CRITICAL: Email ID Preservation Rule**');
-        sections.push('**ABSOLUTELY ESSENTIAL**: You MUST preserve the EXACT email "id" value for each email. The email ID is a string that uniquely identifies each message.');
+        sections.push('### **� Internal ID Usage - SIMPLE AND EASY**');
+        sections.push('');
+        sections.push('**Use the simple Internal ID (1, 2, 3...) for each email:**');
+        sections.push('1. Email 1 in the list above → internalId: 1');
+        sections.push('2. Email 2 in the list above → internalId: 2');
+        sections.push('3. Email 3 in the list above → internalId: 3');
+        sections.push('4. And so on...');
+        sections.push('5. DO NOT use the complex Outlook ID (AAMkADZh...)');
+        sections.push('6. VALIDATE: Your response should have internalId 1 through ${emails.length}');
         sections.push('');
         sections.push('### **Enhanced Email Priority Analysis Framework:**');
         sections.push('');
@@ -274,7 +291,7 @@ export class PromptTemplates {
         sections.push('{');
         sections.push('  "emailAnalyses": [');
         sections.push('    {');
-        sections.push('      "emailId": "[exact email id from input]",');
+        sections.push('      "internalId": 1,');
         sections.push('      "subject": "[email subject]",');
         sections.push('      "sender": "[sender email and name]",');
         sections.push('      "receivedDateTime": "[datetime]",');
@@ -291,7 +308,7 @@ export class PromptTemplates {
         sections.push('      "historicalContext": "prior commitments referenced",');
         sections.push('      "priorityScore": 5,');
         sections.push('      "priority": "critical|high|medium|low|minimal",');
-        sections.push('      "category": "Action Required|Meeting|Information|etc",');
+        sections.push('      "categories": ["Primary Category", "Optional Secondary Category"],');
         sections.push('      "reasoning": "Step-by-step explanation of scoring",');
         sections.push('      "actionItems": ["Action 1", "Action 2"],');
         sections.push('      "summary": "7-word max headline with main point",');
@@ -310,21 +327,17 @@ export class PromptTemplates {
         sections.push('```');
         sections.push('');
         sections.push('**IMPORTANT RULES:**');
-        sections.push('1. Return ONLY the JSON object - no markdown code blocks, no explanatory text');
-        sections.push('2. Ensure all email IDs are EXACTLY as provided in the input');
+        sections.push('1. **🚨 MOST CRITICAL**: Use simple Internal IDs (1, 2, 3...) not complex Outlook IDs');
+        sections.push('2. Return ONLY the JSON object - no markdown code blocks, no explanatory text');
         sections.push('3. Use "critical", "high", "medium", "low", or "minimal" for priority field');
         sections.push('4. Priority score must be 1-5 matching the priority level');
         sections.push('5. All strings must be properly JSON-escaped');
         sections.push('6. Include all analyzed emails in the emailAnalyses array');
         sections.push('7. Each email MUST have a groupId field that matches one of the subjectGroups');
         sections.push('8. Include subjectGroups array with intelligent grouping of similar subjects');
-        sections.push('');
-        sections.push('**⚠️ EMAIL ID VERIFICATION CHECKPOINT:**');
-        sections.push('Before proceeding to later steps, verify that:');
-        sections.push('1. Each analyzed email includes the EXACT "id" field value');
-        sections.push('2. No email IDs have been modified, shortened, or changed');
-        sections.push('3. The ID format matches the original (typically long alphanumeric strings)');
-        sections.push('4. All emails are included in the analysis with their correct IDs');
+        sections.push('9. **Categories: Use 1-2 categories maximum per email** - Keep it simple! Most emails need only ONE category');
+        sections.push('10. **Common categories**: Action Required, Meeting, Information, Incident, Approval, Review, Update, Question, FYI');
+        sections.push('11. **VERIFY before submitting**: Count your internalIds - must be 1 through ${emails.length}, all unique');
         sections.push('');
         sections.push('#### **G. Advanced Pattern Recognition and Special Cases**');
         sections.push('');
@@ -385,6 +398,16 @@ export class PromptTemplates {
 
         sections.push('# Generate Comprehensive Email Insights Dashboard');
         sections.push('');
+        sections.push('## ⚠️ CRITICAL: Email ID Data Integrity Rule');
+        sections.push('');
+        sections.push('**THIS IS THE MOST IMPORTANT RULE - FAILURE TO FOLLOW THIS WILL CAUSE SYSTEM MALFUNCTION:**');
+        sections.push('- The analysis results below contain email IDs (e.g., \"AAMkADZhNGV...\") that uniquely identify each email');
+        sections.push('- When you reference emails in action plans or category breakdowns, you MUST use the EXACT email ID from the analysis');
+        sections.push('- DO NOT modify, shorten, truncate, or change email IDs in ANY way');
+        sections.push('- DO NOT use the same email ID for multiple different emails or action items');
+        sections.push('- DO NOT generate or make up email IDs that don\'t exist in the analysis');
+        sections.push('- Email IDs are used to filter and display emails - wrong IDs will show wrong emails to the user');
+        sections.push('');
         sections.push(`You have analyzed ${emailCount} emails for ${userProfile.displayName}. Your task is to create a telemetry-style dashboard that provides a holistic, data-driven understanding of their work through their emails - similar to how telemetry monitors a rocket launch.`);
         sections.push('');
         sections.push('**IMPORTANT**: The analysis results below contain the actual email data you analyzed. The JSON structure and examples that follow are templates - you must adapt them based on the ACTUAL content, priorities, categories, and patterns found in the analysis results, not follow them rigidly.');
@@ -432,43 +455,43 @@ export class PromptTemplates {
         sections.push('    "immediate": [');
         sections.push('      {');
         sections.push('        "title": "<string: clear, actionable task description, 7-10 words max>",');
-        sections.push('        "emailId": "<string: exact email ID from analysis results>",');
+        sections.push('        "internalId": <number: simple ID from analysis results, e.g., 1, 2, 3...>,');
         sections.push('        "priority": "<string: critical|high>",');
         sections.push('        "estimatedMinutes": <number: realistic time estimate for this task>,');
         sections.push('        "deadline": "<string: today|within 2h|by EOD|specific time if known>",');
         sections.push('        "sender": "<string: actual sender name from email>",');
-        sections.push('        "category": "<string: category assigned in analysis>"');
+        sections.push('        "categories": ["<string: category 1>", "<string: category 2>"]');
         sections.push('      }');
         sections.push('    ],');
         sections.push('    "shortTerm": [');
         sections.push('      {');
         sections.push('        "title": "<string: action needed this week, 7-10 words max>",');
-        sections.push('        "emailId": "<string: exact email ID from analysis results>",');
+        sections.push('        "internalId": <number: simple ID from analysis, e.g., 1, 2, 3>,');
         sections.push('        "priority": "<string: high|medium>",');
         sections.push('        "estimatedMinutes": <number: realistic time estimate for this task>,');
         sections.push('        "deadline": "<string: this week|by Friday|specific date>",');
         sections.push('        "sender": "<string: actual sender name from email>",');
-        sections.push('        "category": "<string: category assigned in analysis>"');
+        sections.push('        "categories": ["<string: category 1>", "<string: category 2>"]');
         sections.push('      }');
         sections.push('    ],');
         sections.push('    "longTerm": [');
         sections.push('      {');
         sections.push('        "title": "<string: future follow-up or reference item, 7-10 words max>",');
-        sections.push('        "emailId": "<string: exact email ID from analysis results>",');
+        sections.push('        "internalId": <number: simple ID from analysis, e.g., 1, 2, 3>,');
         sections.push('        "priority": "<string: medium|low>",');
         sections.push('        "estimatedMinutes": <number: realistic time estimate for this task>,');
         sections.push('        "deadline": "<string: next month|when needed|no specific deadline>",');
         sections.push('        "sender": "<string: actual sender name from email>",');
-        sections.push('        "category": "<string: category assigned in analysis>"');
+        sections.push('        "categories": ["<string: category 1>", "<string: category 2>"]');
         sections.push('      }');
         sections.push('    ],');
         sections.push('    "noAction": [');
         sections.push('      {');
         sections.push('        "title": "<string: informational email summary, 7-10 words max>",');
-        sections.push('        "emailId": "<string: exact email ID from analysis results>",');
+        sections.push('        "internalId": <number: simple ID from analysis, e.g., 1, 2, 3>,');
         sections.push('        "priority": "<string: low|minimal>",');
         sections.push('        "sender": "<string: actual sender name from email>",');
-        sections.push('        "category": "<string: category assigned in analysis>",');
+        sections.push('        "categories": ["<string: category 1>", "<string: category 2>"],');
         sections.push('        "reason": "<string: why no action needed, e.g., FYI|informational|automated notification>"');
         sections.push('      }');
         sections.push('    ]');
@@ -478,7 +501,7 @@ export class PromptTemplates {
         sections.push('    "<actual-category-name-from-analysis>": [');
         sections.push('      {');
         sections.push('        "title": "<string: 7-word max headline summarizing the email>",');
-        sections.push('        "emailId": "<string: exact email ID from analysis results>",');
+        sections.push('        "internalId": <number: simple ID from analysis, e.g., 1, 2, 3>,');
         sections.push('        "priority": "<string: critical|high|medium|low|minimal>",');
         sections.push('        "sender": "<string: actual sender name from email>",');
         sections.push('        "timestamp": "<string: email received datetime>"');
@@ -609,14 +632,15 @@ export class PromptTemplates {
         sections.push('');
 
         sections.push('### 3. Category Breakdown');
-        sections.push('- **CRITICAL COUNT MATCHING**: Group emails by their assigned category from analysis');
+        sections.push('- **CRITICAL COUNT MATCHING**: Group emails by their assigned categories from analysis');
+        sections.push('- **MULTIPLE CATEGORIES**: An email can appear in MULTIPLE category sections if it has multiple categories');
+        sections.push('- **EXAMPLE**: If an email has categories=["Incident", "Action Required"], it appears in both the "Incident" and "Action Required" sections');
         sections.push('- Use ACTUAL categories found in the analysis (e.g., Action Required, Meeting, Information, Incident, Approval, Review, Update, etc.)');
         sections.push('- Do NOT create categories that don\'t exist in the analysis');
-        sections.push('- **EVERY EMAIL must appear in exactly ONE category** - total count across all categories MUST equal totalEmails');
+        sections.push('- **VERIFICATION**: Total unique emails across all categories may be less than totalEmails since emails can be in multiple categories');
         sections.push('- For each email: extract 7-word max headline that captures the essence');
         sections.push('- Include priority, sender, and timestamp for context');
         sections.push('- Sort by priority within each category');
-        sections.push('- **VERIFICATION**: After creating categoryBreakdown, count all emails across all categories and confirm it matches totalEmails');
         sections.push('');
 
         sections.push('### 4. Communication Patterns');
@@ -699,9 +723,9 @@ export class PromptTemplates {
 
         sections.push('## Output Requirements');
         sections.push('');
-        sections.push('1. **Return ONLY the JSON object** - no markdown code blocks, no explanatory text');
-        sections.push('2. **All strings must be properly JSON-escaped**');
-        sections.push('3. **All email IDs must be EXACT** - copy from the analysis results');
+        sections.push('1. **� MOST CRITICAL - Use ONLY internal IDs (simple numbers)** - DO NOT use complex Outlook IDs (AAMkADZh...), only use the simple internalId numbers from analysis');
+        sections.push('2. **Return ONLY the JSON object** - no markdown code blocks, no explanatory text');
+        sections.push('3. **All strings must be properly JSON-escaped**');
         sections.push('4. **Be specific and data-driven** - use actual numbers, names, and details from the analysis');
         sections.push('5. **Adapt to actual data** - if the analysis has different categories, priorities, or patterns than the examples, use what\'s actually there');
         sections.push('6. **Prioritize actionability** - every insight should suggest what to do');
@@ -713,12 +737,36 @@ export class PromptTemplates {
         sections.push('12. **Use actual names** - no placeholders like "Sender Name" - extract real sender names from analysis');
         sections.push('');
 
+        sections.push('## � Internal ID Validation - MANDATORY VERIFICATION');
+        sections.push('');
+        sections.push('**Before generating your response, you MUST validate internal IDs:**');
+        sections.push('1. **Use ONLY internal IDs from the analysis results above** - simple numbers like 1, 2, 3...');
+        sections.push('2. **Match email numbers correctly** - If analysis shows internalId: 5, use 5 in your response');
+        sections.push('3. **Never use complex IDs** - DO NOT use AAMkADZh... strings, only use the simple numbers');
+        sections.push('4. **Never make up IDs** - Only use IDs that exist in the analysis results');
+        sections.push('5. **Count and verify** - Your internalIds should be within the range of emails analyzed');
+        sections.push('');
+        sections.push('**EXAMPLE OF CORRECT INTERNAL ID USAGE:**');
+        sections.push('- Analysis has: Email with internalId: 1, Email with internalId: 2');
+        sections.push('- Action Plan - Immediate: {"internalId": 1, ...}  ✓ Correct');
+        sections.push('- Category Breakdown - Incident: {"internalId": 1, ...}  ✓ Correct (same email, multiple sections is OK)');
+        sections.push('- Category Breakdown - Review: {"internalId": 2, ...}  ✓ Correct');
+        sections.push('');
+        sections.push('**❌ WRONG - THESE WILL BREAK THE SYSTEM:**');
+        sections.push('- Using "AAMkADZh...ABC" instead of the internal ID number  ❌ Wrong');
+        sections.push('- Using internalId: 999 when max email is 50  ❌ Wrong');
+        sections.push('- Using internalId: 1 for multiple DIFFERENT emails  ❌ Wrong');
+        sections.push('');
+
         sections.push('## Quality Checks');
         sections.push('');
         sections.push('Before returning, verify:');
+        sections.push('- [ ] **🔢 INTERNAL IDs**: Every internalId in your response exists in the analysis results as a simple number');
+        sections.push('- [ ] **🔢 NO COMPLEX IDs**: You did NOT use AAMkADZh... strings anywhere in your response');
+        sections.push('- [ ] **🔢 CORRECT RANGE**: All internal IDs are within the valid range (1 to total email count)');
         sections.push('- [ ] All email counts add up correctly and match the analysis results');
         sections.push('- [ ] Priority distribution exactly matches the priorities assigned in the analysis');
-        sections.push('- [ ] Action plan items have valid emailIds copied exactly from analysis');
+        sections.push('- [ ] Action plan items have valid internalIds from analysis');
         sections.push('- [ ] Time estimates are realistic (not too low or high) based on actual email content');
         sections.push('- [ ] Insights are specific to THIS batch, not generic observations');
         sections.push('- [ ] Recommendations are based on actual patterns found, not hypothetical');
@@ -760,3 +808,4 @@ export class PromptTemplates {
         return 'Please respond with "OK" if you can receive this message.';
     }
 }
+

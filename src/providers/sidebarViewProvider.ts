@@ -426,7 +426,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             content += `---\n\n`;
             content += `## AI Analysis\n\n`;
             content += `**Priority:** ${analysis.priority.toUpperCase()}\n\n`;
-            content += `**Category:** ${analysis.category}\n\n`;
+            if (analysis.categories && analysis.categories.length > 0) {
+                content += `**Categories:** ${analysis.categories.join(', ')}\n\n`;
+            }
             
             if (analysis.actionItems && analysis.actionItems.length > 0) {
                 content += `**Action Items:**\n`;
@@ -592,7 +594,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
             ${analysis ? `
             <div class="email-metadata">
                 <div class="metadata-row"><strong>Priority:</strong> <span class="priority-${analysis.priority}">${analysis.priority.toUpperCase()}</span></div>
-                <div class="metadata-row"><strong>Category:</strong> ${this.escapeHtml(analysis.category)}</div>
+                ${analysis.categories && analysis.categories.length > 0 ? `<div class="metadata-row"><strong>Categories:</strong> ${analysis.categories.map(cat => this.escapeHtml(cat)).join(', ')}</div>` : ''}
                 ${analysis.actionItems.length > 0 ? `<div class="metadata-row"><strong>Action Items:</strong><br>${analysis.actionItems.map(item => `• ${this.escapeHtml(item)}`).join('<br>')}</div>` : ''}
                 <div class="metadata-row"><strong>Summary:</strong> ${this.escapeHtml(analysis.summary)}</div>
                 <div class="metadata-row"><strong>Reasoning:</strong> ${this.escapeHtml(analysis.reasoning)}</div>
@@ -1031,12 +1033,17 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     color: var(--vscode-descriptionForeground);
                     margin-top: 5px;
                 }
+                .email-categories {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 4px;
+                    margin-top: 5px;
+                }
                 .email-category {
                     display: inline-block;
                     padding: 2px 8px;
                     border-radius: 3px;
                     font-size: 0.8em;
-                    margin-top: 5px;
                     background-color: var(--vscode-badge-background);
                     color: var(--vscode-badge-foreground);
                 }
@@ -2254,8 +2261,12 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     html += \`<div class="email-subject \${isUnread ? 'unread' : ''}">\${escapeHtml(email.subject)}</div>\`;
                     html += \`<div class="email-from">From: \${escapeHtml(email.from.name)}</div>\`;
                     html += \`<div class="email-date">\${date}</div>\`;
-                    if (analysis && analysis.category) {
-                        html += \`<div class="email-category">\${escapeHtml(analysis.category)}</div>\`;
+                    if (analysis && analysis.categories && analysis.categories.length > 0) {
+                        html += \`<div class="email-categories">\`;
+                        analysis.categories.forEach(cat => {
+                            html += \`<span class="email-category">\${escapeHtml(cat)}</span>\`;
+                        });
+                        html += \`</div>\`;
                     }
                     html += \`</div>\`;
                     html += \`</div>\`;

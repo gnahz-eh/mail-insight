@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 
 // Email related types
 export interface Email {
-    id: string;
+    id: string; // Complex Outlook ID (e.g., "AAMkADZhNGV...")
+    internalId?: number; // Simple sequential ID (1, 2, 3...) assigned in step 3, used for LLM processing
     subject: string;
     from: {
         name: string;
@@ -89,7 +90,8 @@ export enum TimeRangeOption {
 
 // Email analysis types
 export interface EmailAnalysisResult {
-    emailId: string;
+    emailId: string; // Complex Outlook ID - kept for backward compatibility and final mapping
+    internalId?: number; // Simple ID (1, 2, 3...) used for LLM processing and filtering
     subject?: string;
     sender?: string;
     receivedDateTime?: string;
@@ -106,7 +108,7 @@ export interface EmailAnalysisResult {
     historicalContext?: string;
     priorityScore?: number;
     priority: 'critical' | 'high' | 'medium' | 'low' | 'minimal';
-    category: string;
+    categories: string[]; // Changed from category (single string) to categories (array)
     actionItems: string[];
     summary: string;
     reasoning: string;

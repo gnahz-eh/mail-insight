@@ -94,6 +94,12 @@ export class EmailInsightsOrchestrator {
                         });
                     });
                     
+                    // CRITICAL: Assign simple sequential internal IDs (1, 2, 3...) to each email
+                    // This makes it much easier for LLM to track emails without errors
+                    emails.forEach((email, index) => {
+                        email.internalId = index + 1; // Start from 1, not 0, for better human readability
+                    });
+                    
                     if (token.isCancellationRequested) { return; }
 
                     if (emails.length === 0) {
@@ -151,6 +157,20 @@ export class EmailInsightsOrchestrator {
                         
                         if (parsedAnalysis && parsedAnalysis.emailAnalyses) {
                             emailAnalyses = parsedAnalysis.emailAnalyses;
+                            
+                            // CRITICAL: Map internal IDs back to complex Outlook IDs
+                            // LLM uses simple IDs (1, 2, 3), we need to restore complex IDs for system operations
+                            emailAnalyses.forEach(analysis => {
+                                if (analysis.internalId) {
+                                    // Find the email with this internal ID
+                                    const email = emails.find(e => e.internalId === analysis.internalId);
+                                    if (email) {
+                                        analysis.emailId = email.id; // Restore complex Outlook ID
+                                    } else {
+                                        console.warn(`Warning: Could not find email with internalId ${analysis.internalId}`);
+                                    }
+                                }
+                            });
                             
                             // Extract and set subject groups if available
                             if (parsedAnalysis.subjectGroups && parsedAnalysis.subjectGroups.length > 0) {
@@ -242,6 +262,11 @@ export class EmailInsightsOrchestrator {
 
                     // Step 8: Create insights summary
                     progress.report({ increment: incrementPerStep * 7, message: 'Creating insights summary...' });
+                    
+                    // CRITICAL: Map internal IDs in parsed insights to complex Outlook IDs
+                    if (parsedInsights) {
+                        this.mapInternalIdsToOutlookIds(parsedInsights, emails);
+                    }
                     
                     // Use LLM-generated insights if available, otherwise create basic summary
                     const insights = this.createInsightsSummary(emails, parsedInsights);
@@ -387,12 +412,14 @@ export class EmailInsightsOrchestrator {
             let priority: 'critical' | 'high' | 'medium' | 'low' | 'minimal' = 'medium';
             const subject = email.subject.toLowerCase();
             const body = (email.bodyPreview || '').toLowerCase();
+            const categories: string[] = ['General']; // Default category
 
             if (
                 subject.includes('critical') ||
                 subject.includes('emergency')
             ) {
                 priority = 'critical';
+                categories.push('Action Required');
             } else if (
                 subject.includes('urgent') ||
                 subject.includes('important') ||
@@ -401,6 +428,7 @@ export class EmailInsightsOrchestrator {
                 body.includes('deadline')
             ) {
                 priority = 'high';
+                categories.push('Action Required');
             } else if (
                 subject.includes('meeting') ||
                 subject.includes('action') ||
@@ -415,14 +443,26 @@ export class EmailInsightsOrchestrator {
                 body.includes('optional')
             ) {
                 priority = 'minimal';
+                categories.push('Information');
             } else {
                 priority = 'low';
+            }
+
+            // Add additional category heuristics
+            if (subject.includes('meeting') || subject.includes('invite')) {
+                categories.push('Meeting');
+            }
+            if (subject.includes('incident') || subject.includes('outage')) {
+                categories.push('Incident');
+            }
+            if (subject.includes('review') || subject.includes('approval')) {
+                categories.push('Review');
             }
 
             return {
                 emailId: email.id,
                 priority,
-                category: 'General',
+                categories: categories.length > 1 ? categories : ['General'],
                 actionItems: [],
                 summary: email.bodyPreview.substring(0, 100),
                 reasoning: 'Fallback analysis (heuristic-based)',
@@ -642,6 +682,67 @@ export class EmailInsightsOrchestrator {
     public cancelAnalysis(): void {
         if (this.cancellationTokenSource) {
             this.cancellationTokenSource.cancel();
+        }
+    }
+
+    /**
+     * Map internal IDs (1, 2, 3...) back to complex Outlook IDs in insights response
+     * This is CRITICAL for filtering to work correctly
+     */
+    private mapInternalIdsToOutlookIds(parsedInsights: any, emails: Email[]): void {
+        if (!parsedInsights) return;
+
+        // Helper function to map a single item
+        const mapItem = (item: any) => {
+            if (item && typeof item === 'object') {
+                // If item has internalId, map it to emailId
+                if (item.internalId !== undefined) {
+                    const email = emails.find(e => e.internalId === item.internalId);
+                    if (email) {
+                        item.emailId = email.id;
+                    } else {
+                        console.warn(`Warning: Could not find email with internalId ${item.internalId}`);
+                    }
+                }
+                // Also handle if LLM returned 'id' instead of 'internalId'
+                if (item.id !== undefined && typeof item.id === 'number') {
+                    const email = emails.find(e => e.internalId === item.id);
+                    if (email) {
+                        item.emailId = email.id;
+                    }
+                }
+            }
+        };
+
+        // Map action plan items
+        if (parsedInsights.actionPlan) {
+            const ap = parsedInsights.actionPlan;
+            if (ap.immediate) ap.immediate.forEach(mapItem);
+            if (ap.shortTerm) ap.shortTerm.forEach(mapItem);
+            if (ap.longTerm) ap.longTerm.forEach(mapItem);
+            if (ap.noAction) ap.noAction.forEach(mapItem);
+        }
+
+        // Map category breakdown items
+        if (parsedInsights.categoryBreakdown) {
+            Object.values(parsedInsights.categoryBreakdown).forEach((items: any) => {
+                if (Array.isArray(items)) {
+                    items.forEach(mapItem);
+                }
+            });
+        }
+
+        // Map any other fields that might have email references
+        if (parsedInsights.notableSenders) {
+            parsedInsights.notableSenders.forEach((sender: any) => {
+                if (sender.emailIds) {
+                    // Map array of internal IDs to complex IDs
+                    sender.emailIds = sender.emailIds.map((internalId: number) => {
+                        const email = emails.find(e => e.internalId === internalId);
+                        return email ? email.id : null;
+                    }).filter((id: any) => id !== null);
+                }
+            });
         }
     }
 }
