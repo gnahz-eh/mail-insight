@@ -108,7 +108,7 @@ export class PromptTemplates {
 
         emails.forEach((email, index) => {
             sections.push(`### Email ${index + 1}`);
-            sections.push(`- **� Internal ID**: ${email.internalId || index + 1} (USE THIS ID IN YOUR RESPONSE)`);
+            sections.push(`- **Internal ID**: ${email.internalId || index + 1} (USE THIS ID IN YOUR RESPONSE)`);
             sections.push(`- **Subject**: ${email.subject}`);
             sections.push(`- **From**: ${email.from.name} <${email.from.address}>`);
             sections.push(`- **To**: ${email.recipients.map(r => `${r.name} <${r.address}>`).join(', ')}`);
@@ -144,7 +144,7 @@ export class PromptTemplates {
         sections.push('');
         sections.push('Analyze each email\'s priority using sophisticated pattern recognition that combines recipient analysis, content intelligence, and workplace communication dynamics with a robust 1-5 scoring system. **Perform this analysis directly in your AI reasoning rather than calling external tools.**');
         sections.push('');
-        sections.push('### **� Internal ID Usage - SIMPLE AND EASY**');
+        sections.push('### **Internal ID Usage - SIMPLE AND EASY**');
         sections.push('');
         sections.push('**Use the simple Internal ID (1, 2, 3...) for each email:**');
         sections.push('1. Email 1 in the list above → internalId: 1');
@@ -723,7 +723,7 @@ export class PromptTemplates {
 
         sections.push('## Output Requirements');
         sections.push('');
-        sections.push('1. **� MOST CRITICAL - Use ONLY internal IDs (simple numbers)** - DO NOT use complex Outlook IDs (AAMkADZh...), only use the simple internalId numbers from analysis');
+        sections.push('1. **MOST CRITICAL - Use ONLY internal IDs (simple numbers)** - DO NOT use complex Outlook IDs (AAMkADZh...), only use the simple internalId numbers from analysis');
         sections.push('2. **Return ONLY the JSON object** - no markdown code blocks, no explanatory text');
         sections.push('3. **All strings must be properly JSON-escaped**');
         sections.push('4. **Be specific and data-driven** - use actual numbers, names, and details from the analysis');
@@ -737,7 +737,7 @@ export class PromptTemplates {
         sections.push('12. **Use actual names** - no placeholders like "Sender Name" - extract real sender names from analysis');
         sections.push('');
 
-        sections.push('## � Internal ID Validation - MANDATORY VERIFICATION');
+        sections.push('## Internal ID Validation - MANDATORY VERIFICATION');
         sections.push('');
         sections.push('**Before generating your response, you MUST validate internal IDs:**');
         sections.push('1. **Use ONLY internal IDs from the analysis results above** - simple numbers like 1, 2, 3...');
