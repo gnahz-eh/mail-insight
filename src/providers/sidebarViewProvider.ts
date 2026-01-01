@@ -1387,7 +1387,6 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 <div class="welcome-actions">
                                     <button class="action-button primary" onclick="openSettings()">Open Settings</button>
                                     <button id="launchBtn" class="action-button secondary" onclick="launchAnalysis()" disabled>Launch Analysis</button>
-                                    <button class="action-button secondary" onclick="showHistoryView()">📋 View History</button>
                                 </div>
                             </div>
                         </div>
@@ -2480,48 +2479,36 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             <p style="color: var(--vscode-descriptionForeground); margin: 20px 0;">
                                 No insight history found. Generate your first insight to see it here.
                             </p>
-                            <button class="action-button secondary" onclick="showWelcome()" style="margin-top: 10px; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">
-                                Back to Welcome
-                            </button>
                         \`;
                     } else {
-                        html += \`<div class="history-list" style="margin-bottom: 20px;">\`;
+                        html += \`<div class="email-list">\`;
                         
                         historyList.forEach((history, index) => {
-                            html += \`
-                                <div class="history-item email-item" style="padding: 12px; margin: 8px 0; border: 1px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: background-color 0.2s; display: flex; gap: 10px; align-items: flex-start;"
-                                     onclick="loadHistoryItem('\${history.id}')"
-                                     onmouseover="this.style.backgroundColor='var(--vscode-list-hoverBackground)'"
-                                     onmouseout="this.style.backgroundColor='transparent'">
-                                    <div style="flex: 1;">
-                                        <div class="email-subject" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--vscode-foreground);">
-                                            📋 \${escapeHtml(history.displayName)}
-                                        </div>
-                                        <div class="email-from" style="font-size: 12px; color: var(--vscode-descriptionForeground); margin-bottom: 3px;">
-                                            📧 \${history.emailCount} emails • 📁 \${Array.isArray(history.folderName) ? history.folderName.map(name => escapeHtml(name)).join(', ') : escapeHtml(history.folderName)}
-                                        </div>
-                                        <div class="email-preview" style="font-size: 11px; color: var(--vscode-descriptionForeground); opacity: 0.8;">
-                                            📅 \${escapeHtml(history.timeRange)}
-                                        </div>
+                            const folderDisplay = Array.isArray(history.folderName) 
+                                ? history.folderName.map(name => escapeHtml(name)).join(', ') 
+                                : escapeHtml(history.folderName);
+                            
+                            html += \`<div class="email-item" data-email-id="\${history.id}" onclick="loadHistoryItem('\${history.id}')">
+                                <div class="read-indicator read"></div>
+                                <div class="email-content">
+                                    <div class="email-subject">\${escapeHtml(history.displayName)}</div>
+                                    <div class="email-from">\${history.emailCount} emails • \${folderDisplay}</div>
+                                    <div class="email-date">\${escapeHtml(history.timeRange)}</div>
+                                    <div class="email-categories">
+                                        <button onclick="deleteHistoryItemWithStop(event, '\${history.id}')" 
+                                                style="padding: 4px 10px; font-size: 11px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);"
+                                                title="Delete this history">
+                                            Delete
+                                        </button>
                                     </div>
-                                    <button onclick="deleteHistoryItemWithStop(event, '\${history.id}')" 
-                                            style="padding: 5px 10px; font-size: 11px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); flex-shrink: 0;"
-                                            onmouseover="this.style.backgroundColor='var(--vscode-button-secondaryHoverBackground)'"
-                                            onmouseout="this.style.backgroundColor='var(--vscode-button-secondaryBackground)'"
-                                            title="Delete this history">
-                                        🗑️ Delete
-                                    </button>
                                 </div>
-                            \`;
+                            </div>\`;
                         });
                         
                         html += \`</div>\`;
                     }
 
                     html += \`
-                        <button class="action-button secondary" onclick="showWelcome()" style="margin-top: 20px; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">
-                            Back to Welcome
-                        </button>
                     </div>
                     \`;
 
