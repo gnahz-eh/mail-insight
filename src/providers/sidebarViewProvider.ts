@@ -1234,6 +1234,14 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     border-radius: 4px;
                     margin: 10px 0;
                 }
+                .delete-btn {
+                    transition: all 0.2s ease;
+                }
+                .delete-btn:hover {
+                    background-color: var(--vscode-inputValidation-errorBackground) !important;
+                    color: var(--vscode-errorForeground) !important;
+                    transform: scale(1.05);
+                }
             </style>
         </head>
         <body>
@@ -2495,7 +2503,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         <div style="padding: 20px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                                 <h1 style="font-size: 18px; margin: 0;">Insight History</h1>
-                                \${(!error && historyList && historyList.length > 0) ? '<button onclick="deleteAllHistory()" style="padding: 6px 12px; font-size: 12px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);" title="Delete all history">Delete All</button>' : ''}
+                                \${(!error && historyList && historyList.length > 0) ? '<button onclick="deleteAllHistory()" class="delete-btn" style="padding: 6px 12px; font-size: 12px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);" title="Delete all history">Delete All</button>' : ''}
                             </div>
                     \`;
 
@@ -2529,6 +2537,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                     <div class="email-date">\${escapeHtml(history.timeRange)}</div>
                                     <div class="email-categories">
                                         <button onclick="deleteHistoryItemWithStop(event, '\${history.id}')" 
+                                                class="delete-btn"
                                                 style="padding: 4px 10px; font-size: 11px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);"
                                                 title="Delete this history">
                                             Delete
