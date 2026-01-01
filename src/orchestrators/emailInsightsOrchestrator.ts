@@ -310,12 +310,19 @@ export class EmailInsightsOrchestrator {
 
                     // Show dashboard (sidebar already shows email list from step #4, don't re-render)
                     this.dashboardProvider.show(insights, emails);
+                    
+                    // Clear currentEmailList state since analysis is now complete
+                    // This ensures showLastInsight knows the analysis is no longer ongoing
+                    this.sidebarProvider.clearCurrentEmailListState();
                 }
             );
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);
             vscode.window.showErrorMessage(`Analysis failed: ${errorMessage}`);
             this.sidebarProvider.showError(errorMessage);
+            
+            // Clear ongoing state on error
+            this.sidebarProvider.clearCurrentEmailListState();
         } finally {
             this.cancellationTokenSource?.dispose();
             this.cancellationTokenSource = undefined;

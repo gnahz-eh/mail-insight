@@ -15,6 +15,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     private _currentView: 'welcome' | 'settings' | 'launchOptions' | 'emails' | 'history' = 'welcome';
     private _mailFolders: any[] = [];
     private _dashboardProvider?: DashboardViewProvider;
+    private _orchestrator?: any; // Reference to orchestrator to check running status
 
     constructor(
         private readonly _extensionUri: vscode.Uri,
@@ -23,6 +24,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     ) {
         this._context = context;
         this._dashboardProvider = dashboardProvider;
+    }
+
+    public setOrchestrator(orchestrator: any) {
+        this._orchestrator = orchestrator;
+    }
+
+    public clearCurrentEmailListState() {
+        // Clear the currentEmailList state to indicate analysis is no longer ongoing
+        this._context.globalState.update('currentEmailList', undefined);
     }
 
     public resolveWebviewView(
@@ -99,43 +109,14 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         this.restoreState();
     }
 
-    private restoreState() {
+    private async restoreState() {
         // Get the last active view when user left
         const lastView = this._context.globalState.get<'welcome' | 'settings' | 'launchOptions' | 'emails' | 'history'>('lastActiveView', 'welcome');
         
-        // Check if user has ever launched an insight
-        const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
-        
-        // Restore based on what view was active when user left
         if (lastView === 'emails') {
-            // Try to restore analyzed results first (step #4)
-            if (hasLaunchedBefore) {
-                const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
-                if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
-                    // Restore last insight result
-                    this._emails = lastInsight.emails;
-                    this._analyses.clear();
-                    lastInsight.analyses.forEach(analysis => {
-                        this._analyses.set(analysis.emailId, analysis);
-                    });
-                    
-                    // Restore subject groups if available
-                    if (lastInsight.subjectGroups) {
-                        this._subjectGroups = lastInsight.subjectGroups;
-                    }
-                    
-                    this.showEmails(this._emails, lastInsight.analyses, true);
-                    return;
-                }
-            }
-            
-            // If no analyzed results, try to restore unanalyzed email list (step #2)
-            const currentEmailList = this._context.globalState.get<{ emails: Email[] }>('currentEmailList');
-            if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
-                this._emails = currentEmailList.emails;
-                this.showEmails(this._emails, undefined, true);
-                return;
-            }
+            // If user was viewing emails, always use showLastInsight logic to show the most appropriate view
+            await this.showLastInsight();
+            return;
         } else if (lastView === 'settings') {
             // User was viewing settings when they left
             this.showSettings();
@@ -143,6 +124,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         } else if (lastView === 'launchOptions') {
             // User was viewing launch options when they left
             this.showLaunchOptions();
+            return;
+        } else if (lastView === 'history') {
+            // User was viewing history when they left
+            await this.showHistory();
             return;
         }
         
@@ -211,39 +196,102 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
-    public showLastInsight() {
-        // Priority 1: If analysis has been completed (step #4), always show that first
-        const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
-        if (hasLaunchedBefore) {
-            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
-            if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
-                // Show last completed insight result (step #4)
+    public async showLastInsight() {
+        // Priority 1: Check if there's an ongoing analysis
+        // We need to check with the orchestrator if analysis is currently running
+        // For now, we'll check if we have current state without checking orchestrator
+        
+        const currentEmailList = this._context.globalState.get<{ emails: Email[] }>('currentEmailList');
+        const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
+        
+        // Detect if there's ongoing analysis by checking timestamps and state
+        const isOngoingAnalysis = this.detectOngoingAnalysis(currentEmailList, lastInsight);
+        
+        if (isOngoingAnalysis) {
+            // Show ongoing analysis based on current phase
+            if (lastInsight && lastInsight.emails && lastInsight.analyses && lastInsight.analyses.length > 0) {
+                // Phase 2: Analysis completed, show grouped mail list
                 this._emails = lastInsight.emails;
                 this._analyses.clear();
                 lastInsight.analyses.forEach(analysis => {
                     this._analyses.set(analysis.emailId, analysis);
                 });
                 
-                // Restore subject groups if available
                 if (lastInsight.subjectGroups) {
                     this._subjectGroups = lastInsight.subjectGroups;
                 }
                 
                 this.showEmails(this._emails, lastInsight.analyses, true);
                 return;
+            } else if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
+                // Phase 1: Emails retrieved but no analysis yet, show simple mail list
+                this._emails = currentEmailList.emails;
+                this.showEmails(this._emails, undefined, true);
+                return;
             }
         }
         
-        // Priority 2: If we have unanalyzed emails (step #2 only, before step #4 completes)
-        const currentEmailList = this._context.globalState.get<{ emails: Email[] }>('currentEmailList');
-        if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
-            this._emails = currentEmailList.emails;
-            this.showEmails(this._emails, undefined, true);
-            return;
+        // Priority 2: No ongoing analysis - show latest history (completed analysis)
+        const settingsManager = SettingsManager.getInstance();
+        const historyStoragePath = settingsManager.getHistoryStoragePath();
+        
+        if (historyStoragePath) {
+            const historyManager = HistoryManager.getInstance(this._context);
+            const historyList = await historyManager.loadHistoryList(historyStoragePath);
+            
+            if (historyList && historyList.length > 0) {
+                // Load the most recent history
+                const latestHistory = historyList[0];
+                const historyData = await historyManager.loadHistoryData(historyStoragePath, latestHistory.id);
+                
+                if (historyData) {
+                    // Show historical insight in sidebar
+                    const analysisResults = historyData.analysisResponse.emailAnalyses;
+                    this.showEmails(historyData.emails, analysisResults, true);
+                    
+                    // Show dashboard with proper LLM insights
+                    if (this._dashboardProvider) {
+                        const insights = this.createInsightsFromHistory(historyData.insightsSummary, historyData.emails);
+                        this._dashboardProvider.show(insights, historyData.emails);
+                    }
+                    
+                    vscode.window.showInformationMessage(`Showing latest insight: ${historyData.metadata.displayName}`);
+                    return;
+                }
+            }
         }
         
-        // No insight available - show message
+        // Fallback: No insight available
         vscode.window.showInformationMessage('You haven\'t launched any insight yet. Click the rocket icon to start your first analysis.');
+    }
+
+    /**
+     * Detect if there's ongoing analysis by checking orchestrator status and state consistency
+     */
+    private detectOngoingAnalysis(
+        currentEmailList: { emails: Email[] } | undefined, 
+        lastInsight: { emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] } | undefined
+    ): boolean {
+        // First check: Is orchestrator currently running analysis?
+        if (this._orchestrator && this._orchestrator.isAnalysisRunning()) {
+            return true;
+        }
+        
+        // Second check: Do we have current email list indicating recent analysis?
+        if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
+            // If no analysis results exist yet, definitely ongoing (Phase 1)
+            if (!lastInsight || !lastInsight.analyses || lastInsight.analyses.length === 0) {
+                return true;
+            }
+            
+            // If analysis exists but for different emails, current list is newer (ongoing)
+            if (lastInsight.emails.length !== currentEmailList.emails.length ||
+                (currentEmailList.emails[0]?.id !== lastInsight.emails[0]?.id)) {
+                return true;
+            }
+        }
+        
+        return false; // No ongoing analysis detected
     }
 
     private async sendSettings() {

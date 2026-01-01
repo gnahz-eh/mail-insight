@@ -87,6 +87,18 @@ export class DashboardViewProvider {
         });
     }
 
+    public canReveal(): boolean {
+        return !!this.panel;
+    }
+
+    public revealIfExists(): boolean {
+        if (this.panel) {
+            this.panel.reveal(vscode.ViewColumn.Two);
+            return true;
+        }
+        return false;
+    }
+
     private updateContent(insights: EmailInsights, emails: Email[]) {
         if (this.panel) {
             this.panel.webview.postMessage({

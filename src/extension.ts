@@ -37,6 +37,9 @@ export function activate(context: vscode.ExtensionContext) {
         dashboardProvider  // Add this parameter
     );
 
+    // Connect orchestrator to sidebar for status checking
+    sidebarProvider.setOrchestrator(orchestrator);
+
     // Register sidebar view
     context.subscriptions.push(
         vscode.window.registerWebviewViewProvider(
