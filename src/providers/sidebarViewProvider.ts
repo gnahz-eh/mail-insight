@@ -79,6 +79,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 case 'deleteHistory':
                     await this.deleteHistory(data.historyId);
                     break;
+                case 'browseHistoryPath':
+                    await this.browseHistoryPath();
+                    break;
             }
         });
 
@@ -167,6 +170,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         await this._context.globalState.update('currentEmailList', undefined);
         await this._context.globalState.update('settingsConfigured', undefined);
         await this._context.globalState.update('lastActiveView', undefined);
+        
+        // Clear all settings including Important Topics
+        const settingsManager = SettingsManager.getInstance();
+        await settingsManager.clearSettings();
         
         // Reset internal state
         this._emails = [];
@@ -505,6 +512,30 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 // Refresh history list
                 await this.showHistory();
                 vscode.window.showInformationMessage('Insight history deleted successfully.');
+            }
+        }
+    }
+
+    private async browseHistoryPath() {
+        const options: vscode.OpenDialogOptions = {
+            canSelectFiles: false,
+            canSelectFolders: true,
+            canSelectMany: false,
+            openLabel: 'Select Folder',
+            title: 'Select History Storage Folder'
+        };
+
+        const folderUri = await vscode.window.showOpenDialog(options);
+        
+        if (folderUri && folderUri.length > 0) {
+            const selectedPath = folderUri[0].fsPath;
+            
+            // Send the selected path back to the webview
+            if (this._view) {
+                this._view.webview.postMessage({ 
+                    command: 'historyPathSelected',
+                    path: selectedPath
+                });
             }
         }
     }
@@ -1296,6 +1327,12 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         case 'showHistoryView':
                             showHistoryList(message.historyList, message.error);
                             break;
+                        case 'historyPathSelected':
+                            const historyPathInput = document.getElementById('historyStoragePath');
+                            if (historyPathInput) {
+                                historyPathInput.value = message.path;
+                            }
+                            break;
                     }
                 });
                 
@@ -1395,7 +1432,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
                             <div class="form-group" style="margin-bottom: 20px;">
                                 <label for="historyStoragePath" style="display: block; margin-bottom: 5px; font-weight: bold;">History Storage Path (Optional)</label>
-                                <input type="text" id="historyStoragePath" placeholder="e.g., C:\\Users\\YourName\\Documents\\MailInsights" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <input type="text" id="historyStoragePath" placeholder="e.g., C:\\Users\\YourName\\Documents\\MailInsights" style="flex: 1; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    <button class="action-button secondary" onclick="browseHistoryPath()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 4px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); white-space: nowrap;">Browse...</button>
+                                </div>
                                 <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
                                     Local folder path to save insight history. Leave empty to disable history saving.
                                 </div>
@@ -1579,6 +1619,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         return;
                     }
                     vscode.postMessage({ command: 'testConnection', accessToken });
+                }
+
+                function browseHistoryPath() {
+                    vscode.postMessage({ command: 'browseHistoryPath' });
                 }
 
                 function showLaunchOptions() {
@@ -2441,31 +2485,32 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             </button>
                         \`;
                     } else {
-                        html += \`<div style="display: flex; flex-direction: column; gap: 12px;">\`;
+                        html += \`<div class="history-list" style="margin-bottom: 20px;">\`;
                         
                         historyList.forEach((history, index) => {
                             html += \`
-                                <div class="history-item" style="padding: 15px; background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: background-color 0.2s;"
+                                <div class="history-item email-item" style="padding: 12px; margin: 8px 0; border: 1px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: background-color 0.2s; display: flex; gap: 10px; align-items: flex-start;"
+                                     onclick="loadHistoryItem('\${history.id}')"
                                      onmouseover="this.style.backgroundColor='var(--vscode-list-hoverBackground)'"
-                                     onmouseout="this.style.backgroundColor='var(--vscode-editor-background)'">
-                                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                                        <div style="flex: 1;" onclick="loadHistoryItem('\${history.id}')">
-                                            <div style="font-weight: bold; font-size: 14px; margin-bottom: 6px; color: var(--vscode-foreground);">
-                                                \${escapeHtml(history.displayName)}
-                                            </div>
-                                            <div style="font-size: 12px; color: var(--vscode-descriptionForeground); margin-bottom: 4px;">
-                                                📧 \${history.emailCount} emails • 📁 \${Array.isArray(history.folderName) ? history.folderName.join(', ') : escapeHtml(history.folderName)}
-                                            </div>
-                                            <div style="font-size: 11px; color: var(--vscode-descriptionForeground);">
-                                                📅 \${escapeHtml(history.timeRange)}
-                                            </div>
+                                     onmouseout="this.style.backgroundColor='transparent'">
+                                    <div style="flex: 1;">
+                                        <div class="email-subject" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--vscode-foreground);">
+                                            📋 \${escapeHtml(history.displayName)}
                                         </div>
-                                        <button onclick="event.stopPropagation(); deleteHistoryItem('\${history.id}')" 
-                                                style="padding: 4px 8px; font-size: 11px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);"
-                                                title="Delete this history">
-                                            🗑️
-                                        </button>
+                                        <div class="email-from" style="font-size: 12px; color: var(--vscode-descriptionForeground); margin-bottom: 3px;">
+                                            📧 \${history.emailCount} emails • 📁 \${Array.isArray(history.folderName) ? history.folderName.map(name => escapeHtml(name)).join(', ') : escapeHtml(history.folderName)}
+                                        </div>
+                                        <div class="email-preview" style="font-size: 11px; color: var(--vscode-descriptionForeground); opacity: 0.8;">
+                                            📅 \${escapeHtml(history.timeRange)}
+                                        </div>
                                     </div>
+                                    <button onclick="deleteHistoryItemWithStop(event, '\${history.id}')" 
+                                            style="padding: 5px 10px; font-size: 11px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); flex-shrink: 0;"
+                                            onmouseover="this.style.backgroundColor='var(--vscode-button-secondaryHoverBackground)'"
+                                            onmouseout="this.style.backgroundColor='var(--vscode-button-secondaryBackground)'"
+                                            title="Delete this history">
+                                        🗑️ Delete
+                                    </button>
                                 </div>
                             \`;
                         });
@@ -2491,6 +2536,12 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     if (confirm('Are you sure you want to delete this insight history?')) {
                         vscode.postMessage({ command: 'deleteHistory', historyId: historyId });
                     }
+                }
+
+                function deleteHistoryItemWithStop(event, historyId) {
+                    event.stopPropagation();
+                    event.preventDefault();
+                    deleteHistoryItem(historyId);
                 }
 
                 function showHistoryView() {

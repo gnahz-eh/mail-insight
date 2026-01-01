@@ -160,6 +160,13 @@ export function activate(context: vscode.ExtensionContext) {
         })
     );
 
+    // Register command: Show History
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.showHistory', async () => {
+            await sidebarProvider.showHistory();
+        })
+    );
+
     // Register legacy command for backwards compatibility
     context.subscriptions.push(
         vscode.commands.registerCommand('outlook-mail-insight.analyzeEmails', async () => {
