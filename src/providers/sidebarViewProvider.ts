@@ -1,5 +1,8 @@
 import * as vscode from 'vscode';
 import { Email, EmailAnalysisResult } from '../types';
+import { HistoryManager } from '../services/historyManager';
+import { SettingsManager } from '../services/settingsManager';
+import { DashboardViewProvider } from './DashboardViewProvider';
 
 export class SidebarViewProvider implements vscode.WebviewViewProvider {
     public static readonly viewType = 'mailInsights.sidebarView';
@@ -9,14 +12,27 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     private _subjectGroups: { groupId: string; groupTitle: string; subjects: string[] }[] = [];
     private _context: vscode.ExtensionContext;
     private _settingsConfigured: boolean = false;
-    private _currentView: 'welcome' | 'settings' | 'launchOptions' | 'emails' = 'welcome';
+    private _currentView: 'welcome' | 'settings' | 'launchOptions' | 'emails' | 'history' = 'welcome';
     private _mailFolders: any[] = [];
+    private _dashboardProvider?: DashboardViewProvider;
+    private _orchestrator?: any; // Reference to orchestrator to check running status
 
     constructor(
         private readonly _extensionUri: vscode.Uri,
-        context: vscode.ExtensionContext
+        context: vscode.ExtensionContext,
+        dashboardProvider?: DashboardViewProvider
     ) {
         this._context = context;
+        this._dashboardProvider = dashboardProvider;
+    }
+
+    public setOrchestrator(orchestrator: any) {
+        this._orchestrator = orchestrator;
+    }
+
+    public clearCurrentEmailListState() {
+        // Clear the currentEmailList state to indicate analysis is no longer ongoing
+        this._context.globalState.update('currentEmailList', undefined);
     }
 
     public resolveWebviewView(
@@ -64,6 +80,21 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 case 'testConnection':
                     await this.testConnection(data.accessToken);
                     break;
+                case 'showHistory':
+                    await this.showHistory();
+                    break;
+                case 'loadHistory':
+                    await this.loadHistory(data.historyId);
+                    break;
+                case 'deleteHistory':
+                    await this.deleteHistory(data.historyId);
+                    break;
+                case 'deleteAllHistory':
+                    await this.deleteAllHistory();
+                    break;
+                case 'browseHistoryPath':
+                    await this.browseHistoryPath();
+                    break;
             }
         });
 
@@ -78,43 +109,14 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         this.restoreState();
     }
 
-    private restoreState() {
+    private async restoreState() {
         // Get the last active view when user left
-        const lastView = this._context.globalState.get<'welcome' | 'settings' | 'launchOptions' | 'emails'>('lastActiveView', 'welcome');
+        const lastView = this._context.globalState.get<'welcome' | 'settings' | 'launchOptions' | 'emails' | 'history'>('lastActiveView', 'welcome');
         
-        // Check if user has ever launched an insight
-        const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
-        
-        // Restore based on what view was active when user left
         if (lastView === 'emails') {
-            // Try to restore analyzed results first (step #4)
-            if (hasLaunchedBefore) {
-                const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
-                if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
-                    // Restore last insight result
-                    this._emails = lastInsight.emails;
-                    this._analyses.clear();
-                    lastInsight.analyses.forEach(analysis => {
-                        this._analyses.set(analysis.emailId, analysis);
-                    });
-                    
-                    // Restore subject groups if available
-                    if (lastInsight.subjectGroups) {
-                        this._subjectGroups = lastInsight.subjectGroups;
-                    }
-                    
-                    this.showEmails(this._emails, lastInsight.analyses, true);
-                    return;
-                }
-            }
-            
-            // If no analyzed results, try to restore unanalyzed email list (step #2)
-            const currentEmailList = this._context.globalState.get<{ emails: Email[] }>('currentEmailList');
-            if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
-                this._emails = currentEmailList.emails;
-                this.showEmails(this._emails, undefined, true);
-                return;
-            }
+            // If user was viewing emails, always use showLastInsight logic to show the most appropriate view
+            await this.showLastInsight();
+            return;
         } else if (lastView === 'settings') {
             // User was viewing settings when they left
             this.showSettings();
@@ -122,6 +124,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         } else if (lastView === 'launchOptions') {
             // User was viewing launch options when they left
             this.showLaunchOptions();
+            return;
+        } else if (lastView === 'history') {
+            // User was viewing history when they left
+            await this.showHistory();
             return;
         }
         
@@ -152,6 +158,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         await this._context.globalState.update('currentEmailList', undefined);
         await this._context.globalState.update('settingsConfigured', undefined);
         await this._context.globalState.update('lastActiveView', undefined);
+        
+        // Clear all settings including Important Topics
+        const settingsManager = SettingsManager.getInstance();
+        await settingsManager.clearSettings();
         
         // Reset internal state
         this._emails = [];
@@ -186,39 +196,102 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
-    public showLastInsight() {
-        // Priority 1: If analysis has been completed (step #4), always show that first
-        const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
-        if (hasLaunchedBefore) {
-            const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
-            if (lastInsight && lastInsight.emails && lastInsight.emails.length > 0) {
-                // Show last completed insight result (step #4)
+    public async showLastInsight() {
+        // Priority 1: Check if there's an ongoing analysis
+        // We need to check with the orchestrator if analysis is currently running
+        // For now, we'll check if we have current state without checking orchestrator
+        
+        const currentEmailList = this._context.globalState.get<{ emails: Email[] }>('currentEmailList');
+        const lastInsight = this._context.globalState.get<{ emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] }>('lastInsight');
+        
+        // Detect if there's ongoing analysis by checking timestamps and state
+        const isOngoingAnalysis = this.detectOngoingAnalysis(currentEmailList, lastInsight);
+        
+        if (isOngoingAnalysis) {
+            // Show ongoing analysis based on current phase
+            if (lastInsight && lastInsight.emails && lastInsight.analyses && lastInsight.analyses.length > 0) {
+                // Phase 2: Analysis completed, show grouped mail list
                 this._emails = lastInsight.emails;
                 this._analyses.clear();
                 lastInsight.analyses.forEach(analysis => {
                     this._analyses.set(analysis.emailId, analysis);
                 });
                 
-                // Restore subject groups if available
                 if (lastInsight.subjectGroups) {
                     this._subjectGroups = lastInsight.subjectGroups;
                 }
                 
                 this.showEmails(this._emails, lastInsight.analyses, true);
                 return;
+            } else if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
+                // Phase 1: Emails retrieved but no analysis yet, show simple mail list
+                this._emails = currentEmailList.emails;
+                this.showEmails(this._emails, undefined, true);
+                return;
             }
         }
         
-        // Priority 2: If we have unanalyzed emails (step #2 only, before step #4 completes)
-        const currentEmailList = this._context.globalState.get<{ emails: Email[] }>('currentEmailList');
-        if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
-            this._emails = currentEmailList.emails;
-            this.showEmails(this._emails, undefined, true);
-            return;
+        // Priority 2: No ongoing analysis - show latest history (completed analysis)
+        const settingsManager = SettingsManager.getInstance();
+        const historyStoragePath = settingsManager.getHistoryStoragePath();
+        
+        if (historyStoragePath) {
+            const historyManager = HistoryManager.getInstance(this._context);
+            const historyList = await historyManager.loadHistoryList(historyStoragePath);
+            
+            if (historyList && historyList.length > 0) {
+                // Load the most recent history
+                const latestHistory = historyList[0];
+                const historyData = await historyManager.loadHistoryData(historyStoragePath, latestHistory.id);
+                
+                if (historyData) {
+                    // Show historical insight in sidebar
+                    const analysisResults = historyData.analysisResponse.emailAnalyses;
+                    this.showEmails(historyData.emails, analysisResults, true);
+                    
+                    // Show dashboard with proper LLM insights
+                    if (this._dashboardProvider) {
+                        const insights = this.createInsightsFromHistory(historyData.insightsSummary, historyData.emails);
+                        this._dashboardProvider.show(insights, historyData.emails);
+                    }
+                    
+                    vscode.window.showInformationMessage(`Showing latest insight: ${historyData.metadata.displayName}`);
+                    return;
+                }
+            }
         }
         
-        // No insight available - show message
+        // Fallback: No insight available
         vscode.window.showInformationMessage('You haven\'t launched any insight yet. Click the rocket icon to start your first analysis.');
+    }
+
+    /**
+     * Detect if there's ongoing analysis by checking orchestrator status and state consistency
+     */
+    private detectOngoingAnalysis(
+        currentEmailList: { emails: Email[] } | undefined, 
+        lastInsight: { emails: Email[], analyses: EmailAnalysisResult[], subjectGroups?: any[] } | undefined
+    ): boolean {
+        // First check: Is orchestrator currently running analysis?
+        if (this._orchestrator && this._orchestrator.isAnalysisRunning()) {
+            return true;
+        }
+        
+        // Second check: Do we have current email list indicating recent analysis?
+        if (currentEmailList && currentEmailList.emails && currentEmailList.emails.length > 0) {
+            // If no analysis results exist yet, definitely ongoing (Phase 1)
+            if (!lastInsight || !lastInsight.analyses || lastInsight.analyses.length === 0) {
+                return true;
+            }
+            
+            // If analysis exists but for different emails, current list is newer (ongoing)
+            if (lastInsight.emails.length !== currentEmailList.emails.length ||
+                (currentEmailList.emails[0]?.id !== lastInsight.emails[0]?.id)) {
+                return true;
+            }
+        }
+        
+        return false; // No ongoing analysis detected
     }
 
     private async sendSettings() {
@@ -405,6 +478,161 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 command: 'clearFilter'
             });
         }
+    }
+
+    public async showHistory() {
+        this._currentView = 'history';
+        this._context.globalState.update('lastActiveView', 'history');
+        
+        if (this._view) {
+            // Load history list from HistoryManager
+            const settingsManager = SettingsManager.getInstance();
+            const historyStoragePath = settingsManager.getHistoryStoragePath();
+            
+            if (!historyStoragePath || historyStoragePath.trim() === '') {
+                this._view.webview.postMessage({ 
+                    command: 'showHistoryView',
+                    historyList: [],
+                    error: 'History storage path not configured. Please configure it in settings.'
+                });
+                return;
+            }
+            
+            const historyManager = HistoryManager.getInstance(this._context);
+            const historyList = await historyManager.loadHistoryList(historyStoragePath);
+            
+            this._view.webview.postMessage({ 
+                command: 'showHistoryView',
+                historyList: historyList,
+                error: null
+            });
+        }
+    }
+
+    private async loadHistory(historyId: string) {
+        const settingsManager = SettingsManager.getInstance();
+        const historyStoragePath = settingsManager.getHistoryStoragePath();
+        
+        if (!historyStoragePath) {
+            vscode.window.showErrorMessage('History storage path not configured.');
+            return;
+        }
+        
+        const historyManager = HistoryManager.getInstance(this._context);
+        const historyData = await historyManager.loadHistoryData(historyStoragePath, historyId);
+        
+        if (!historyData) {
+            vscode.window.showErrorMessage('Failed to load insight history.');
+            return;
+        }
+        
+        // Restore sidebar email list view with analysis results
+        const analysisResults = historyData.analysisResponse.emailAnalyses;
+        this.showEmails(historyData.emails, analysisResults, true);
+        
+        // Restore dashboard with insights
+        if (this._dashboardProvider) {
+            // Convert parsed insights to EmailInsights format
+            const insights = this.createInsightsFromHistory(historyData.insightsSummary, historyData.emails);
+            this._dashboardProvider.show(insights, historyData.emails);
+        }
+        
+        vscode.window.showInformationMessage(`Loaded insight history: ${historyData.metadata.displayName}`);
+    }
+
+    private async deleteHistory(historyId: string) {
+        const settingsManager = SettingsManager.getInstance();
+        const historyStoragePath = settingsManager.getHistoryStoragePath();
+        
+        if (!historyStoragePath) {
+            vscode.window.showErrorMessage('History storage path not configured.');
+            return;
+        }
+        
+        const confirm = await vscode.window.showWarningMessage(
+            'Are you sure you want to delete this insight history?',
+            { modal: true },
+            'Delete'
+        );
+        
+        if (confirm === 'Delete') {
+            const historyManager = HistoryManager.getInstance(this._context);
+            const success = await historyManager.deleteHistory(historyStoragePath, historyId);
+            
+            if (success) {
+                // Refresh history list
+                await this.showHistory();
+                vscode.window.showInformationMessage('Insight history deleted successfully.');
+            }
+        }
+    }
+
+    private async deleteAllHistory() {
+        const settingsManager = SettingsManager.getInstance();
+        const historyStoragePath = settingsManager.getHistoryStoragePath();
+        
+        if (!historyStoragePath) {
+            vscode.window.showErrorMessage('History storage path not configured.');
+            return;
+        }
+        
+        const confirm = await vscode.window.showWarningMessage(
+            'Are you sure you want to delete ALL insight history? This action cannot be undone.',
+            { modal: true },
+            'Delete All'
+        );
+        
+        if (confirm === 'Delete All') {
+            const historyManager = HistoryManager.getInstance(this._context);
+            const success = await historyManager.deleteAllHistory(historyStoragePath);
+            
+            if (success) {
+                // Refresh history list
+                await this.showHistory();
+                vscode.window.showInformationMessage('All insight history deleted successfully.');
+            }
+        }
+    }
+
+    private async browseHistoryPath() {
+        const options: vscode.OpenDialogOptions = {
+            canSelectFiles: false,
+            canSelectFolders: true,
+            canSelectMany: false,
+            openLabel: 'Select Folder',
+            title: 'Select History Storage Folder'
+        };
+
+        const folderUri = await vscode.window.showOpenDialog(options);
+        
+        if (folderUri && folderUri.length > 0) {
+            const selectedPath = folderUri[0].fsPath;
+            
+            // Send the selected path back to the webview
+            if (this._view) {
+                this._view.webview.postMessage({ 
+                    command: 'historyPathSelected',
+                    path: selectedPath
+                });
+            }
+        }
+    }
+
+    private createInsightsFromHistory(parsedInsights: any, emails: Email[]): any {
+        // This is a simplified conversion - adjust based on your actual EmailInsights structure
+        return {
+            totalEmails: emails.length,
+            highPriority: parsedInsights.highPriority || 0,
+            mediumPriority: parsedInsights.mediumPriority || 0,
+            lowPriority: parsedInsights.lowPriority || 0,
+            criticalCount: parsedInsights.criticalCount || 0,
+            minimalCount: parsedInsights.minimalCount || 0,
+            categories: new Map(),
+            actionItems: parsedInsights.actionItems || [],
+            insights: parsedInsights.insights || '',
+            timestamp: new Date().toISOString(),
+            ...parsedInsights // Include all other fields from parsed insights
+        };
     }
 
     private async showEmailDetails(emailId: string) {
@@ -1054,6 +1282,14 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     border-radius: 4px;
                     margin: 10px 0;
                 }
+                .delete-btn {
+                    transition: all 0.2s ease;
+                }
+                .delete-btn:hover {
+                    background-color: var(--vscode-inputValidation-errorBackground) !important;
+                    color: var(--vscode-errorForeground) !important;
+                    transform: scale(1.05);
+                }
             </style>
         </head>
         <body>
@@ -1174,6 +1410,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         case 'clearFilter':
                             clearEmailFilter();
                             break;
+                        case 'showHistoryView':
+                            showHistoryList(message.historyList, message.error);
+                            break;
+                        case 'historyPathSelected':
+                            const historyPathInput = document.getElementById('historyStoragePath');
+                            if (historyPathInput) {
+                                historyPathInput.value = message.path;
+                            }
+                            break;
                     }
                 });
                 
@@ -1191,34 +1436,39 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 <h2>Getting Started</h2>
                                 
                                 <div class="guide-step" data-step="1">
-                                    <div class="guide-step-title">Get an Outlook Access Token</div>
+                                    <div class="guide-step-title">Configure Your Settings</div>
                                     <div class="guide-step-desc">
-                                        Visit <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Microsoft Graph Explorer</a>, 
-                                        sign in with your account, and copy the access token. Note that tokens expire after 1 hour.
+                                        Click <strong>Settings</strong> and add your Outlook access token from <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Graph Explorer</a>. 
+                                        Define important topics (e.g., "Manager emails", "Customer issues").
                                     </div>
                                 </div>
                                 
                                 <div class="guide-step" data-step="2">
-                                    <div class="guide-step-title">Configure Your Settings</div>
+                                    <div class="guide-step-title">Launch Analysis</div>
                                     <div class="guide-step-desc">
-                                        Click the gear icon above or the button below to open settings. Paste your access token and define what's important to you 
-                                        (e.g., "Emails from my manager", "Customer issues", "Project deadlines").
+                                        Click <strong>Launch Analysis</strong>, select time range and folders, then set email count (start with 50-100).
                                     </div>
                                 </div>
                                 
                                 <div class="guide-step" data-step="3">
-                                    <div class="guide-step-title">Launch Your First Analysis</div>
+                                    <div class="guide-step-title">Review Results</div>
                                     <div class="guide-step-desc">
-                                        Click the rocket icon above or the button below. Select a time range (e.g., last 7 days), choose your Inbox folder, 
-                                        and set the number of emails to analyze (start with 50-100 for your first run).
+                                        Emails appear during analysis, then get grouped by AI priority and subject. A dashboard opens automatically.
                                     </div>
                                 </div>
                                 
                                 <div class="guide-step" data-step="4">
-                                    <div class="guide-step-title">Review Your Results</div>
+                                    <div class="guide-step-title">Access Insights</div>
                                     <div class="guide-step-desc">
-                                        Emails will be grouped by priority (Critical, High, Medium, Low, Minimal) based on your preferences. 
-                                        Click any email to see full details, AI analysis, and action items. An insights summary will open automatically.
+                                        Use <strong>Show Last Insight</strong> for recent results or <strong>History</strong> for past analyses. 
+                                        Click emails for detailed AI analysis and action items.
+                                    </div>
+                                </div>
+                                
+                                <div class="guide-step" data-step="5">
+                                    <div class="guide-step-title">Additional Options</div>
+                                    <div class="guide-step-desc">
+                                        <strong>Home</strong> returns here. <strong>Clear State</strong> resets everything if needed.
                                     </div>
                                 </div>
                             </div>
@@ -1270,6 +1520,17 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 </div>
                             </div>
 
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="historyStoragePath" style="display: block; margin-bottom: 5px; font-weight: bold;">History Storage Path (Optional)</label>
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <input type="text" id="historyStoragePath" placeholder="e.g., C:\\Users\\YourName\\Documents\\MailInsights" style="flex: 1; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                    <button class="action-button secondary" onclick="browseHistoryPath()" style="padding: 8px 16px; font-size: 13px; border: none; border-radius: 4px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); white-space: nowrap;">Browse...</button>
+                                </div>
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
+                                    Local folder path to save insight history. Leave empty to disable history saving.
+                                </div>
+                            </div>
+
                             <h2 style="font-size: 16px; margin: 30px 0 15px 0;">What is Important to You</h2>
                             
                             <div class="form-group" style="margin-bottom: 20px;">
@@ -1307,12 +1568,16 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     currentSettings = settings;
                     const accessTokenInput = document.getElementById('accessToken');
                     const importantFreeTextArea = document.getElementById('importantFreeText');
+                    const historyStoragePathInput = document.getElementById('historyStoragePath');
                     
                     if (accessTokenInput) {
                         accessTokenInput.value = settings.accessToken || '';
                     }
                     if (importantFreeTextArea) {
                         importantFreeTextArea.value = settings.importantFreeText || '';
+                    }
+                    if (historyStoragePathInput) {
+                        historyStoragePathInput.value = settings.historyStoragePath || '';
                     }
                     
                     renderImportantHints(settings.importantHints || []);
@@ -1402,6 +1667,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     const settings = {
                         accessToken: document.getElementById('accessToken').value,
                         importantFreeText: document.getElementById('importantFreeText').value,
+                        historyStoragePath: document.getElementById('historyStoragePath').value,
                         importantHints: [],
                         notImportantHints: []
                     };
@@ -1443,6 +1709,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         return;
                     }
                     vscode.postMessage({ command: 'testConnection', accessToken });
+                }
+
+                function browseHistoryPath() {
+                    vscode.postMessage({ command: 'browseHistoryPath' });
                 }
 
                 function showLaunchOptions() {
@@ -2279,6 +2549,87 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             <strong>Error:</strong> \${escapeHtml(error)}
                         </div>
                     \`;
+                }
+
+                function showHistoryList(historyList, error) {
+                    let html = \`
+                        <div style="padding: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                                <h1 style="font-size: 18px; margin: 0;">Insight History</h1>
+                                \${(!error && historyList && historyList.length > 0) ? '<button onclick="deleteAllHistory()" class="delete-btn" style="padding: 6px 12px; font-size: 12px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);" title="Delete all history">Delete All</button>' : ''}
+                            </div>
+                    \`;
+
+                    if (error) {
+                        html += \`
+                            <div class="error" style="padding: 15px; background: var(--vscode-inputValidation-errorBackground); border: 1px solid var(--vscode-errorForeground); border-radius: 4px; margin-bottom: 20px;">
+                                \${escapeHtml(error)}
+                            </div>
+                        \`;
+                    }
+
+                    if (!historyList || historyList.length === 0) {
+                        html += \`
+                            <p style="color: var(--vscode-descriptionForeground); margin: 20px 0;">
+                                No insight history found. Generate your first insight to see it here.
+                            </p>
+                        \`;
+                    } else {
+                        html += \`<div class="email-list">\`;
+                        
+                        historyList.forEach((history, index) => {
+                            const folderDisplay = Array.isArray(history.folderName) 
+                                ? history.folderName.map(name => escapeHtml(name)).join(', ') 
+                                : escapeHtml(history.folderName);
+                            
+                            html += \`<div class="email-item" data-email-id="\${history.id}" onclick="loadHistoryItem('\${history.id}')">
+                                <div class="read-indicator read"></div>
+                                <div class="email-content">
+                                    <div class="email-subject">\${escapeHtml(history.displayName)}</div>
+                                    <div class="email-from">\${history.emailCount} emails • \${folderDisplay}</div>
+                                    <div class="email-date">\${escapeHtml(history.timeRange)}</div>
+                                    <div class="email-categories">
+                                        <button onclick="deleteHistoryItemWithStop(event, '\${history.id}')" 
+                                                class="delete-btn"
+                                                style="padding: 4px 10px; font-size: 11px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);"
+                                                title="Delete this history">
+                                            Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>\`;
+                        });
+                        
+                        html += \`</div>\`;
+                    }
+
+                    html += \`
+                    </div>
+                    \`;
+
+                    document.getElementById('content').innerHTML = html;
+                }
+
+                function loadHistoryItem(historyId) {
+                    vscode.postMessage({ command: 'loadHistory', historyId: historyId });
+                }
+
+                function deleteHistoryItem(historyId) {
+                    vscode.postMessage({ command: 'deleteHistory', historyId: historyId });
+                }
+
+                function deleteAllHistory() {
+                    vscode.postMessage({ command: 'deleteAllHistory' });
+                }
+
+                function deleteHistoryItemWithStop(event, historyId) {
+                    event.stopPropagation();
+                    event.preventDefault();
+                    deleteHistoryItem(historyId);
+                }
+
+                function showHistoryView() {
+                    vscode.postMessage({ command: 'showHistory' });
                 }
 
                 function escapeHtml(text) {

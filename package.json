@@ -60,7 +60,12 @@
       {
         "command": "mailInsights.showLastInsight",
         "title": "Show Last Insight",
-        "icon": "$(list-unordered)"
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "mailInsights.showHistory",
+        "title": "View Insight History",
+        "icon": "$(history)"
       },
       {
         "command": "mailInsights.aiFormatContent",
@@ -74,29 +79,34 @@
     "menus": {
       "view/title": [
         {
-          "command": "mailInsights.showHome",
+          "command": "mailInsights.openSettings",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@1"
         },
         {
-          "command": "mailInsights.showLastInsight",
+          "command": "mailInsights.launchAnalysis",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@2"
         },
         {
-          "command": "mailInsights.openSettings",
+          "command": "mailInsights.showLastInsight",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@3"
         },
         {
-          "command": "mailInsights.launchAnalysis",
+          "command": "mailInsights.showHistory",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@4"
         },
         {
-          "command": "mailInsights.clearState",
+          "command": "mailInsights.showHome",
           "when": "view == mailInsights.sidebarView",
           "group": "navigation@5"
+        },
+        {
+          "command": "mailInsights.clearState",
+          "when": "view == mailInsights.sidebarView",
+          "group": "navigation@6"
         }
       ],
       "editor/context": [

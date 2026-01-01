@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { SettingsManager } from './services/settingsManager';
 import { OutlookService } from './services/outlookService';
 import { LLMService } from './services/llmService';
+import { HistoryManager } from './services/historyManager';
 import { SidebarViewProvider } from './providers/sidebarViewProvider';
 import { SettingsViewProvider } from './providers/settingsViewProvider';
 import { DashboardViewProvider } from './providers/DashboardViewProvider';
@@ -14,14 +15,15 @@ export function activate(context: vscode.ExtensionContext) {
 
     // Initialize services
     const settingsManager = SettingsManager.getInstance(context);
+    const historyManager = HistoryManager.getInstance(context);
     const outlookService = new OutlookService(settingsManager);
     const llmService = new LLMService();
 
     // Initialize view providers
-    const sidebarProvider = new SidebarViewProvider(context.extensionUri, context);
+    const dashboardProvider = new DashboardViewProvider(context.extensionUri);
+    const sidebarProvider = new SidebarViewProvider(context.extensionUri, context, dashboardProvider);
     const settingsViewProvider = new SettingsViewProvider(context.extensionUri, settingsManager, context, outlookService);
     const launchOptionsProvider = new LaunchOptionsViewProvider(context.extensionUri);
-    const dashboardProvider = new DashboardViewProvider(context.extensionUri);
     
     // Connect dashboard to sidebar for interactive filtering
     dashboardProvider.setSidebarProvider(sidebarProvider);
@@ -34,6 +36,9 @@ export function activate(context: vscode.ExtensionContext) {
         sidebarProvider,
         dashboardProvider  // Add this parameter
     );
+
+    // Connect orchestrator to sidebar for status checking
+    sidebarProvider.setOrchestrator(orchestrator);
 
     // Register sidebar view
     context.subscriptions.push(
@@ -155,6 +160,13 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         vscode.commands.registerCommand('mailInsights.showLastInsight', () => {
             sidebarProvider.showLastInsight();
+        })
+    );
+
+    // Register command: Show History
+    context.subscriptions.push(
+        vscode.commands.registerCommand('mailInsights.showHistory', async () => {
+            await sidebarProvider.showHistory();
         })
     );
 

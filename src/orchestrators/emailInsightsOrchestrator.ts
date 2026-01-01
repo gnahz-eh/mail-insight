@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { OutlookService } from '../services/outlookService';
 import { LLMService } from '../services/llmService';
 import { SettingsManager } from '../services/settingsManager';
+import { HistoryManager } from '../services/historyManager';
 import { PromptTemplates } from '../templates/promptTemplates';
 import { SidebarViewProvider } from '../providers/sidebarViewProvider';
 import { DashboardViewProvider } from '../providers/DashboardViewProvider';
@@ -281,6 +282,27 @@ export class EmailInsightsOrchestrator {
                         hasInsightsText: !!insights.insights
                     });
 
+                    // Save history if storage path is configured
+                    const historyStoragePath = this.settingsManager.getHistoryStoragePath();
+                    if (historyStoragePath && historyStoragePath.trim() !== '' && parsedAnalysis) {
+                        try {
+                            const historyManager = HistoryManager.getInstance();
+                            const savedMetadata = await historyManager.saveHistory(
+                                parsedAnalysis,
+                                parsedInsights,
+                                emails,
+                                options,
+                                historyStoragePath
+                            );
+                            if (savedMetadata) {
+                                console.log('Insight history saved:', savedMetadata.id);
+                            }
+                        } catch (error) {
+                            console.error('Failed to save insight history:', error);
+                            // Don't fail the entire analysis if history saving fails
+                        }
+                    }
+
                     progress.report({ increment: 100, message: 'Complete!' });
                     vscode.window.showInformationMessage(
                         `Successfully completed all ${maxStep} steps and analyzed ${emails.length} emails!`
@@ -288,12 +310,19 @@ export class EmailInsightsOrchestrator {
 
                     // Show dashboard (sidebar already shows email list from step #4, don't re-render)
                     this.dashboardProvider.show(insights, emails);
+                    
+                    // Clear currentEmailList state since analysis is now complete
+                    // This ensures showLastInsight knows the analysis is no longer ongoing
+                    this.sidebarProvider.clearCurrentEmailListState();
                 }
             );
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);
             vscode.window.showErrorMessage(`Analysis failed: ${errorMessage}`);
             this.sidebarProvider.showError(errorMessage);
+            
+            // Clear ongoing state on error
+            this.sidebarProvider.clearCurrentEmailListState();
         } finally {
             this.cancellationTokenSource?.dispose();
             this.cancellationTokenSource = undefined;

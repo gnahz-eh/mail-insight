@@ -87,6 +87,18 @@ export class DashboardViewProvider {
         });
     }
 
+    public canReveal(): boolean {
+        return !!this.panel;
+    }
+
+    public revealIfExists(): boolean {
+        if (this.panel) {
+            this.panel.reveal(vscode.ViewColumn.Two);
+            return true;
+        }
+        return false;
+    }
+
     private updateContent(insights: EmailInsights, emails: Email[]) {
         if (this.panel) {
             this.panel.webview.postMessage({
@@ -790,8 +802,9 @@ export class DashboardViewProvider {
         const emailIds = items.map(item => {
           return typeof item === 'object' && item !== null ? item.emailId : '';
         }).filter(id => id);
+        const emailIdsJson = JSON.stringify(emailIds).replace(/"/g, '&quot;');
         
-        let html = \`<button class="action-category-btn" data-category="\${id}" data-email-ids='\${JSON.stringify(emailIds)}'>\`;
+        let html = \`<button class="action-category-btn" data-category="\${id}" data-email-ids="\${emailIdsJson}">\`;
         html += \`<span style="font-size:22px; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.15));">\${icon}</span>\`;
         html += \`<div style="flex:1; text-align:left;">\`;
         html += \`<div style="font-weight:600; font-size:13px; color:var(--text); letter-spacing:0.2px;">\${title}</div>\`;
@@ -1147,7 +1160,8 @@ export class DashboardViewProvider {
           if (Array.isArray(items) && items.length > 0) {
             // Collect all emailIds for this category for filtering
             const emailIds = items.map(item => item.emailId).filter(id => id);
-            html += \`<button class="category-breakdown-btn" data-category="\${escapeHtml(category)}" data-email-ids='\${JSON.stringify(emailIds)}'>\`;
+            const emailIdsJson = JSON.stringify(emailIds).replace(/"/g, '&quot;');
+            html += \`<button class="category-breakdown-btn" data-category="\${escapeHtml(category)}" data-email-ids="\${emailIdsJson}">\`;
             html += '<span style="font-size:22px; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.15));">📋</span>';
             html += \`<div style="flex:1; text-align:left;">\`;
             html += \`<div style="font-weight:600; font-size:13px; color:var(--text); letter-spacing:0.2px;">\${escapeHtml(category)}</div>\`;

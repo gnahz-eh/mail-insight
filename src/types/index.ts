@@ -66,6 +66,7 @@ export interface MailInsightsSettings {
     importantFreeText: string;
     importantHints: PriorityHint[];
     notImportantHints: PriorityHint[];
+    historyStoragePath?: string; // Local path to store insight history
 }
 
 // Launch options types
@@ -295,3 +296,23 @@ export interface ExtensionState {
     };
     mailFolders?: MailFolder[];
 }
+
+// History types
+export interface InsightHistoryMetadata {
+    id: string; // Unique identifier (timestamp-based)
+    timestamp: string; // ISO 8601 format
+    displayName: string; // User-friendly name (e.g., "Dec 31, 2025 2:30 PM")
+    emailCount: number;
+    folderName: string | string[];
+    timeRange: string; // e.g., "Last 7 Days" or "Dec 1 - Dec 31"
+    analysisFilePath: string; // Path to analysis.json
+    insightsFilePath: string; // Path to insights.json
+}
+
+export interface InsightHistoryData {
+    metadata: InsightHistoryMetadata;
+    analysisResponse: AnalysisResponse; // From llmService.analyzeEmails
+    insightsSummary: any; // From llmService.generateInsightsSummary (parsed)
+    emails: Email[]; // Original email data for restoration
+}
+
