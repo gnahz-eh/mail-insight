@@ -1,5 +1,8 @@
 import * as vscode from 'vscode';
 import { Email, EmailAnalysisResult } from '../types';
+import { HistoryManager } from '../services/historyManager';
+import { SettingsManager } from '../services/settingsManager';
+import { DashboardViewProvider } from './DashboardViewProvider';
 
 export class SidebarViewProvider implements vscode.WebviewViewProvider {
     public static readonly viewType = 'mailInsights.sidebarView';
@@ -9,14 +12,17 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
     private _subjectGroups: { groupId: string; groupTitle: string; subjects: string[] }[] = [];
     private _context: vscode.ExtensionContext;
     private _settingsConfigured: boolean = false;
-    private _currentView: 'welcome' | 'settings' | 'launchOptions' | 'emails' = 'welcome';
+    private _currentView: 'welcome' | 'settings' | 'launchOptions' | 'emails' | 'history' = 'welcome';
     private _mailFolders: any[] = [];
+    private _dashboardProvider?: DashboardViewProvider;
 
     constructor(
         private readonly _extensionUri: vscode.Uri,
-        context: vscode.ExtensionContext
+        context: vscode.ExtensionContext,
+        dashboardProvider?: DashboardViewProvider
     ) {
         this._context = context;
+        this._dashboardProvider = dashboardProvider;
     }
 
     public resolveWebviewView(
@@ -64,6 +70,15 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 case 'testConnection':
                     await this.testConnection(data.accessToken);
                     break;
+                case 'showHistory':
+                    await this.showHistory();
+                    break;
+                case 'loadHistory':
+                    await this.loadHistory(data.historyId);
+                    break;
+                case 'deleteHistory':
+                    await this.deleteHistory(data.historyId);
+                    break;
             }
         });
 
@@ -80,7 +95,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
     private restoreState() {
         // Get the last active view when user left
-        const lastView = this._context.globalState.get<'welcome' | 'settings' | 'launchOptions' | 'emails'>('lastActiveView', 'welcome');
+        const lastView = this._context.globalState.get<'welcome' | 'settings' | 'launchOptions' | 'emails' | 'history'>('lastActiveView', 'welcome');
         
         // Check if user has ever launched an insight
         const hasLaunchedBefore = this._context.globalState.get<boolean>('hasLaunchedInsight', false);
@@ -405,6 +420,110 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 command: 'clearFilter'
             });
         }
+    }
+
+    public async showHistory() {
+        this._currentView = 'history';
+        this._context.globalState.update('lastActiveView', 'history');
+        
+        if (this._view) {
+            // Load history list from HistoryManager
+            const settingsManager = SettingsManager.getInstance();
+            const historyStoragePath = settingsManager.getHistoryStoragePath();
+            
+            if (!historyStoragePath || historyStoragePath.trim() === '') {
+                this._view.webview.postMessage({ 
+                    command: 'showHistoryView',
+                    historyList: [],
+                    error: 'History storage path not configured. Please configure it in settings.'
+                });
+                return;
+            }
+            
+            const historyManager = HistoryManager.getInstance(this._context);
+            const historyList = await historyManager.loadHistoryList(historyStoragePath);
+            
+            this._view.webview.postMessage({ 
+                command: 'showHistoryView',
+                historyList: historyList,
+                error: null
+            });
+        }
+    }
+
+    private async loadHistory(historyId: string) {
+        const settingsManager = SettingsManager.getInstance();
+        const historyStoragePath = settingsManager.getHistoryStoragePath();
+        
+        if (!historyStoragePath) {
+            vscode.window.showErrorMessage('History storage path not configured.');
+            return;
+        }
+        
+        const historyManager = HistoryManager.getInstance(this._context);
+        const historyData = await historyManager.loadHistoryData(historyStoragePath, historyId);
+        
+        if (!historyData) {
+            vscode.window.showErrorMessage('Failed to load insight history.');
+            return;
+        }
+        
+        // Restore sidebar email list view with analysis results
+        const analysisResults = historyData.analysisResponse.emailAnalyses;
+        this.showEmails(historyData.emails, analysisResults, true);
+        
+        // Restore dashboard with insights
+        if (this._dashboardProvider) {
+            // Convert parsed insights to EmailInsights format
+            const insights = this.createInsightsFromHistory(historyData.insightsSummary, historyData.emails);
+            this._dashboardProvider.show(insights, historyData.emails);
+        }
+        
+        vscode.window.showInformationMessage(`Loaded insight history: ${historyData.metadata.displayName}`);
+    }
+
+    private async deleteHistory(historyId: string) {
+        const settingsManager = SettingsManager.getInstance();
+        const historyStoragePath = settingsManager.getHistoryStoragePath();
+        
+        if (!historyStoragePath) {
+            vscode.window.showErrorMessage('History storage path not configured.');
+            return;
+        }
+        
+        const confirm = await vscode.window.showWarningMessage(
+            'Are you sure you want to delete this insight history?',
+            { modal: true },
+            'Delete'
+        );
+        
+        if (confirm === 'Delete') {
+            const historyManager = HistoryManager.getInstance(this._context);
+            const success = await historyManager.deleteHistory(historyStoragePath, historyId);
+            
+            if (success) {
+                // Refresh history list
+                await this.showHistory();
+                vscode.window.showInformationMessage('Insight history deleted successfully.');
+            }
+        }
+    }
+
+    private createInsightsFromHistory(parsedInsights: any, emails: Email[]): any {
+        // This is a simplified conversion - adjust based on your actual EmailInsights structure
+        return {
+            totalEmails: emails.length,
+            highPriority: parsedInsights.highPriority || 0,
+            mediumPriority: parsedInsights.mediumPriority || 0,
+            lowPriority: parsedInsights.lowPriority || 0,
+            criticalCount: parsedInsights.criticalCount || 0,
+            minimalCount: parsedInsights.minimalCount || 0,
+            categories: new Map(),
+            actionItems: parsedInsights.actionItems || [],
+            insights: parsedInsights.insights || '',
+            timestamp: new Date().toISOString(),
+            ...parsedInsights // Include all other fields from parsed insights
+        };
     }
 
     private async showEmailDetails(emailId: string) {
@@ -1174,6 +1293,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                         case 'clearFilter':
                             clearEmailFilter();
                             break;
+                        case 'showHistoryView':
+                            showHistoryList(message.historyList, message.error);
+                            break;
                     }
                 });
                 
@@ -1228,6 +1350,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 <div class="welcome-actions">
                                     <button class="action-button primary" onclick="openSettings()">Open Settings</button>
                                     <button id="launchBtn" class="action-button secondary" onclick="launchAnalysis()" disabled>Launch Analysis</button>
+                                    <button class="action-button secondary" onclick="showHistoryView()">📋 View History</button>
                                 </div>
                             </div>
                         </div>
@@ -1270,6 +1393,14 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 </div>
                             </div>
 
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="historyStoragePath" style="display: block; margin-bottom: 5px; font-weight: bold;">History Storage Path (Optional)</label>
+                                <input type="text" id="historyStoragePath" placeholder="e.g., C:\\Users\\YourName\\Documents\\MailInsights" style="width: 100%; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 4px; box-sizing: border-box;">
+                                <div style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-top: 5px;">
+                                    Local folder path to save insight history. Leave empty to disable history saving.
+                                </div>
+                            </div>
+
                             <h2 style="font-size: 16px; margin: 30px 0 15px 0;">What is Important to You</h2>
                             
                             <div class="form-group" style="margin-bottom: 20px;">
@@ -1307,12 +1438,16 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     currentSettings = settings;
                     const accessTokenInput = document.getElementById('accessToken');
                     const importantFreeTextArea = document.getElementById('importantFreeText');
+                    const historyStoragePathInput = document.getElementById('historyStoragePath');
                     
                     if (accessTokenInput) {
                         accessTokenInput.value = settings.accessToken || '';
                     }
                     if (importantFreeTextArea) {
                         importantFreeTextArea.value = settings.importantFreeText || '';
+                    }
+                    if (historyStoragePathInput) {
+                        historyStoragePathInput.value = settings.historyStoragePath || '';
                     }
                     
                     renderImportantHints(settings.importantHints || []);
@@ -1402,6 +1537,7 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                     const settings = {
                         accessToken: document.getElementById('accessToken').value,
                         importantFreeText: document.getElementById('importantFreeText').value,
+                        historyStoragePath: document.getElementById('historyStoragePath').value,
                         importantHints: [],
                         notImportantHints: []
                     };
@@ -2279,6 +2415,86 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                             <strong>Error:</strong> \${escapeHtml(error)}
                         </div>
                     \`;
+                }
+
+                function showHistoryList(historyList, error) {
+                    let html = \`
+                        <div style="padding: 20px;">
+                            <h1 style="font-size: 18px; margin-bottom: 20px;">Insight History</h1>
+                    \`;
+
+                    if (error) {
+                        html += \`
+                            <div class="error" style="padding: 15px; background: var(--vscode-inputValidation-errorBackground); border: 1px solid var(--vscode-errorForeground); border-radius: 4px; margin-bottom: 20px;">
+                                \${escapeHtml(error)}
+                            </div>
+                        \`;
+                    }
+
+                    if (!historyList || historyList.length === 0) {
+                        html += \`
+                            <p style="color: var(--vscode-descriptionForeground); margin: 20px 0;">
+                                No insight history found. Generate your first insight to see it here.
+                            </p>
+                            <button class="action-button secondary" onclick="showWelcome()" style="margin-top: 10px; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">
+                                Back to Welcome
+                            </button>
+                        \`;
+                    } else {
+                        html += \`<div style="display: flex; flex-direction: column; gap: 12px;">\`;
+                        
+                        historyList.forEach((history, index) => {
+                            html += \`
+                                <div class="history-item" style="padding: 15px; background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px; cursor: pointer; transition: background-color 0.2s;"
+                                     onmouseover="this.style.backgroundColor='var(--vscode-list-hoverBackground)'"
+                                     onmouseout="this.style.backgroundColor='var(--vscode-editor-background)'">
+                                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                        <div style="flex: 1;" onclick="loadHistoryItem('\${history.id}')">
+                                            <div style="font-weight: bold; font-size: 14px; margin-bottom: 6px; color: var(--vscode-foreground);">
+                                                \${escapeHtml(history.displayName)}
+                                            </div>
+                                            <div style="font-size: 12px; color: var(--vscode-descriptionForeground); margin-bottom: 4px;">
+                                                📧 \${history.emailCount} emails • 📁 \${Array.isArray(history.folderName) ? history.folderName.join(', ') : escapeHtml(history.folderName)}
+                                            </div>
+                                            <div style="font-size: 11px; color: var(--vscode-descriptionForeground);">
+                                                📅 \${escapeHtml(history.timeRange)}
+                                            </div>
+                                        </div>
+                                        <button onclick="event.stopPropagation(); deleteHistoryItem('\${history.id}')" 
+                                                style="padding: 4px 8px; font-size: 11px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);"
+                                                title="Delete this history">
+                                            🗑️
+                                        </button>
+                                    </div>
+                                </div>
+                            \`;
+                        });
+                        
+                        html += \`</div>\`;
+                    }
+
+                    html += \`
+                        <button class="action-button secondary" onclick="showWelcome()" style="margin-top: 20px; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);">
+                            Back to Welcome
+                        </button>
+                    </div>
+                    \`;
+
+                    document.getElementById('content').innerHTML = html;
+                }
+
+                function loadHistoryItem(historyId) {
+                    vscode.postMessage({ command: 'loadHistory', historyId: historyId });
+                }
+
+                function deleteHistoryItem(historyId) {
+                    if (confirm('Are you sure you want to delete this insight history?')) {
+                        vscode.postMessage({ command: 'deleteHistory', historyId: historyId });
+                    }
+                }
+
+                function showHistoryView() {
+                    vscode.postMessage({ command: 'showHistory' });
                 }
 
                 function escapeHtml(text) {

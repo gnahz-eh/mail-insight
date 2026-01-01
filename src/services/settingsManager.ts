@@ -31,7 +31,8 @@ export class SettingsManager {
             accessToken: undefined,
             importantFreeText: '',
             importantHints: [],
-            notImportantHints: []
+            notImportantHints: [],
+            historyStoragePath: undefined
         };
     }
 
@@ -129,8 +130,18 @@ export class SettingsManager {
             accessToken: undefined,
             importantFreeText: '',
             importantHints: [],
-            notImportantHints: []
+            notImportantHints: [],
+            historyStoragePath: undefined
         };
         await this.context.globalState.update(this.SETTINGS_KEY, undefined);
+    }
+
+    public async updateHistoryStoragePath(path: string): Promise<void> {
+        this.settings.historyStoragePath = path;
+        await this.saveSettings(this.settings);
+    }
+
+    public getHistoryStoragePath(): string | undefined {
+        return this.settings.historyStoragePath;
     }
 }
