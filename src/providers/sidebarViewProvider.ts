@@ -310,36 +310,34 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
 
     private async testConnection(accessToken: string) {
         try {
-            if (!accessToken) {
-                vscode.window.showErrorMessage('Please provide an access token to test.');
+            if (!accessToken || accessToken.trim() === '' || accessToken === '***') {
+                vscode.window.showErrorMessage('Please provide a valid access token to test.');
                 return;
             }
 
-            // Create a temporary settings manager with the provided token
-            const settingsManager = (await import('../services/settingsManager')).SettingsManager.getInstance(this._context);
-            const currentSettings = settingsManager.getSettings();
-            
-            // Create a temporary settings object with the test token
-            const tempSettings = { ...currentSettings, accessToken };
-            
-            // Create a temporary settings manager that returns our test settings
-            const tempSettingsManager = {
-                getSettings: () => tempSettings,
-                saveSettings: async () => {}
-            };
-            
-            const { OutlookService } = await import('../services/outlookService');
-            const outlookService = new OutlookService(tempSettingsManager as any);
-            
-            const isConnected = await outlookService.testConnection();
-            
-            if (isConnected) {
-                vscode.window.showInformationMessage('✓ Connection successful! Your Outlook access token is valid.');
-            } else {
-                vscode.window.showErrorMessage('✗ Connection failed. Please check your access token and try again.');
+            // Test the connection by making a direct API call
+            const response = await fetch('https://graph.microsoft.com/v1.0/me', {
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`HTTP ${response.status}: ${errorText}`);
             }
+
+            const userData = await response.json() as any;
+            const displayName = userData.displayName || 'Unknown User';
+            const mail = userData.mail || userData.userPrincipalName || 'Unknown';
+            
+            vscode.window.showInformationMessage(
+                `✓ Connection successful! User: ${displayName} (${mail})`
+            );
         } catch (error) {
-            vscode.window.showErrorMessage(`Connection test failed: ${error instanceof Error ? error.message : String(error)}`);
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            vscode.window.showErrorMessage(`✗ Connection test failed: ${errorMessage}`);
         }
     }
 

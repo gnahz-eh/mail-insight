@@ -110,20 +110,22 @@ export class SettingsViewProvider {
                 throw new Error('Access token is required for testing connection.');
             }
 
-            // Create a temporary client with the provided access token
-            const testClient = Client.init({
-                authProvider: async (done: (error: any, token: string | null) => void) => {
-                    done(null, accessToken);
+            // Test the connection by making a direct API call
+            const response = await fetch('https://graph.microsoft.com/v1.0/me', {
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json'
                 }
             });
 
-            // Call the /me API to test the connection
-            const response = await testClient.api('/me')
-                .select('id,displayName,mail,userPrincipalName')
-                .get();
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`HTTP ${response.status}: ${errorText}`);
+            }
 
-            const displayName = response.displayName || 'Unknown User';
-            const mail = response.mail || response.userPrincipalName || 'Unknown';
+            const userData = await response.json() as any;
+            const displayName = userData.displayName || 'Unknown User';
+            const mail = userData.mail || userData.userPrincipalName || 'Unknown';
             
             if (this.panel) {
                 this.panel.webview.postMessage({
