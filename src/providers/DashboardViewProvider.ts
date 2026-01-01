@@ -178,11 +178,11 @@ export class DashboardViewProvider {
     .badge.medium { background:var(--medium); color:var(--vscode-editor-background); }
     .badge.low { background:var(--low); color:var(--vscode-editor-background); }
     .badge.minimal { background:var(--minimal); color:var(--text); }
-    .action-category-btn { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; background:linear-gradient(135deg, var(--vscode-input-background) 0%, rgba(var(--accent-rgb), 0.05) 100%); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1); margin-bottom:7px; font-size:13px; box-shadow:0 2px 4px rgba(0,0,0,0.1); position:relative; overflow:hidden; min-height:48px; }
+    .action-category-btn { display:flex; align-items:center; gap:10px; width:100%; padding:6px 10px; background:linear-gradient(135deg, var(--vscode-input-background) 0%, rgba(var(--accent-rgb), 0.05) 100%); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1); margin-bottom:6px; font-size:12px; box-shadow:0 2px 4px rgba(0,0,0,0.1); position:relative; overflow:hidden; min-height:36px; }
     .action-category-btn::before { content:''; position:absolute; top:0; left:0; right:0; bottom:0; background:linear-gradient(135deg, transparent 0%, rgba(var(--accent-rgb), 0.1) 100%); opacity:0; transition:opacity 0.3s; pointer-events:none; }
     .action-category-btn:hover { background:linear-gradient(135deg, var(--hover) 0%, rgba(var(--accent-rgb), 0.12) 100%); border-color:var(--accent); transform:translateY(-2px); box-shadow:0 4px 12px rgba(var(--accent-rgb), 0.3); }
     .action-category-btn:hover::before { opacity:1; }
-    .category-breakdown-btn { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; background:linear-gradient(120deg, var(--vscode-input-background) 0%, rgba(var(--accent-rgb), 0.04) 100%); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1); margin-bottom:7px; font-size:13px; box-shadow:0 1px 3px rgba(0,0,0,0.08); position:relative; min-height:48px; }
+    .category-breakdown-btn { display:flex; align-items:center; gap:10px; width:100%; padding:6px 10px; background:linear-gradient(120deg, var(--vscode-input-background) 0%, rgba(var(--accent-rgb), 0.04) 100%); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1); margin-bottom:6px; font-size:12px; box-shadow:0 1px 3px rgba(0,0,0,0.08); position:relative; min-height:36px; }
     .category-breakdown-btn:hover { background:linear-gradient(120deg, var(--hover) 0%, rgba(var(--accent-rgb), 0.1) 100%); border-color:var(--accent); transform:translateY(-2px); box-shadow:0 4px 10px rgba(var(--accent-rgb), 0.25); }
     .badge.impact-high { background:var(--danger); color:white; }
     .badge.impact-medium { background:var(--warning); color:var(--vscode-editor-background); }
@@ -257,25 +257,25 @@ export class DashboardViewProvider {
 
       <!-- Overview Charts -->
       <div class="grid" style="margin-bottom:24px;">
-        <div class="card" style="grid-column: span 6;">
+        <div class="card" style="grid-column: span 6; grid-row: span 1;">
           <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">⏳ Workload Distribution</h3>
           <div id="workloadChart"></div>
         </div>
 
-        <div class="card" style="grid-column: span 6;">
+        <div class="card" style="grid-column: span 6; grid-row: span 2; display: flex; flex-direction: column; gap: 12px;">
+          <div style="flex: 1; display: flex; flex-direction: column;">
+            <h3 style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">⚡ Action Plan</h3>
+            <div id="actionPlanContent" style="flex: 1; overflow-y: auto;"></div>
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column;">
+            <h3 style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">📂 Category Breakdown</h3>
+            <div id="categoryBreakdownContent" style="flex: 1; overflow-y: auto;"></div>
+          </div>
+        </div>
+
+        <div class="card" style="grid-column: span 6; grid-row: span 1;">
           <h3 style="margin:0 0 12px; font-size:12px; color:var(--muted); text-transform:uppercase;">📡 Communication Source</h3>
           <div id="communicationChart"></div>
-        </div>
-
-        <!-- Action Plan & Category Breakdown - Compact Side by Side -->
-        <div class="card" style="grid-column: span 3; padding: 10px;">
-          <h3 style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">⚡ Action Plan</h3>
-          <div id="actionPlanContent"></div>
-        </div>
-
-        <div class="card" style="grid-column: span 3; padding: 10px;">
-          <h3 style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">📂 Category Breakdown</h3>
-          <div id="categoryBreakdownContent"></div>
         </div>
       </div>
 
@@ -792,12 +792,12 @@ export class DashboardViewProvider {
         }).filter(id => id);
         
         let html = \`<button class="action-category-btn" data-category="\${id}" data-email-ids='\${JSON.stringify(emailIds)}'>\`;
-        html += \`<span style="font-size:28px; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.2));">\${icon}</span>\`;
+        html += \`<span style="font-size:22px; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.15));">\${icon}</span>\`;
         html += \`<div style="flex:1; text-align:left;">\`;
-        html += \`<div style="font-weight:700; font-size:14px; color:var(--text); margin-bottom:4px; letter-spacing:0.3px;">\${title}</div>\`;
-        html += \`<div style="font-size:11px; color:var(--muted); opacity:0.8;">\${items.length} email\${items.length !== 1 ? 's' : ''}</div>\`;
+        html += \`<div style="font-weight:600; font-size:13px; color:var(--text); letter-spacing:0.2px;">\${title}</div>\`;
+        html += \`<div style="font-size:10px; color:var(--muted); opacity:0.75; margin-top:2px;">\${items.length} email\${items.length !== 1 ? 's' : ''}</div>\`;
         html += \`</div>\`;
-        html += \`<span style="background:rgba(100, 150, 255, 0.15); color:var(--accent); padding:4px 10px; border-radius:12px; font-weight:700; font-size:13px;">\${items.length}</span>\`;
+        html += \`<span style="background:rgba(100, 150, 255, 0.12); color:var(--accent); padding:3px 8px; border-radius:10px; font-weight:600; font-size:12px; min-width:28px; text-align:center;">\${items.length}</span>\`;
         html += \`</button>\`;
         return html;
       }
