@@ -79,6 +79,9 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 case 'deleteHistory':
                     await this.deleteHistory(data.historyId);
                     break;
+                case 'deleteAllHistory':
+                    await this.deleteAllHistory();
+                    break;
                 case 'browseHistoryPath':
                     await this.browseHistoryPath();
                     break;
@@ -512,6 +515,33 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 // Refresh history list
                 await this.showHistory();
                 vscode.window.showInformationMessage('Insight history deleted successfully.');
+            }
+        }
+    }
+
+    private async deleteAllHistory() {
+        const settingsManager = SettingsManager.getInstance();
+        const historyStoragePath = settingsManager.getHistoryStoragePath();
+        
+        if (!historyStoragePath) {
+            vscode.window.showErrorMessage('History storage path not configured.');
+            return;
+        }
+        
+        const confirm = await vscode.window.showWarningMessage(
+            'Are you sure you want to delete ALL insight history? This action cannot be undone.',
+            { modal: true },
+            'Delete All'
+        );
+        
+        if (confirm === 'Delete All') {
+            const historyManager = HistoryManager.getInstance(this._context);
+            const success = await historyManager.deleteAllHistory(historyStoragePath);
+            
+            if (success) {
+                // Refresh history list
+                await this.showHistory();
+                vscode.window.showInformationMessage('All insight history deleted successfully.');
             }
         }
     }
@@ -2463,7 +2493,10 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 function showHistoryList(historyList, error) {
                     let html = \`
                         <div style="padding: 20px;">
-                            <h1 style="font-size: 18px; margin-bottom: 20px;">Insight History</h1>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                                <h1 style="font-size: 18px; margin: 0;">Insight History</h1>
+                                \${(!error && historyList && historyList.length > 0) ? '<button onclick="deleteAllHistory()" style="padding: 6px 12px; font-size: 12px; border: none; border-radius: 3px; cursor: pointer; background-color: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);" title="Delete all history">Delete All</button>' : ''}
+                            </div>
                     \`;
 
                     if (error) {
@@ -2520,9 +2553,11 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                 }
 
                 function deleteHistoryItem(historyId) {
-                    if (confirm('Are you sure you want to delete this insight history?')) {
-                        vscode.postMessage({ command: 'deleteHistory', historyId: historyId });
-                    }
+                    vscode.postMessage({ command: 'deleteHistory', historyId: historyId });
+                }
+
+                function deleteAllHistory() {
+                    vscode.postMessage({ command: 'deleteAllHistory' });
                 }
 
                 function deleteHistoryItemWithStop(event, historyId) {

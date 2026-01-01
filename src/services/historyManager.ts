@@ -208,6 +208,50 @@ export class HistoryManager {
     }
 
     /**
+     * Delete all history entries
+     */
+    public async deleteAllHistory(storagePath: string): Promise<boolean> {
+        try {
+            if (!storagePath || !fs.existsSync(storagePath)) {
+                return false;
+            }
+
+            // Get all history folders
+            const items = fs.readdirSync(storagePath, { withFileTypes: true });
+            const historyFolders = items.filter(item => item.isDirectory()).map(item => item.name);
+
+            if (historyFolders.length === 0) {
+                return true; // No history to delete
+            }
+
+            // Delete each history folder
+            for (const folderName of historyFolders) {
+                const historyFolder = path.join(storagePath, folderName);
+                try {
+                    // Delete all files in the folder
+                    const files = fs.readdirSync(historyFolder);
+                    for (const file of files) {
+                        fs.unlinkSync(path.join(historyFolder, file));
+                    }
+
+                    // Delete the folder itself
+                    fs.rmdirSync(historyFolder);
+                } catch (folderError) {
+                    console.error(`Failed to delete history folder ${folderName}:`, folderError);
+                    // Continue with other folders even if one fails
+                }
+            }
+
+            console.log(`All history deleted successfully. Deleted ${historyFolders.length} entries.`);
+            return true;
+        } catch (error) {
+            console.error('Failed to delete all history:', error);
+            vscode.window.showErrorMessage(`Failed to delete all history: ${error instanceof Error ? error.message : String(error)}`);
+            return false;
+        }
+    }
+
+    /**
      * Generate unique ID based on timestamp
      */
     private generateId(date: Date): string {
