@@ -1436,34 +1436,39 @@ export class SidebarViewProvider implements vscode.WebviewViewProvider {
                                 <h2>Getting Started</h2>
                                 
                                 <div class="guide-step" data-step="1">
-                                    <div class="guide-step-title">Get an Outlook Access Token</div>
+                                    <div class="guide-step-title">Configure Your Settings</div>
                                     <div class="guide-step-desc">
-                                        Visit <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Microsoft Graph Explorer</a>, 
-                                        sign in with your account, and copy the access token. Note that tokens expire after 1 hour.
+                                        Click <strong>Settings</strong> and add your Outlook access token from <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" style="color: var(--vscode-textLink-foreground);">Graph Explorer</a>. 
+                                        Define important topics (e.g., "Manager emails", "Customer issues").
                                     </div>
                                 </div>
                                 
                                 <div class="guide-step" data-step="2">
-                                    <div class="guide-step-title">Configure Your Settings</div>
+                                    <div class="guide-step-title">Launch Analysis</div>
                                     <div class="guide-step-desc">
-                                        Click the gear icon above or the button below to open settings. Paste your access token and define what's important to you 
-                                        (e.g., "Emails from my manager", "Customer issues", "Project deadlines").
+                                        Click <strong>Launch Analysis</strong>, select time range and folders, then set email count (start with 50-100).
                                     </div>
                                 </div>
                                 
                                 <div class="guide-step" data-step="3">
-                                    <div class="guide-step-title">Launch Your First Analysis</div>
+                                    <div class="guide-step-title">Review Results</div>
                                     <div class="guide-step-desc">
-                                        Click the rocket icon above or the button below. Select a time range (e.g., last 7 days), choose your Inbox folder, 
-                                        and set the number of emails to analyze (start with 50-100 for your first run).
+                                        Emails appear during analysis, then get grouped by AI priority and subject. A dashboard opens automatically.
                                     </div>
                                 </div>
                                 
                                 <div class="guide-step" data-step="4">
-                                    <div class="guide-step-title">Review Your Results</div>
+                                    <div class="guide-step-title">Access Insights</div>
                                     <div class="guide-step-desc">
-                                        Emails will be grouped by priority (Critical, High, Medium, Low, Minimal) based on your preferences. 
-                                        Click any email to see full details, AI analysis, and action items. An insights summary will open automatically.
+                                        Use <strong>Show Last Insight</strong> for recent results or <strong>History</strong> for past analyses. 
+                                        Click emails for detailed AI analysis and action items.
+                                    </div>
+                                </div>
+                                
+                                <div class="guide-step" data-step="5">
+                                    <div class="guide-step-title">Additional Options</div>
+                                    <div class="guide-step-desc">
+                                        <strong>Home</strong> returns here. <strong>Clear State</strong> resets everything if needed.
                                     </div>
                                 </div>
                             </div>
