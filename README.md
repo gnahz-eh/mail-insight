@@ -11,12 +11,26 @@ A Visual Studio Code extension that analyzes and prioritizes your Outlook emails
 - **👥 Organizational Context**: Leverages your manager, peers, and direct reports for better analysis
 - **🗂️ Sidebar Integration**: Dedicated Mail Insights view in the Activity Bar
 - **🔍 Email Details**: Click any email to see full content with AI analysis
+- **📋 History Management**: Save and restore complete analysis sessions with local storage
+- **🔄 Smart Insight Restoration**: "Show Last Insight" button intelligently handles ongoing vs completed analysis
+- **🗑️ History Controls**: Delete individual or all history entries with confirmation dialogs
+- **🔧 Connection Testing**: Test your Outlook access token directly from the settings panel
+- **📱 Interactive Dashboard**: Enhanced dashboard with clickable elements and filtering capabilities
 
 ## 🎯 What's New
 
-This version includes a complete UI overhaul with:
+### Latest Updates:
+- **📋 Insight History**: Complete session history with local storage - save and restore analysis sessions
+- **🔄 Smart Last Insight**: "Show Last Insight" intelligently detects ongoing analysis vs. completed history
+- **🗑️ History Management**: Delete individual entries or clear all history with confirmation dialogs
+- **🔧 Enhanced Connection Testing**: Reliable access token validation directly from settings
+- **📱 Interactive Dashboard**: Clickable action items, category filtering, and enhanced visual feedback
+- **✅ Improved User Experience**: Simplified welcome guide, logical button ordering, and hover effects
+- **🎨 UI/UX Enhancements**: Better icons, consistent styling, and responsive design throughout
+
+### Previous Features:
 - **Activity Bar Icon**: Quick access to Mail Insights
-- **Settings Panel**: Configure your access token and preferences
+- **Settings Panel**: Configure your access token and preferences  
 - **Launch Options**: Customize time range, folder, and email count
 - **Interactive Sidebar**: Browse analyzed emails grouped by priority
 - **Real-time Progress**: Track analysis progress with visual feedback
@@ -32,8 +46,11 @@ This version includes a complete UI overhaul with:
 1. **Install the extension** in VS Code
 2. **Click the Mail Insights icon** in the Activity Bar (left sidebar)
 3. **Configure settings** (gear icon): Add your Outlook access token and preferences
-4. **Launch analysis** (rocket icon): Select time range, folder, and email count
-5. **Review results**: Browse prioritized emails and read the insights summary
+4. **Test connection** (optional): Verify your token works with the "Test Connection" button
+5. **Launch analysis** (rocket icon): Select time range, folder, and email count
+6. **Review results**: Browse prioritized emails and read the insights summary
+7. **View history** (clipboard icon): Access saved analysis sessions anytime
+8. **Show last insight** (eye icon): Quickly restore your most recent or ongoing analysis
 
 ## 📦 Installation
 
@@ -90,11 +107,13 @@ This version includes a complete UI overhaul with:
 1. Click the **Mail Insights** icon in the Activity Bar
 2. Click the **gear icon** (⚙️) in the sidebar
 3. Enter your **Access Token**
-4. Configure your preferences:
+4. **Test Connection** (optional): Use the "Test Connection" button to verify your token
+5. Configure your preferences:
    - **What is Important (Free Text)**: Describe important topics
    - **Important Topics (List)**: Add specific topics with priority (1-5)
    - **Less Important Topics (List)**: Add topics to deprioritize
-5. Click **Save Settings**
+6. **Configure History Storage** (optional): Set a local folder path to save analysis sessions
+7. Click **Save Settings**
 
 ### Step 2: Launch Analysis
 
@@ -109,47 +128,88 @@ This version includes a complete UI overhaul with:
 
 - **Sidebar**: Emails grouped by priority (High/Medium/Low)
 - **Click email**: View full content with AI analysis
-- **Insights document**: Opens automatically with comprehensive summary
+- **Insights dashboard**: Opens automatically with comprehensive summary
+- **Interactive elements**: Click action items and categories to filter emails
+- **History tracking**: Sessions are automatically saved (if storage path configured)
+
+### Step 4: Manage History
+
+- **View History** (📋): Browse all saved analysis sessions
+- **Show Last Insight** (👁️): Quickly restore most recent analysis  
+- **Delete Entries** (🗑️): Remove individual history items or clear all
+- **Load Previous Sessions**: Click any history entry to restore complete analysis state
 
 ## 🎨 Architecture
 
 ```
 src/
 ├── extension.ts                    # Main extension activation
-├── types.ts                        # TypeScript interfaces
-├── settingsManager.ts              # Settings persistence
-├── outlookService.ts               # Microsoft Graph API integration
-├── llmService.ts                   # GitHub Copilot integration
-├── promptTemplates.ts              # AI prompt construction
-├── sidebarViewProvider.ts          # Main sidebar webview
-├── settingsViewProvider.ts         # Settings panel webview
-├── launchOptionsViewProvider.ts    # Launch options webview
-└── emailInsightsOrchestrator.ts   # Main analysis orchestration
+├── types/
+│   └── index.ts                    # TypeScript interfaces
+├── services/
+│   ├── settingsManager.ts          # Settings persistence
+│   ├── outlookService.ts           # Microsoft Graph API integration
+│   ├── llmService.ts               # GitHub Copilot integration
+│   └── historyManager.ts           # History storage and retrieval
+├── templates/
+│   └── promptTemplates.ts          # AI prompt construction
+├── providers/
+│   ├── sidebarViewProvider.ts      # Main sidebar webview
+│   ├── settingsViewProvider.ts     # Settings panel webview
+│   ├── launchOptionsViewProvider.ts # Launch options webview
+│   └── DashboardViewProvider.ts    # Interactive insights dashboard
+└── orchestrators/
+    └── emailInsightsOrchestrator.ts # Main analysis orchestration
 ```
 
 ## 🔍 How It Works
 
-The extension follows an 8-step analysis process:
+The extension follows a comprehensive analysis workflow:
 
+### Core Analysis Process (8 Steps):
 1. **Get User Profile**: Fetches your profile, manager, peers, and direct reports
 2. **List Mail Folders**: Retrieves available folders
 3. **Retrieve Emails**: Fetches emails with pagination support
 4. **Construct Analysis Prompt**: Builds comprehensive prompt with your preferences
 5. **Call LLM for Analysis**: Uses GitHub Copilot to analyze emails
 6. **Update Sidebar**: Displays analyzed emails by priority
-7. **Generate Insights Summary**: Creates comprehensive insights document
-8. **Display Results**: Opens insights in new editor
+7. **Generate Insights Summary**: Creates comprehensive insights dashboard
+8. **Display Results**: Opens interactive insights dashboard and saves history
+
+### History Management:
+- **Automatic Saving**: Complete analysis sessions saved locally (if configured)
+- **Smart Restoration**: "Show Last Insight" detects ongoing vs completed analysis
+- **Session Persistence**: All data including emails, analysis, and dashboard state preserved
+- **Interactive Loading**: Click any history entry to restore complete analysis state
 
 ## ⚙️ Configuration
-All settings are stored locally in VS Code's global state and persist across sessions.
+
+### Settings Storage
+- All settings stored locally in VS Code's global state
+- Settings persist across VS Code sessions
+- Access token encrypted in VS Code's secure storage
+
+### History Storage (Optional)
+- Configure a local folder path in settings to enable history saving
+- Example: `C:\Users\YourName\Documents\MailInsights`
+- Each analysis session creates a timestamped folder with complete data
+- History includes emails, analysis results, insights, and metadata
+
+### Connection Testing
+- Built-in "Test Connection" button validates access tokens
+- Real-time feedback on token validity and user information
+- Supports both temporary and long-lived tokens
 
 ## 🔒 Privacy & Security
 
-- **Access token stored locally** in VS Code's global state
-- **Email content sent to GitHub Copilot** for analysis only
-- **No permanent data storage** by the extension
-- **You control** which emails are analyzed
-- **Read-only access** to your Outlook account
+- **Access token stored securely** in VS Code's encrypted global state
+- **Email content sent to GitHub Copilot** for analysis only during active sessions
+- **Local history storage** - all data remains on your machine (optional feature)
+- **No cloud sync** - complete control over your data
+- **You control** which emails are analyzed and when
+- **Read-only access** to your Outlook account - no modifications made
+- **Session isolation** - each analysis is independent
+- **Secure token testing** - connection validation without data exposure
 
 ## 🛠️ Development
 
@@ -173,15 +233,22 @@ npm run lint         # Run ESLint
 outlook-mail-insight/
 ├── src/
 │   ├── extension.ts                    # Extension activation
-│   ├── types.ts                        # Type definitions
-│   ├── settingsManager.ts              # Settings service
-│   ├── outlookService.ts               # Graph API client
-│   ├── llmService.ts                   # Copilot integration
-│   ├── promptTemplates.ts              # Prompt generation
-│   ├── sidebarViewProvider.ts          # Main sidebar
-│   ├── settingsViewProvider.ts         # Settings panel
-│   ├── launchOptionsViewProvider.ts    # Launch dialog
-│   └── emailInsightsOrchestrator.ts   # Main orchestrator
+│   ├── types/
+│   │   └── index.ts                    # Type definitions
+│   ├── services/
+│   │   ├── settingsManager.ts          # Settings service
+│   │   ├── outlookService.ts           # Graph API client
+│   │   ├── llmService.ts               # Copilot integration
+│   │   └── historyManager.ts           # History management
+│   ├── templates/
+│   │   └── promptTemplates.ts          # Prompt generation
+│   ├── providers/
+│   │   ├── sidebarViewProvider.ts      # Main sidebar
+│   │   ├── settingsViewProvider.ts     # Settings panel
+│   │   ├── launchOptionsViewProvider.ts # Launch dialog
+│   │   └── DashboardViewProvider.ts    # Interactive dashboard
+│   └── orchestrators/
+│       └── emailInsightsOrchestrator.ts # Main orchestrator
 ├── out/                                 # Compiled output
 ├── package.json                         # Extension manifest
 └── tsconfig.json                        # TypeScript config
@@ -193,6 +260,7 @@ outlook-mail-insight/
 
 **"Please configure your Outlook access token"**
 - Add a valid token in Settings (gear icon)
+- Use "Test Connection" button to verify token validity
 - Ensure token hasn't expired (Graph Explorer tokens last 1 hour)
 
 **"No language model available"**
@@ -201,13 +269,30 @@ outlook-mail-insight/
 - Restart VS Code
 
 **"Failed to fetch emails"**
-- Verify access token is valid
+- Verify access token is valid using "Test Connection"
 - Check token permissions: `Mail.Read`, `User.Read`, `User.Read.All`
 - Ensure emails exist in selected folder/time range
 
+**"Connection test failed"**
+- Check network connectivity
+- Verify token format (should be a long string of characters)
+- Ensure token has required Microsoft Graph permissions
+- Try generating a new token from Graph Explorer
+
 **Emails not displaying**
-- Click refresh icon in sidebar
+- Click refresh or "Show Last Insight" button in sidebar
 - Check VS Code Developer Tools for errors (Help → Toggle Developer Tools)
+- Verify analysis completed successfully (check Output panel)
+
+**History not saving**
+- Configure history storage path in settings
+- Ensure the folder path exists and is writable
+- Check VS Code Developer Tools for permission errors
+
+**History not loading**
+- Verify history storage path is still valid
+- Check if history folder contains required files
+- Try refreshing the history list
 
 For more help, see [USAGE.md](USAGE.md).
 
@@ -220,15 +305,27 @@ For more help, see [USAGE.md](USAGE.md).
 
 ## 🗺️ Roadmap
 
-Future enhancements:
-- [ ] Built-in OAuth flow (no manual token)
-- [ ] Email reply suggestions
-- [ ] Custom action buttons
-- [ ] Email threading analysis
-- [ ] Calendar integration
-- [ ] Export analysis results
-- [ ] Historical tracking
-- [ ] Multi-account support
+### Current Features ✅
+- AI-powered email analysis with GitHub Copilot
+- Priority-based email categorization
+- Interactive dashboard with filtering
+- Complete history management system
+- Connection testing and validation
+- Local data storage and privacy
+
+### Upcoming Enhancements
+- [ ] Built-in OAuth flow (eliminate manual token entry)
+- [ ] Email reply suggestions powered by AI
+- [ ] Custom action buttons and workflows
+- [ ] Email threading and conversation analysis
+- [ ] Calendar integration for meeting insights
+- [ ] Export analysis results (PDF, CSV, JSON)
+- [ ] Advanced historical tracking and trends
+- [ ] Multi-account support for different mailboxes
+- [ ] Browser-based configuration panel
+- [ ] Team sharing and collaboration features
+- [ ] Mobile companion app integration
+- [ ] Advanced filtering and search capabilities
 
 ## 🤝 Contributing
 
@@ -248,4 +345,10 @@ Created with ❤️ for better email management in VS Code.
 
 ---
 
-**Note**: This extension requires a GitHub Copilot subscription for AI-powered analysis. Fallback analysis is available without Copilot.
+**💡 Pro Tips**: 
+- Configure history storage to never lose your analysis sessions
+- Use "Show Last Insight" to quickly jump back to recent work
+- Test your connection before running large analyses  
+- Delete old history entries to keep your workspace clean
+
+**Note**: This extension requires a GitHub Copilot subscription for AI-powered analysis. Access token from Microsoft Graph is required for Outlook integration.
