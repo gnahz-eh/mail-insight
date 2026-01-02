@@ -127,7 +127,7 @@ dist
 
 # Extension build output
 out
-*.vsix
+
 
 # yarn v3
 .pnp.*
