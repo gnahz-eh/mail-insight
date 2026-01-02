@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outlook Mail Insight - Team Presentation</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="presentation-container">
+        <!-- Slide Navigation -->
+        <div class="slide-nav">
+            <button class="nav-btn prev" onclick="previousSlide()"><i class="fas fa-chevron-left"></i></button>
+            <span class="slide-counter">
+                <span id="currentSlide">1</span> / <span id="totalSlides">13</span>
+            </span>
+            <button class="nav-btn next" onclick="nextSlide()"><i class="fas fa-chevron-right"></i></button>
+        </div>
+
+        <!-- Slide 1: Title -->
+        <div class="slide active" data-slide="1">
+            <div class="title-slide">
+                <div class="logo-section">
+                    <i class="fas fa-mail-bulk logo-icon"></i>
+                    <h1>Outlook Mail Insight</h1>
+                </div>
+                <h2 class="subtitle">AI-Powered Email Analysis for VS Code</h2>
+                <p class="tagline">Intelligent email prioritization and insights using GitHub Copilot</p>
+                <div class="title-features">
+                    <div class="feature-badge">
+                        <i class="fas fa-brain"></i>
+                        <span>AI-Powered</span>
+                    </div>
+                    <div class="feature-badge">
+                        <i class="fas fa-code"></i>
+                        <span>VS Code Native</span>
+                    </div>
+                    <div class="feature-badge">
+                        <i class="fas fa-history"></i>
+                        <span>History Management</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: The Problem -->
+        <div class="slide" data-slide="2">
+            <h1>🎯 The Problem We're Solving</h1>
+            <div class="two-column">
+                <div class="problem-section">
+                    <h3>📧 Email Overload Reality</h3>
+                    <div class="stat-grid">
+                        <div class="stat-card" onclick="animateNumber('emails-per-day', 126)">
+                            <div class="stat-number" id="emails-per-day">0</div>
+                            <div class="stat-label">Emails/Day</div>
+                        </div>
+                        <div class="stat-card" onclick="animateNumber('hours-per-day', 2.6)">
+                            <div class="stat-number" id="hours-per-day">0</div>
+                            <div class="stat-label">Hours/Day</div>
+                        </div>
+                        <div class="stat-card" onclick="animateNumber('workday-percent', 28)">
+                            <div class="stat-number" id="workday-percent">0</div>
+                            <div class="stat-label">% of Workday</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="pain-points">
+                    <h3>❌ Current Pain Points</h3>
+                    <div class="pain-list">
+                        <div class="pain-item" onclick="highlightPain(this)">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>Manual email prioritization</span>
+                        </div>
+                        <div class="pain-item" onclick="highlightPain(this)">
+                            <i class="fas fa-search"></i>
+                            <span>Missing important messages in noise</span>
+                        </div>
+                        <div class="pain-item" onclick="highlightPain(this)">
+                            <i class="fas fa-disconnect"></i>
+                            <span>No integration with development workflow</span>
+                        </div>
+                        <div class="pain-item" onclick="highlightPain(this)">
+                            <i class="fas fa-history"></i>
+                            <span>Lost insights and analysis</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Our Solution -->
+        <div class="slide" data-slide="3">
+            <h1>💡 Our Solution: Outlook Mail Insight</h1>
+            <div class="solution-container">
+                <div class="solution-hero">
+                    <h2>AI-Powered Email Intelligence in VS Code</h2>
+                    <div class="value-prop">
+                        <blockquote>
+                            "Spend less time managing email, more time writing code"
+                        </blockquote>
+                    </div>
+                </div>
+                <div class="solution-features">
+                    <div class="solution-feature" onclick="expandFeature(this)">
+                        <i class="fas fa-brain"></i>
+                        <h3>Smart Prioritization</h3>
+                        <p>AI categorizes emails as High/Medium/Low priority</p>
+                        <div class="feature-details">
+                            Uses GitHub Copilot to analyze email content, sender importance, and context
+                        </div>
+                    </div>
+                    <div class="solution-feature" onclick="expandFeature(this)">
+                        <i class="fas fa-users"></i>
+                        <h3>Contextual Analysis</h3>
+                        <p>Understands your role, manager, peers, and projects</p>
+                        <div class="feature-details">
+                            Leverages organizational structure for better decision making
+                        </div>
+                    </div>
+                    <div class="solution-feature" onclick="expandFeature(this)">
+                        <i class="fas fa-code-branch"></i>
+                        <h3>Integrated Workflow</h3>
+                        <p>Works directly in your development environment</p>
+                        <div class="feature-details">
+                            Native VS Code extension with sidebar and dashboard integration
+                        </div>
+                    </div>
+                    <div class="solution-feature" onclick="expandFeature(this)">
+                        <i class="fas fa-save"></i>
+                        <h3>Persistent Insights</h3>
+                        <p>Save and restore complete analysis sessions</p>
+                        <div class="feature-details">
+                            Local storage with history management and session restoration
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Core Features -->
+        <div class="slide" data-slide="4">
+            <h1>✨ Core Features</h1>
+            <div class="features-grid">
+                <div class="feature-section" id="ai-analysis">
+                    <h3><i class="fas fa-brain"></i> AI-Powered Analysis</h3>
+                    <ul class="feature-list">
+                        <li>GitHub Copilot integration</li>
+                        <li>Customizable importance criteria</li>
+                        <li>Organizational context awareness</li>
+                        <li>Action item extraction</li>
+                    </ul>
+                    <button class="demo-btn" onclick="showFeatureDemo('ai')">See Demo</button>
+                </div>
+                <div class="feature-section" id="dashboard">
+                    <h3><i class="fas fa-chart-bar"></i> Interactive Dashboard</h3>
+                    <ul class="feature-list">
+                        <li>Visual priority distribution</li>
+                        <li>Communication source analysis</li>
+                        <li>Clickable action plans</li>
+                        <li>Category breakdown metrics</li>
+                    </ul>
+                    <button class="demo-btn" onclick="showFeatureDemo('dashboard')">See Demo</button>
+                </div>
+                <div class="feature-section" id="history">
+                    <h3><i class="fas fa-history"></i> History Management</h3>
+                    <ul class="feature-list">
+                        <li>Complete session persistence</li>
+                        <li>Smart "Show Last Insight"</li>
+                        <li>Browse previous analyses</li>
+                        <li>Delete management</li>
+                    </ul>
+                    <button class="demo-btn" onclick="showFeatureDemo('history')">See Demo</button>
+                </div>
+                <div class="feature-section" id="integration">
+                    <h3><i class="fas fa-plug"></i> Seamless Integration</h3>
+                    <ul class="feature-list">
+                        <li>Native VS Code sidebar</li>
+                        <li>One-click launch</li>
+                        <li>Real-time progress</li>
+                        <li>Connection testing</li>
+                    </ul>
+                    <button class="demo-btn" onclick="showFeatureDemo('integration')">See Demo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Technical Architecture -->
+        <div class="slide" data-slide="5">
+            <h1>🏗️ Technical Architecture</h1>
+            <div class="architecture-container">
+                <div class="architecture-diagram">
+                    <div class="arch-layer" id="extension-layer">
+                        <h3>Extension Components</h3>
+                        <div class="arch-components">
+                            <div class="component" onclick="showComponentDetails('orchestrator')">
+                                <i class="fas fa-cogs"></i>
+                                <span>Orchestrator</span>
+                            </div>
+                            <div class="component" onclick="showComponentDetails('services')">
+                                <i class="fas fa-server"></i>
+                                <span>Services</span>
+                            </div>
+                            <div class="component" onclick="showComponentDetails('providers')">
+                                <i class="fas fa-desktop"></i>
+                                <span>UI Providers</span>
+                            </div>
+                            <div class="component" onclick="showComponentDetails('templates')">
+                                <i class="fas fa-file-code"></i>
+                                <span>Templates</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="arch-layer" id="integration-layer">
+                        <h3>Integration Points</h3>
+                        <div class="integrations">
+                            <div class="integration" onclick="showIntegrationDetails('graph')">
+                                <i class="fab fa-microsoft"></i>
+                                <span>Microsoft Graph</span>
+                            </div>
+                            <div class="integration" onclick="showIntegrationDetails('copilot')">
+                                <i class="fab fa-github"></i>
+                                <span>GitHub Copilot</span>
+                            </div>
+                            <div class="integration" onclick="showIntegrationDetails('vscode')">
+                                <i class="fas fa-code"></i>
+                                <span>VS Code API</span>
+                            </div>
+                            <div class="integration" onclick="showIntegrationDetails('storage')">
+                                <i class="fas fa-database"></i>
+                                <span>Local Storage</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="security-section">
+                    <h3>🔒 Security & Privacy</h3>
+                    <div class="security-badges">
+                        <div class="security-badge">
+                            <i class="fas fa-eye"></i>
+                            <span>Read-only Access</span>
+                        </div>
+                        <div class="security-badge">
+                            <i class="fas fa-home"></i>
+                            <span>Local Storage</span>
+                        </div>
+                        <div class="security-badge">
+                            <i class="fas fa-lock"></i>
+                            <span>Encrypted Tokens</span>
+                        </div>
+                        <div class="security-badge">
+                            <i class="fas fa-ban"></i>
+                            <span>No Cloud Sync</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Demo Workflow -->
+        <div class="slide" data-slide="6">
+            <h1>🎮 Demo: Complete Workflow</h1>
+            <div class="demo-container">
+                <div class="workflow-steps">
+                    <div class="workflow-step" id="step-1" onclick="runDemoStep(1)">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h3>Setup (30 seconds)</h3>
+                            <div class="step-details">
+                                <p>Install → Configure → Test Connection</p>
+                                <div class="mini-demo" id="demo-setup">
+                                    <div class="vs-code-mockup">
+                                        <div class="activity-bar">
+                                            <div class="activity-item active">📧</div>
+                                        </div>
+                                        <div class="sidebar">
+                                            <button class="config-btn">⚙️ Settings</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="workflow-step" id="step-2" onclick="runDemoStep(2)">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h3>Analysis (2-3 minutes)</h3>
+                            <div class="step-details">
+                                <p>Launch → Configure → Watch Progress</p>
+                                <div class="mini-demo" id="demo-analysis">
+                                    <div class="progress-mockup">
+                                        <div class="progress-bar">
+                                            <div class="progress-fill" style="width: 0%"></div>
+                                        </div>
+                                        <div class="progress-steps">
+                                            <span class="step-label">Getting profile...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="workflow-step" id="step-3" onclick="runDemoStep(3)">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h3>Review Insights</h3>
+                            <div class="step-details">
+                                <p>Sidebar → Dashboard → History</p>
+                                <div class="mini-demo" id="demo-insights">
+                                    <div class="results-mockup">
+                                        <div class="email-list">
+                                            <div class="email-item high">🔴 High Priority</div>
+                                            <div class="email-item medium">🟡 Medium Priority</div>
+                                            <div class="email-item low">🟢 Low Priority</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="demo-controls">
+                    <button class="demo-control-btn" onclick="runFullDemo()">
+                        <i class="fas fa-play"></i> Run Full Demo
+                    </button>
+                    <button class="demo-control-btn" onclick="resetDemo()">
+                        <i class="fas fa-refresh"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Benefits -->
+        <div class="slide" data-slide="7">
+            <h1>📈 Benefits for Our Team</h1>
+            <div class="benefits-container">
+                <div class="benefit-category">
+                    <h3><i class="fas fa-user"></i> Individual Developers</h3>
+                    <div class="benefits-list">
+                        <div class="benefit-item" onclick="showBenefitDetail(this)">
+                            <i class="fas fa-clock"></i>
+                            <span>40-60% Time Savings</span>
+                            <div class="benefit-detail">Reduce email processing from 2.6 hours to ~1 hour per day</div>
+                        </div>
+                        <div class="benefit-item" onclick="showBenefitDetail(this)">
+                            <i class="fas fa-target"></i>
+                            <span>Better Focus</span>
+                            <div class="benefit-detail">Clear priority guidance eliminates decision fatigue</div>
+                        </div>
+                        <div class="benefit-item" onclick="showBenefitDetail(this)">
+                            <i class="fas fa-code"></i>
+                            <span>Workflow Integration</span>
+                            <div class="benefit-detail">Stay in VS Code, avoid context switching</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="benefit-category">
+                    <h3><i class="fas fa-users"></i> Team Productivity</h3>
+                    <div class="benefits-list">
+                        <div class="benefit-item" onclick="showBenefitDetail(this)">
+                            <i class="fas fa-balance-scale"></i>
+                            <span>Shared Standards</span>
+                            <div class="benefit-detail">Consistent email prioritization across team members</div>
+                        </div>
+                        <div class="benefit-item" onclick="showBenefitDetail(this)">
+                            <i class="fas fa-comments"></i>
+                            <span>Better Communication</span>
+                            <div class="benefit-detail">Identify important cross-team messages automatically</div>
+                        </div>
+                        <div class="benefit-item" onclick="showBenefitDetail(this)">
+                            <i class="fas fa-chart-line"></i>
+                            <span>Measurable Impact</span>
+                            <div class="benefit-detail">Track and improve email management over time</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="roi-calculator">
+                    <h3>📊 ROI Calculator</h3>
+                    <div class="calculator">
+                        <div class="calc-input">
+                            <label>Team Size:</label>
+                            <input type="number" id="team-size" value="8" onchange="calculateROI()">
+                        </div>
+                        <div class="calc-input">
+                            <label>Hours Saved/Person/Day:</label>
+                            <input type="number" id="hours-saved" value="1" step="0.1" onchange="calculateROI()">
+                        </div>
+                        <div class="calc-result">
+                            <div class="result-item">
+                                <span>Monthly Time Saved:</span>
+                                <span id="monthly-hours">176</span> hours
+                            </div>
+                            <div class="result-item">
+                                <span>Equivalent Full Days:</span>
+                                <span id="full-days">22</span> days
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Getting Started -->
+        <div class="slide" data-slide="8">
+            <h1>🚀 Getting Started Guide</h1>
+            <div class="getting-started-container">
+                <div class="prerequisites">
+                    <h3>📋 Prerequisites</h3>
+                    <div class="prereq-checklist">
+                        <div class="prereq-item" onclick="toggleCheck(this)">
+                            <i class="far fa-square"></i>
+                            <span>VS Code 1.85.0+</span>
+                        </div>
+                        <div class="prereq-item" onclick="toggleCheck(this)">
+                            <i class="far fa-square"></i>
+                            <span>GitHub Copilot subscription</span>
+                        </div>
+                        <div class="prereq-item" onclick="toggleCheck(this)">
+                            <i class="far fa-square"></i>
+                            <span>Microsoft/Outlook account</span>
+                        </div>
+                        <div class="prereq-item" onclick="toggleCheck(this)">
+                            <i class="far fa-square"></i>
+                            <span>Access token ready</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="install-steps">
+                    <h3>⚡ Quick Install (5 minutes)</h3>
+                    <div class="install-timeline">
+                        <div class="timeline-item" onclick="expandTimeline(this)">
+                            <div class="timeline-marker">1</div>
+                            <div class="timeline-content">
+                                <h4>Clone & Install</h4>
+                                <div class="timeline-details">
+                                    <code>git clone [repository]<br>npm install && npm run compile</code>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="timeline-item" onclick="expandTimeline(this)">
+                            <div class="timeline-marker">2</div>
+                            <div class="timeline-content">
+                                <h4>Launch Extension</h4>
+                                <div class="timeline-details">
+                                    <code>Press F5 in VS Code<br>Extension Development Host opens</code>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="timeline-item" onclick="expandTimeline(this)">
+                            <div class="timeline-marker">3</div>
+                            <div class="timeline-content">
+                                <h4>Configure & Test</h4>
+                                <div class="timeline-details">
+                                    <code>Add access token<br>Test connection<br>Set preferences</code>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="timeline-item" onclick="expandTimeline(this)">
+                            <div class="timeline-marker">4</div>
+                            <div class="timeline-content">
+                                <h4>First Analysis</h4>
+                                <div class="timeline-details">
+                                    <code>Launch analysis<br>Review results<br>Explore features</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="rollout-plan">
+                    <h3>📈 Team Rollout Strategy</h3>
+                    <div class="rollout-phases">
+                        <div class="phase-card" onclick="showPhaseDetails(this, 'pilot')">
+                            <h4>Week 1-2: Pilot</h4>
+                            <p>2-3 team members</p>
+                        </div>
+                        <div class="phase-card" onclick="showPhaseDetails(this, 'feedback')">
+                            <h4>Week 3: Feedback</h4>
+                            <p>Collect insights</p>
+                        </div>
+                        <div class="phase-card" onclick="showPhaseDetails(this, 'rollout')">
+                            <h4>Week 4: Rollout</h4>
+                            <p>Full team adoption</p>
+                        </div>
+                        <div class="phase-card" onclick="showPhaseDetails(this, 'optimize')">
+                            <h4>Ongoing: Optimize</h4>
+                            <p>Customize workflows</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 9: Success Metrics -->
+        <div class="slide" data-slide="9">
+            <h1>📊 Success Metrics</h1>
+            <div class="metrics-dashboard">
+                <div class="metrics-section">
+                    <h3>📈 Quantitative Measures</h3>
+                    <div class="metric-cards">
+                        <div class="metric-card" onclick="animateMetric(this)">
+                            <div class="metric-icon"><i class="fas fa-clock"></i></div>
+                            <div class="metric-content">
+                                <div class="metric-value">40%</div>
+                                <div class="metric-label">Time Reduction</div>
+                                <div class="metric-desc">Email processing time</div>
+                            </div>
+                        </div>
+                        <div class="metric-card" onclick="animateMetric(this)">
+                            <div class="metric-icon"><i class="fas fa-tachometer-alt"></i></div>
+                            <div class="metric-content">
+                                <div class="metric-value">2x</div>
+                                <div class="metric-label">Faster Response</div>
+                                <div class="metric-desc">To high-priority emails</div>
+                            </div>
+                        </div>
+                        <div class="metric-card" onclick="animateMetric(this)">
+                            <div class="metric-icon"><i class="fas fa-random"></i></div>
+                            <div class="metric-content">
+                                <div class="metric-value">-60%</div>
+                                <div class="metric-label">Context Switches</div>
+                                <div class="metric-desc">Fewer interruptions</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="qualitative-section">
+                    <h3>✨ Qualitative Benefits</h3>
+                    <div class="benefit-radar">
+                        <canvas id="benefitChart" width="300" height="300"></canvas>
+                    </div>
+                    <div class="benefit-legends">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #4CAF50;"></div>
+                            <span>Reduced Stress</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #2196F3;"></div>
+                            <span>Better Focus</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #FF9800;"></div>
+                            <span>Improved Communication</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #9C27B0;"></div>
+                            <span>Team Alignment</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="tracking-section">
+                    <h3>📊 How We'll Track Success</h3>
+                    <div class="tracking-methods">
+                        <div class="tracking-item">
+                            <i class="fas fa-stopwatch"></i>
+                            <h4>Time Tracking</h4>
+                            <p>Before/after email processing time measurement</p>
+                        </div>
+                        <div class="tracking-item">
+                            <i class="fas fa-poll"></i>
+                            <h4>Team Surveys</h4>
+                            <p>Weekly satisfaction and productivity surveys</p>
+                        </div>
+                        <div class="tracking-item">
+                            <i class="fas fa-chart-bar"></i>
+                            <h4>Usage Analytics</h4>
+                            <p>Extension usage patterns and feature adoption</p>
+                        </div>
+                        <div class="tracking-item">
+                            <i class="fas fa-comments"></i>
+                            <h4>Feedback Sessions</h4>
+                            <p>Regular team feedback and improvement sessions</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 10: Roadmap -->
+        <div class="slide" data-slide="10">
+            <h1>🗺️ Roadmap & Future Plans</h1>
+            <div class="roadmap-container">
+                <div class="timeline-roadmap">
+                    <div class="roadmap-period current" onclick="showRoadmapDetails('q1')">
+                        <div class="period-header">
+                            <h3>Q1 2026 - Current</h3>
+                            <div class="status-badge complete">✅ Complete</div>
+                        </div>
+                        <div class="period-items">
+                            <div class="roadmap-item">Core functionality</div>
+                            <div class="roadmap-item">History management</div>
+                            <div class="roadmap-item">Interactive dashboard</div>
+                            <div class="roadmap-item">Team feedback integration</div>
+                        </div>
+                    </div>
+                    
+                    <div class="roadmap-period upcoming" onclick="showRoadmapDetails('q2')">
+                        <div class="period-header">
+                            <h3>Q2 2026 - Next</h3>
+                            <div class="status-badge planned">🔄 Planned</div>
+                        </div>
+                        <div class="period-items">
+                            <div class="roadmap-item priority">Built-in OAuth flow</div>
+                            <div class="roadmap-item">AI reply suggestions</div>
+                            <div class="roadmap-item">Enhanced filtering</div>
+                            <div class="roadmap-item">Browser configuration</div>
+                        </div>
+                    </div>
+                    
+                    <div class="roadmap-period future" onclick="showRoadmapDetails('q34')">
+                        <div class="period-header">
+                            <h3>Q3-Q4 2026 - Future</h3>
+                            <div class="status-badge future">🚀 Vision</div>
+                        </div>
+                        <div class="period-items">
+                            <div class="roadmap-item">Multi-account support</div>
+                            <div class="roadmap-item">Advanced analytics</div>
+                            <div class="roadmap-item">Calendar integration</div>
+                            <div class="roadmap-item">Team collaboration</div>
+                            <div class="roadmap-item">Mobile companion</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="feature-voting">
+                    <h3>🗳️ Help Prioritize Features</h3>
+                    <div class="voting-list">
+                        <div class="vote-item" onclick="vote('oauth')">
+                            <div class="vote-content">
+                                <span class="vote-feature">Built-in OAuth Flow</span>
+                                <span class="vote-desc">No more manual tokens</span>
+                            </div>
+                            <div class="vote-count" id="vote-oauth">12</div>
+                            <button class="vote-btn">👍</button>
+                        </div>
+                        <div class="vote-item" onclick="vote('replies')">
+                            <div class="vote-content">
+                                <span class="vote-feature">AI Reply Suggestions</span>
+                                <span class="vote-desc">Smart response generation</span>
+                            </div>
+                            <div class="vote-count" id="vote-replies">8</div>
+                            <button class="vote-btn">👍</button>
+                        </div>
+                        <div class="vote-item" onclick="vote('calendar')">
+                            <div class="vote-content">
+                                <span class="vote-feature">Calendar Integration</span>
+                                <span class="vote-desc">Meeting-aware insights</span>
+                            </div>
+                            <div class="vote-count" id="vote-calendar">15</div>
+                            <button class="vote-btn">👍</button>
+                        </div>
+                        <div class="vote-item" onclick="vote('multi')">
+                            <div class="vote-content">
+                                <span class="vote-feature">Multi-Account Support</span>
+                                <span class="vote-desc">Multiple mailbox analysis</span>
+                            </div>
+                            <div class="vote-count" id="vote-multi">6</div>
+                            <button class="vote-btn">👍</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 11: Team Collaboration -->
+        <div class="slide" data-slide="11">
+            <h1>🤝 Team Collaboration Opportunities</h1>
+            <div class="collaboration-container">
+                <div class="contrib-section">
+                    <h3><i class="fas fa-code"></i> Development Contributions</h3>
+                    <div class="contrib-areas">
+                        <div class="contrib-card" onclick="showContribDetails(this, 'frontend')">
+                            <i class="fas fa-paint-brush"></i>
+                            <h4>Frontend</h4>
+                            <p>Enhanced visualizations</p>
+                        </div>
+                        <div class="contrib-card" onclick="showContribDetails(this, 'backend')">
+                            <i class="fas fa-server"></i>
+                            <h4>Backend</h4>
+                            <p>New algorithms</p>
+                        </div>
+                        <div class="contrib-card" onclick="showContribDetails(this, 'ux')">
+                            <i class="fas fa-user-friends"></i>
+                            <h4>UX/UI</h4>
+                            <p>User experience</p>
+                        </div>
+                        <div class="contrib-card" onclick="showContribDetails(this, 'testing')">
+                            <i class="fas fa-vial"></i>
+                            <h4>Testing</h4>
+                            <p>Test automation</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="feedback-section">
+                    <h3><i class="fas fa-comments"></i> Usage & Feedback</h3>
+                    <div class="feedback-activities">
+                        <div class="activity-item">
+                            <i class="fas fa-flask"></i>
+                            <div class="activity-content">
+                                <h4>Beta Testing</h4>
+                                <p>Early adoption and feature feedback</p>
+                                <button class="join-btn" onclick="joinActivity('beta')">Join Beta</button>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <i class="fas fa-workflow"></i>
+                            <div class="activity-content">
+                                <h4>Use Case Development</h4>
+                                <p>Team-specific workflows and scenarios</p>
+                                <button class="join-btn" onclick="joinActivity('usecase')">Contribute</button>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <i class="fas fa-book"></i>
+                            <div class="activity-content">
+                                <h4>Documentation</h4>
+                                <p>Guides, tutorials, and best practices</p>
+                                <button class="join-btn" onclick="joinActivity('docs')">Help Write</button>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                            <div class="activity-content">
+                                <h4>Training</h4>
+                                <p>Team workshops and knowledge sharing</p>
+                                <button class="join-btn" onclick="joinActivity('training')">Lead Session</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="skills-match">
+                    <h3><i class="fas fa-puzzle-piece"></i> Skills Matching</h3>
+                    <div class="skills-grid">
+                        <div class="skill-category">
+                            <h4>JavaScript/TypeScript</h4>
+                            <div class="skill-bar">
+                                <div class="skill-fill" style="width: 85%"></div>
+                            </div>
+                            <span class="skill-count">6 team members</span>
+                        </div>
+                        <div class="skill-category">
+                            <h4>VS Code Extensions</h4>
+                            <div class="skill-bar">
+                                <div class="skill-fill" style="width: 30%"></div>
+                            </div>
+                            <span class="skill-count">2 team members</span>
+                        </div>
+                        <div class="skill-category">
+                            <h4>UI/UX Design</h4>
+                            <div class="skill-bar">
+                                <div class="skill-fill" style="width: 45%"></div>
+                            </div>
+                            <span class="skill-count">3 team members</span>
+                        </div>
+                        <div class="skill-category">
+                            <h4>Microsoft Graph API</h4>
+                            <div class="skill-bar">
+                                <div class="skill-fill" style="width: 60%"></div>
+                            </div>
+                            <span class="skill-count">4 team members</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 12: Call to Action -->
+        <div class="slide" data-slide="12">
+            <h1>🎯 Call to Action</h1>
+            <div class="cta-container">
+                <div class="next-steps">
+                    <h3>🚀 Next Steps</h3>
+                    <div class="steps-grid">
+                        <div class="cta-step" onclick="highlightStep(this)">
+                            <div class="step-icon">
+                                <i class="fas fa-download"></i>
+                            </div>
+                            <div class="step-content">
+                                <h4>1. Try It</h4>
+                                <p>Install and test with your email workflow</p>
+                                <button class="action-btn">Get Started</button>
+                            </div>
+                        </div>
+                        <div class="cta-step" onclick="highlightStep(this)">
+                            <div class="step-icon">
+                                <i class="fas fa-comment-dots"></i>
+                            </div>
+                            <div class="step-content">
+                                <h4>2. Provide Feedback</h4>
+                                <p>Share insights and suggestions</p>
+                                <button class="action-btn">Give Feedback</button>
+                            </div>
+                        </div>
+                        <div class="cta-step" onclick="highlightStep(this)">
+                            <div class="step-icon">
+                                <i class="fas fa-lightbulb"></i>
+                            </div>
+                            <div class="step-content">
+                                <h4>3. Contribute Ideas</h4>
+                                <p>Help shape the roadmap</p>
+                                <button class="action-btn">Share Ideas</button>
+                            </div>
+                        </div>
+                        <div class="cta-step" onclick="highlightStep(this)">
+                            <div class="step-icon">
+                                <i class="fas fa-share-alt"></i>
+                            </div>
+                            <div class="step-content">
+                                <h4>4. Spread the Word</h4>
+                                <p>Share with other teams</p>
+                                <button class="action-btn">Share</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="discussion-prompts">
+                    <h3>💭 Discussion Questions</h3>
+                    <div class="questions-list">
+                        <div class="question-item" onclick="expandQuestion(this)">
+                            <i class="fas fa-question-circle"></i>
+                            <span>How does this fit into your current email workflow?</span>
+                            <div class="question-notes">
+                                <textarea placeholder="Add your thoughts..."></textarea>
+                            </div>
+                        </div>
+                        <div class="question-item" onclick="expandQuestion(this)">
+                            <i class="fas fa-question-circle"></i>
+                            <span>What additional features would be most valuable?</span>
+                            <div class="question-notes">
+                                <textarea placeholder="Share your ideas..."></textarea>
+                            </div>
+                        </div>
+                        <div class="question-item" onclick="expandQuestion(this)">
+                            <i class="fas fa-question-circle"></i>
+                            <span>What concerns or challenges do you anticipate?</span>
+                            <div class="question-notes">
+                                <textarea placeholder="Express your concerns..."></textarea>
+                            </div>
+                        </div>
+                        <div class="question-item" onclick="expandQuestion(this)">
+                            <i class="fas fa-question-circle"></i>
+                            <span>How can we measure success for our team?</span>
+                            <div class="question-notes">
+                                <textarea placeholder="Define success metrics..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="commitment-section">
+                    <h3>✋ Team Commitment</h3>
+                    <div class="commitment-form">
+                        <div class="commitment-options">
+                            <label class="commitment-option">
+                                <input type="checkbox" id="pilot-commit">
+                                <span class="checkmark"></span>
+                                I'll participate in the pilot program
+                            </label>
+                            <label class="commitment-option">
+                                <input type="checkbox" id="feedback-commit">
+                                <span class="checkmark"></span>
+                                I'll provide regular feedback
+                            </label>
+                            <label class="commitment-option">
+                                <input type="checkbox" id="contrib-commit">
+                                <span class="checkmark"></span>
+                                I'm interested in contributing code/ideas
+                            </label>
+                            <label class="commitment-option">
+                                <input type="checkbox" id="champion-commit">
+                                <span class="checkmark"></span>
+                                I'll help champion adoption in the team
+                            </label>
+                        </div>
+                        <button class="submit-commitment" onclick="submitCommitments()">
+                            Submit Commitments
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 13: Contact & Thank You -->
+        <div class="slide" data-slide="13">
+            <h1>📞 Contact & Resources</h1>
+            <div class="contact-container">
+                <div class="resources-section">
+                    <h3><i class="fas fa-book"></i> Project Resources</h3>
+                    <div class="resource-links">
+                        <div class="resource-item" onclick="openResource('github')">
+                            <i class="fab fa-github"></i>
+                            <div class="resource-content">
+                                <h4>Repository</h4>
+                                <p>Source code, issues, and documentation</p>
+                            </div>
+                            <i class="fas fa-external-link-alt"></i>
+                        </div>
+                        <div class="resource-item" onclick="openResource('docs')">
+                            <i class="fas fa-file-alt"></i>
+                            <div class="resource-content">
+                                <h4>Documentation</h4>
+                                <p>README, usage guides, troubleshooting</p>
+                            </div>
+                            <i class="fas fa-external-link-alt"></i>
+                        </div>
+                        <div class="resource-item" onclick="openResource('slack')">
+                            <i class="fab fa-slack"></i>
+                            <div class="resource-content">
+                                <h4>Team Chat</h4>
+                                <p>#outlook-mail-insight channel</p>
+                            </div>
+                            <i class="fas fa-external-link-alt"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="help-section">
+                    <h3><i class="fas fa-life-ring"></i> Getting Help</h3>
+                    <div class="help-options">
+                        <div class="help-option">
+                            <i class="fas fa-book-open"></i>
+                            <h4>Documentation</h4>
+                            <p>Comprehensive guides and troubleshooting</p>
+                        </div>
+                        <div class="help-option">
+                            <i class="fas fa-bug"></i>
+                            <h4>Bug Reports</h4>
+                            <p>GitHub Issues with detailed templates</p>
+                        </div>
+                        <div class="help-option">
+                            <i class="fas fa-lightbulb"></i>
+                            <h4>Feature Requests</h4>
+                            <p>Roadmap discussions and voting</p>
+                        </div>
+                        <div class="help-option">
+                            <i class="fas fa-hands-helping"></i>
+                            <h4>Team Support</h4>
+                            <p>Direct help with setup and configuration</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="thank-you">
+                    <div class="thank-you-content">
+                        <h2>Thank You!</h2>
+                        <h3>Ready to Transform Your Email Experience?</h3>
+                        <p class="thank-you-message">
+                            Let's make email management intelligent, efficient, and developer-friendly.
+                        </p>
+                        <div class="thank-you-cta">
+                            <button class="final-cta-btn" onclick="startGettingStarted()">
+                                <i class="fas fa-rocket"></i>
+                                Let's Get Started!
+                            </button>
+                        </div>
+                        <p class="built-by">
+                            <i class="fas fa-heart"></i>
+                            Built by developers, for developers
+                            <i class="fas fa-rocket"></i>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Menu -->
+    <div class="floating-menu" id="floatingMenu">
+        <div class="menu-trigger" onclick="toggleMenu()">
+            <i class="fas fa-ellipsis-v"></i>
+        </div>
+        <div class="menu-items">
+            <div class="menu-item" onclick="toggleFullscreen()">
+                <i class="fas fa-expand"></i>
+                <span>Fullscreen</span>
+            </div>
+            <div class="menu-item" onclick="resetPresentation()">
+                <i class="fas fa-refresh"></i>
+                <span>Reset</span>
+            </div>
+            <div class="menu-item" onclick="sharePresentation()">
+                <i class="fas fa-share"></i>
+                <span>Share</span>
+            </div>
+            <div class="menu-item" onclick="printSlides()">
+                <i class="fas fa-print"></i>
+                <span>Print</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
