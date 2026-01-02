@@ -3,6 +3,27 @@
   "displayName": "Outlook Mail Insight",
   "description": "Analyze and prioritize Outlook emails using GitHub Copilot AI",
   "version": "0.0.1",
+  "publisher": "outlook-mail-insight",
+  "author": {
+    "name": "Outlook Mail Insight Team"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/outlook-mail-insight/outlook-mail-insight.git"
+  },
+  "homepage": "https://github.com/outlook-mail-insight/outlook-mail-insight#readme",
+  "bugs": {
+    "url": "https://github.com/outlook-mail-insight/outlook-mail-insight/issues"
+  },
+  "keywords": [
+    "outlook",
+    "email",
+    "ai",
+    "copilot",
+    "analysis",
+    "productivity"
+  ],
   "engines": {
     "vscode": "^1.85.0"
   },
