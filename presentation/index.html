@@ -14,7 +14,7 @@
         <div class="slide-nav">
             <button class="nav-btn prev" onclick="previousSlide()"><i class="fas fa-chevron-left"></i></button>
             <span class="slide-counter">
-                <span id="currentSlide">1</span> / <span id="totalSlides">13</span>
+                <span id="currentSlide">1</span> / <span id="totalSlides">15</span>
             </span>
             <button class="nav-btn next" onclick="nextSlide()"><i class="fas fa-chevron-right"></i></button>
         </div>
@@ -662,112 +662,224 @@
             </div>
         </div>
 
-        <!-- Slide 11: Team Collaboration -->
+        <!-- Slide 11: Mail AI Formatter -->
         <div class="slide" data-slide="11">
-            <h1>🤝 Team Collaboration Opportunities</h1>
-            <div class="collaboration-container">
-                <div class="contrib-section">
-                    <h3><i class="fas fa-code"></i> Development Contributions</h3>
-                    <div class="contrib-areas">
-                        <div class="contrib-card" onclick="showContribDetails(this, 'frontend')">
-                            <i class="fas fa-paint-brush"></i>
-                            <h4>Frontend</h4>
-                            <p>Enhanced visualizations</p>
+            <h1>📝 Mail AI Formatter</h1>
+            <div class="formatter-container">
+                <div class="formatter-intro">
+                    <h3>🎯 Why We Need Mail Formatting</h3>
+                    <div class="formatter-benefits">
+                        <div class="benefit-card">
+                            <i class="fas fa-code"></i>
+                            <h4>Code Readability</h4>
+                            <p>Format messy JSON, SQL, and code snippets</p>
                         </div>
-                        <div class="contrib-card" onclick="showContribDetails(this, 'backend')">
-                            <i class="fas fa-server"></i>
-                            <h4>Backend</h4>
-                            <p>New algorithms</p>
+                        <div class="benefit-card">
+                            <i class="fas fa-align-left"></i>
+                            <h4>Professional Layout</h4>
+                            <p>Clean, consistent formatting for better readability</p>
                         </div>
-                        <div class="contrib-card" onclick="showContribDetails(this, 'ux')">
-                            <i class="fas fa-user-friends"></i>
-                            <h4>UX/UI</h4>
-                            <p>User experience</p>
-                        </div>
-                        <div class="contrib-card" onclick="showContribDetails(this, 'testing')">
-                            <i class="fas fa-vial"></i>
-                            <h4>Testing</h4>
-                            <p>Test automation</p>
+                        <div class="benefit-card">
+                            <i class="fas fa-shield-alt"></i>
+                            <h4>Content Preservation</h4>
+                            <p>Never changes original content - only formatting</p>
                         </div>
                     </div>
                 </div>
-                
-                <div class="feedback-section">
-                    <h3><i class="fas fa-comments"></i> Usage & Feedback</h3>
-                    <div class="feedback-activities">
-                        <div class="activity-item">
-                            <i class="fas fa-flask"></i>
-                            <div class="activity-content">
-                                <h4>Beta Testing</h4>
-                                <p>Early adoption and feature feedback</p>
-                                <button class="join-btn" onclick="joinActivity('beta')">Join Beta</button>
+
+                <div class="formatter-comparison">
+                    <h3>🔄 Formatter vs Enhancement</h3>
+                    <div class="comparison-grid">
+                        <div class="comparison-item">
+                            <div class="comparison-header">
+                                <i class="fas fa-magic"></i>
+                                <h4>Mail Enhancement</h4>
+                            </div>
+                            <div class="comparison-content">
+                                <p><strong>Purpose:</strong> Improves content quality</p>
+                                <p><strong>Action:</strong> Modifies original text</p>
+                                <p><strong>Result:</strong> Enhanced information</p>
                             </div>
                         </div>
-                        <div class="activity-item">
-                            <i class="fas fa-workflow"></i>
-                            <div class="activity-content">
-                                <h4>Use Case Development</h4>
-                                <p>Team-specific workflows and scenarios</p>
-                                <button class="join-btn" onclick="joinActivity('usecase')">Contribute</button>
+                        <div class="vs-divider">VS</div>
+                        <div class="comparison-item">
+                            <div class="comparison-header">
+                                <i class="fas fa-align-justify"></i>
+                                <h4>Mail Formatter</h4>
                             </div>
-                        </div>
-                        <div class="activity-item">
-                            <i class="fas fa-book"></i>
-                            <div class="activity-content">
-                                <h4>Documentation</h4>
-                                <p>Guides, tutorials, and best practices</p>
-                                <button class="join-btn" onclick="joinActivity('docs')">Help Write</button>
-                            </div>
-                        </div>
-                        <div class="activity-item">
-                            <i class="fas fa-chalkboard-teacher"></i>
-                            <div class="activity-content">
-                                <h4>Training</h4>
-                                <p>Team workshops and knowledge sharing</p>
-                                <button class="join-btn" onclick="joinActivity('training')">Lead Session</button>
+                            <div class="comparison-content">
+                                <p><strong>Purpose:</strong> Improves visual presentation</p>
+                                <p><strong>Action:</strong> Preserves original content</p>
+                                <p><strong>Result:</strong> Better formatted display</p>
                             </div>
                         </div>
                     </div>
                 </div>
-                
-                <div class="skills-match">
-                    <h3><i class="fas fa-puzzle-piece"></i> Skills Matching</h3>
-                    <div class="skills-grid">
-                        <div class="skill-category">
-                            <h4>JavaScript/TypeScript</h4>
-                            <div class="skill-bar">
-                                <div class="skill-fill" style="width: 85%"></div>
-                            </div>
-                            <span class="skill-count">6 team members</span>
+
+                <div class="formatter-example">
+                    <h3>📋 Formatting Example</h3>
+                    <div class="example-tabs">
+                        <div class="tab-header">
+                            <button class="tab-btn active" onclick="showTab('before')">Before Formatting</button>
+                            <button class="tab-btn" onclick="showTab('after')">After Formatting</button>
                         </div>
-                        <div class="skill-category">
-                            <h4>VS Code Extensions</h4>
-                            <div class="skill-bar">
-                                <div class="skill-fill" style="width: 30%"></div>
+                        <div class="tab-content active" id="before">
+                            <div class="code-block">
+                                <pre><code>{"user":{"name":"John Doe","email":"john@company.com","permissions":["read","write"]},"timestamp":"2026-01-05T10:30:00Z","metadata":{"source":"api","version":"1.2.3"}}</code></pre>
                             </div>
-                            <span class="skill-count">2 team members</span>
                         </div>
-                        <div class="skill-category">
-                            <h4>UI/UX Design</h4>
-                            <div class="skill-bar">
-                                <div class="skill-fill" style="width: 45%"></div>
+                        <div class="tab-content" id="after">
+                            <div class="code-block formatted">
+                                <pre><code>{
+  "user": {
+    "name": "John Doe",
+    "email": "john@company.com",
+    "permissions": ["read", "write"]
+  },
+  "timestamp": "2026-01-05T10:30:00Z",
+  "metadata": {
+    "source": "api",
+    "version": "1.2.3"
+  }
+}</code></pre>
                             </div>
-                            <span class="skill-count">3 team members</span>
-                        </div>
-                        <div class="skill-category">
-                            <h4>Microsoft Graph API</h4>
-                            <div class="skill-bar">
-                                <div class="skill-fill" style="width: 60%"></div>
-                            </div>
-                            <span class="skill-count">4 team members</span>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Slide 12: Call to Action -->
+        <!-- Slide 12: Why VS Code Extension? -->
         <div class="slide" data-slide="12">
+            <h1>🤔 Why VS Code Extension?</h1>
+            <div class="reasoning-container">
+                <div class="reason-header">
+                    <h3>Why not implement directly in Outlook client?</h3>
+                </div>
+
+                <div class="reasons-grid">
+                    <div class="reason-card highlight">
+                        <div class="reason-icon">
+                            <i class="fas fa-rocket"></i>
+                        </div>
+                        <h4>🚀 Rapid Implementation</h4>
+                        <div class="reason-content">
+                            <p><strong>VS Code Extension:</strong> Quick prototyping with familiar APIs</p>
+                            <p><strong>Outlook Add-in:</strong> Complex certification process, limited API access</p>
+                            <div class="time-comparison">
+                                <div class="time-item">
+                                    <span class="time-label">Development Time:</span>
+                                    <div class="time-bar">
+                                        <div class="time-vscode">2 weeks</div>
+                                        <div class="time-outlook">3-6 months</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="reason-card">
+                        <div class="reason-icon">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <h4>🧠 LLM Integration</h4>
+                        <div class="reason-content">
+                            <p><strong>GitHub Copilot API:</strong> Direct access in VS Code environment</p>
+                            <p><strong>Seamless AI:</strong> No additional authentication or setup</p>
+                            <div class="api-comparison">
+                                <div class="api-item good">
+                                    <i class="fas fa-check"></i>
+                                    <span>VS Code: Built-in Copilot integration</span>
+                                </div>
+                                <div class="api-item bad">
+                                    <i class="fas fa-times"></i>
+                                    <span>Outlook: External API calls, complex auth</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="reason-card">
+                        <div class="reason-icon">
+                            <i class="fas fa-desktop"></i>
+                        </div>
+                        <h4>🖥️ Unified Developer Experience</h4>
+                        <div class="reason-content">
+                            <p><strong>Single Interface:</strong> Email insights within your coding environment</p>
+                            <p><strong>Reusable Tool:</strong> Easy to share and install across teams</p>
+                            <div class="ux-comparison">
+                                <div class="ux-option">
+                                    <h5>VS Code Extension</h5>
+                                    <ul>
+                                        <li>✅ Familiar VS Code UI</li>
+                                        <li>✅ One-click .vsix installation</li>
+                                        <li>✅ Developer-friendly interface</li>
+                                        <li>✅ Integrated with coding workflow</li>
+                                    </ul>
+                                </div>
+                                <div class="ux-option">
+                                    <h5>Local Web Server</h5>
+                                    <ul>
+                                        <li>❌ Separate browser interface</li>
+                                        <li>❌ Port management complexity</li>
+                                        <li>❌ Manual startup process</li>
+                                        <li>❌ Context switching required</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 13: Team Collaboration -->
+        <div class="slide" data-slide="13">
+            <h1>🤝 Team Collaboration</h1>
+            <div class="collaboration-container">
+                <div class="contribution-areas">
+                    <h3>🚀 How to Contribute</h3>
+                    <div class="contrib-grid">
+                        <div class="contrib-card">
+                            <i class="fas fa-code"></i>
+                            <h4>Development</h4>
+                            <p>Frontend, backend, and testing</p>
+                        </div>
+                        <div class="contrib-card">
+                            <i class="fas fa-comments"></i>
+                            <h4>Feedback</h4>
+                            <p>Beta testing and user insights</p>
+                        </div>
+                        <div class="contrib-card">
+                            <i class="fas fa-book"></i>
+                            <h4>Documentation</h4>
+                            <p>Guides and best practices</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="team-skills">
+                    <h3>💪 Team Skills</h3>
+                    <div class="skills-summary">
+                        <div class="skill-item">
+                            <span class="skill-name">JavaScript/TypeScript</span>
+                            <div class="skill-bar"><div class="skill-fill" style="width: 85%"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <span class="skill-name">VS Code Extensions</span>
+                            <div class="skill-bar"><div class="skill-fill" style="width: 30%"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <span class="skill-name">Microsoft Graph API</span>
+                            <div class="skill-bar"><div class="skill-fill" style="width: 60%"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 14: Call to Action -->
+        <div class="slide" data-slide="14">
             <h1>🎯 Call to Action</h1>
             <div class="cta-container">
                 <div class="next-steps">
@@ -883,8 +995,8 @@
             </div>
         </div>
 
-        <!-- Slide 13: Contact & Thank You -->
-        <div class="slide" data-slide="13">
+        <!-- Slide 15: Contact & Thank You -->
+        <div class="slide" data-slide="15">
             <h1>📞 Contact & Resources</h1>
             <div class="contact-container">
                 <div class="resources-section">

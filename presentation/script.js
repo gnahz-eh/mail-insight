@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', function() {
     setupKeyboardNavigation();
     setupTouchNavigation();
     setupAutoProgress();
+    setupFormatterTabs();
 });
 
 function initializePresentation() {
@@ -23,6 +24,39 @@ function initializePresentation() {
     // Initialize interactive elements
     initializeCharts();
     initializeAnimations();
+}
+
+// === FORMATTER TAB FUNCTIONALITY ===
+function setupFormatterTabs() {
+    // Initialize first tab as active if formatter slide exists
+    const beforeTab = document.getElementById('before');
+    const afterTab = document.getElementById('after');
+    
+    if (beforeTab && afterTab) {
+        beforeTab.classList.add('active');
+        afterTab.classList.remove('active');
+    }
+}
+
+function showTab(tabId) {
+    // Hide all tab contents
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // Remove active class from all tab buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // Show selected tab content
+    const selectedTab = document.getElementById(tabId);
+    if (selectedTab) {
+        selectedTab.classList.add('active');
+    }
+    
+    // Add active class to clicked button
+    event.target.classList.add('active');
 }
 
 function showSlide(index) {
