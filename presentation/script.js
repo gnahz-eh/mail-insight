@@ -29,12 +29,16 @@ function initializePresentation() {
 // === FORMATTER TAB FUNCTIONALITY ===
 function setupFormatterTabs() {
     // Initialize first tab as active if formatter slide exists
-    const beforeTab = document.getElementById('before');
-    const afterTab = document.getElementById('after');
+    const jsonBeforeTab = document.getElementById('json-before');
+    const jsonAfterTab = document.getElementById('json-after');
+    const codeBeforeTab = document.getElementById('code-before');
+    const codeAfterTab = document.getElementById('code-after');
     
-    if (beforeTab && afterTab) {
-        beforeTab.classList.add('active');
-        afterTab.classList.remove('active');
+    if (jsonBeforeTab) {
+        jsonBeforeTab.classList.add('active');
+        if (jsonAfterTab) jsonAfterTab.classList.remove('active');
+        if (codeBeforeTab) codeBeforeTab.classList.remove('active');
+        if (codeAfterTab) codeAfterTab.classList.remove('active');
     }
 }
 
@@ -56,7 +60,9 @@ function showTab(tabId) {
     }
     
     // Add active class to clicked button
-    event.target.classList.add('active');
+    if (event && event.target) {
+        event.target.classList.add('active');
+    }
 }
 
 function showSlide(index) {
